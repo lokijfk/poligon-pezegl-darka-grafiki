@@ -119,6 +119,13 @@ internal class BrokerIni //: IBrokerIni
 
 
     #region interface
+    /// <summary>Uwzględnia orientację aparatu przy przeglądaniu. Domyślnie włączone także dla starszych INI.</summary>
+    public bool AutoRotateExif
+    {
+        get => !bool.TryParse(GetStringValue(nameof(AutoRotateExif), "Interface"), out bool enabled) || enabled;
+        set => SetBoolValue(nameof(AutoRotateExif), value, "Interface");
+    }
+
     /// <summary>Widoczność paska narzędzi.</summary>
     public bool VisibleToolBar
     {

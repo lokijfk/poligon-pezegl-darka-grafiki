@@ -99,6 +99,9 @@
                         <CheckBox IsChecked="{Binding Preferences.VisibleToolBar}" Content="Pasek narzędzi"/>
                         <CheckBox IsChecked="{Binding Preferences.VisibleStatusBar}" Content="Pasek stanu"/>
                         <CheckBox IsChecked="{Binding Preferences.VisibleFilesInTree}" Content="Liczba zdjęć w drzewie katalogów"/>
+                        <CheckBox x:Name="AutoRotateExif" IsChecked="{Binding Preferences.AutoRotateExif}"
+                                  Content="Automatycznie obracaj zdjęcia według EXIF"
+                                  ToolTip="Dotyczy miniatur i pełnego ekranu. Nie zmienia plików."/>
                         <TextBlock Text="Dopasowanie zdjęcia do pełnego ekranu" Margin="0,12,0,4" TextWrapping="Wrap"/>
                         <DockPanel>
                             <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0"

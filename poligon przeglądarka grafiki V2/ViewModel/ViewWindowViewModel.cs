@@ -31,7 +31,8 @@ public sealed partial class ViewWindowViewModel : ObservableObject, IDisposable
     /// <summary>Indeks zdjęcia do zaznaczenia po powrocie do galerii.</summary>
     internal int Index { get; private set; }
     /// <summary>Ścieżka odpowiadająca obrazowi wyświetlanemu w oknie.</summary>
-    internal string? CurrentPath { get; private set; }
+    /// <summary>Ścieżka obrazu wyświetlanego w panelu właściwości.</summary>
+    public string? CurrentPath { get; private set; }
     /// <summary>Wskazuje, czy podgląd działa bez okna galerii.</summary>
     internal bool Standalone => owner == null;
     /// <summary>Liczba dostępnych pozycji, także jeszcze niewczytanych.</summary>
@@ -101,7 +102,8 @@ public sealed partial class ViewWindowViewModel : ObservableObject, IDisposable
         {
             if (version != revision || session.IsCancellationRequested) return;
             BitmapSource? bitmap = null;
-            try { bitmap = await Task.Run(() => Decode(path)); }
+            bool autoRotate = BrokerIni.GetBroker().AutoRotateExif;
+            try { bitmap = await Task.Run(() => Decode(path, autoRotate)); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or
                 NotSupportedException or ArgumentException or FormatException or InvalidOperationException or
                 System.Runtime.InteropServices.COMException)
@@ -111,6 +113,7 @@ public sealed partial class ViewWindowViewModel : ObservableObject, IDisposable
             if (version != revision || session.IsCancellationRequested) return;
             Index = target;
             CurrentPath = path;
+            OnPropertyChanged(nameof(CurrentPath));
             Caption = $"{target + 1} / {Total}     ·     {Path.GetFileName(path)}";
             Image = bitmap;
             Status = bitmap == null ? "Nie można odczytać obrazu. Użyj strzałek, aby przejść dalej." : string.Empty;
@@ -119,16 +122,18 @@ public sealed partial class ViewWindowViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>Wczytuje piksele poza wątkiem interfejsu i zwalnia uchwyt przed wyświetleniem.</summary>
-    private static BitmapSource Decode(string path)
+    internal static BitmapSource Decode(string path, bool autoRotate)
     {
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+        int orientation = autoRotate ? ExifBlock.Preview(stream, out _)?.Orientation ?? 1 : 1;
         var bitmap = new BitmapImage();
         bitmap.BeginInit();
         bitmap.CacheOption = BitmapCacheOption.OnLoad;
         bitmap.StreamSource = stream;
         bitmap.EndInit();
-        bitmap.Freeze();
-        return bitmap;
+        var result = Services.ImageEdits.Orient(bitmap, orientation);
+        result.Freeze();
+        return result;
     }
 
     /// <summary>Przenosi widoczne zdjęcie do Kosza. Zwraca fałsz, gdy okno należy zamknąć.</summary>

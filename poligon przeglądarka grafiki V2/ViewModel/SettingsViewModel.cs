@@ -120,6 +120,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             OnPropertyChanged(nameof(VisibleStatusBar));
             OnPropertyChanged(nameof(VisibleFilesInTree));
             OnPropertyChanged(nameof(FullscreenFitPercent));
+            OnPropertyChanged(nameof(AutoRotateExif));
             OnPropertyChanged(nameof(DropCollor));
         }
         FilterStatus = "Odświeżanie katalogów…";
@@ -274,5 +275,12 @@ public sealed partial class SettingsViewModel : ObservableObject
         try { Process.Start(new ProcessStartInfo("explorer.exe") { ArgumentList = { path ?? InstallPath } }); }
         catch (Exception ex) { dialogs.Show(new("Nie otwarto folderu", ex.Message, error: true)); }
     }
+    /// <summary>Stosuje obrót i odbicie EXIF do miniatur i pełnego ekranu.</summary>
+    public bool AutoRotateExif
+    {
+        get => settings.AutoRotateExif;
+        set => SetProperty(settings.AutoRotateExif, value, settings, static (s, n) => s.AutoRotateExif = n);
+    }
+
     private readonly IDialogService dialogs;
 }

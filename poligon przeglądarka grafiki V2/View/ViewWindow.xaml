@@ -1,6 +1,7 @@
 ﻿<Window x:Class="poligon_pezeglądarka_grafiki.View.ViewWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:control="clr-namespace:poligon_pezeglądarka_grafiki.View.Control"
         WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True" Background="Transparent"
         Title="{Binding Caption}" Width="900" Height="600"
         Loaded="OnLoaded" PreviewKeyDown="KeyPressed" MouseMove="ShowControls">
@@ -67,11 +68,14 @@
                     <Button Content="1:1" Click="ActualSize" ToolTip="Rozmiar rzeczywisty (1)"/>
                     <Button Content="Dopasuj" Click="Fit" ToolTip="Dopasuj do ekranu (0)"/>
                     <Button x:Name="MonitorButton" Content="Ekran" Click="SwitchMonitor" ToolTip="Następny monitor (M)"/>
+                    <Button Content="EXIF" Click="ToggleDetails" ToolTip="Właściwości zdjęcia (I)"/>
                     <Button Content="✕" Click="Exit" ToolTip="Zamknij podgląd (Esc)"/>
                 </StackPanel>
                 <TextBlock Foreground="White" Text="{Binding Caption}" TextTrimming="CharacterEllipsis"
                            VerticalAlignment="Center" Margin="10,0" ToolTip="{Binding Caption}"/>
             </DockPanel>
         </Border>
+        <control:PhotoDetails x:Name="DetailsPanel" VerticalAlignment="Bottom" Margin="16"
+                              PhotoPath="{Binding CurrentPath}" Visibility="Collapsed"/>
     </Grid>
 </Window>

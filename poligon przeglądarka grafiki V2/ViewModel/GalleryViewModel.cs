@@ -143,6 +143,7 @@ public sealed partial class GalleryViewModel : ObservableObject
             while (nextFile < requestedEnd)
             {
                 token.ThrowIfCancellationRequested();
+                bool autoRotate = BrokerIni.GetBroker().AutoRotateExif;
                 int end = Math.Min(nextFile + PageSize, requestedEnd);
                 var page = new List<Photo>(end - nextFile);
                 while (nextFile < end)
@@ -150,6 +151,7 @@ public sealed partial class GalleryViewModel : ObservableObject
                     var file = galleryFiles[nextFile++];
                     var photo = new Photo(file.FullName)
                     {
+                        AutoRotateExif = autoRotate,
                         Size = file.Length, DateModified = file.LastWriteTime,
                         Icon = icon, Image = placeholder, IsSelected = nextFile == 1,
                         Ctoken = token, Cache = Thumbnails

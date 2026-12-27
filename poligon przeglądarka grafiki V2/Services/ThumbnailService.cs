@@ -13,10 +13,11 @@ internal static class ThumbnailService
 
     /// <summary>Po uzyskaniu miejsca sprawdza aktualność żądania i dekoduje obraz poza wątkiem interfejsu.</summary>
     /// <param name="path">Ścieżka pliku obrazu.</param>
+    /// <param name="autoRotate">Czy zastosować orientację z aparatu.</param>
     /// <param name="token">Token anulowania bieżącej operacji.</param>
     /// <param name="stillRequired">Opcjonalny warunek sprawdzany po zakończeniu oczekiwania na dekoder.</param>
     /// <returns>Zamrożona bitmapa lub <see langword="null"/>, jeśli obraz nie jest już potrzebny.</returns>
-    internal static async Task<BitmapImage?> DecodeAsync(string path, CancellationToken token, Func<bool>? stillRequired)
+    internal static async Task<(BitmapSource Image, bool HasExif)?> DecodeAsync(string path, bool autoRotate, CancellationToken token, Func<bool>? stillRequired)
     {
         await DecodeSlots.WaitAsync(token);
         try
@@ -26,14 +27,18 @@ internal static class ThumbnailService
             {
                 using var stream = new FileStream(path, FileMode.Open, FileAccess.Read,
                     FileShare.Read | FileShare.Delete);
+                var exif = Model.ExifBlock.Preview(stream, out _);
+                int orientation = autoRotate ? exif?.Orientation ?? 1 : 1;
                 var bitmap = new BitmapImage();
                 bitmap.BeginInit();
                 bitmap.CacheOption = BitmapCacheOption.OnLoad;
-                bitmap.DecodePixelHeight = 200;
+                if (orientation is >= 5 and <= 8) bitmap.DecodePixelWidth = 200;
+                else bitmap.DecodePixelHeight = 200;
                 bitmap.StreamSource = stream;
                 bitmap.EndInit();
-                bitmap.Freeze();
-                return bitmap;
+                var image = ImageEdits.Orient(bitmap, orientation);
+                image.Freeze();
+                return (image, exif != null);
             }, token);
         }
         finally

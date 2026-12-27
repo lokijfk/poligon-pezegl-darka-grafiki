@@ -22,7 +22,7 @@ public partial class Photo : ObservableObject, IDisposable
      * -uzupełnić helper o brakujące metody
      */
     /// <summary>Ścieżka źródłowego pliku obrazu.</summary>
-    public string Path { get; set; }
+    [ObservableProperty] private string path = string.Empty;
 
     /// <summary>Nazwa pliku z rozszerzeniem.</summary>
     [ObservableProperty]
@@ -77,6 +77,12 @@ public partial class Photo : ObservableObject, IDisposable
     }
     
     /// <summary>Numer odczytu zabezpieczający przed nadpisaniem nowszej miniatury starszym wynikiem.</summary>
+    /// <summary>Informuje, że plik zawiera rozpoznany blok EXIF.</summary>
+    [ObservableProperty] private bool hasExif;
+
+    /// <summary>Opcja obowiązująca również po ponownym wczytaniu miniatury z dysku.</summary>
+    internal bool AutoRotateExif { get; init; } = true;
+
     private int loadVersion;
     /// <summary>Pamięć miniatur przypisana do sesji zdjęcia.</summary>
     internal ThumbnailCache? Cache { get; set; }
@@ -100,15 +106,17 @@ public partial class Photo : ObservableObject, IDisposable
         int version = ++loadVersion;
         try
         {
-            var thumbnail = await ThumbnailService.DecodeAsync(path, token,
+            var result = await ThumbnailService.DecodeAsync(path, AutoRotateExif, token,
                 restoring ? () => Cache?.IsVisible(this) == true : null);
-            if (thumbnail == null)
+            if (result == null)
             {
                 WasEvicted = true;
                 return;
             }
 
             if (token.IsCancellationRequested || version != loadVersion || Path != path) return;
+            var thumbnail = result.Value.Image;
+            HasExif = result.Value.HasExif;
             ThumbnailAspect = thumbnail.Width / thumbnail.Height;
             WasEvicted = false;
             if (Cache != null) Cache.Store(this, thumbnail);

@@ -193,6 +193,7 @@ public partial class ViewWindow : Window
             case Key.D1: case Key.NumPad1: ResetZoom(false); break;
             case Key.Add: case Key.OemPlus: ZoomAt(Center, 1.2); break;
             case Key.Subtract: case Key.OemMinus: ZoomAt(Center, 1 / 1.2); break;
+            case Key.I: if (!e.IsRepeat) ToggleDetails(this, e); break;
             case Key.M: if (!e.IsRepeat) MoveMonitor(); break;
             default: e.Handled = false; return;
         }
@@ -248,4 +249,7 @@ public partial class ViewWindow : Window
     private void SwitchMonitor(object sender, RoutedEventArgs e) => MoveMonitor();
     /// <summary>Zamyka podgląd.</summary>
     private void Exit(object sender, RoutedEventArgs e) => Close();
+    /// <summary>Przełącza panel informacji bez zmiany skali oglądanego zdjęcia.</summary>
+    private void ToggleDetails(object sender, RoutedEventArgs e) =>
+        DetailsPanel.Visibility = DetailsPanel.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
 }

@@ -30,6 +30,23 @@ Wyświetlenie obrazu wymaga obsługi danego formatu przez dekoder w systemie.
   wykluczenia, wygląd, widok i sortowanie. Zachowuje listę przeglądanych
   katalogów, rozmiar i położenie okna oraz informacje o instalacji.
 
+## Właściwości zdjęć i EXIF
+
+W galerii zaznacz zdjęcie i kliknij **Właściwości zdjęcia · EXIF** pod miniaturami.
+Na pełnym ekranie użyj przycisku **EXIF** lub klawisza **I**. Panel pokazuje
+nazwę pliku, format, wymiary zapisane w pliku i rozmiar. Przełączenie zdjęcia
+odświeża zawartość panelu. Kolejne kliknięcie ukrywa panel.
+
+Znacznik **EXIF** na miniaturze oznacza rozpoznany blok metadanych w JPEG, PNG
+lub WebP. Wyświetlenie WebP wymaga dekodera w systemie. Dostępne pola obejmują
+orientację, datę wykonania, producenta i model, ISO, przysłonę, ogniskową,
+czas ekspozycji i GPS. Dopiero kliknięcie **Pokaż na mapie** otwiera
+OpenStreetMap w przeglądarce i przekazuje współrzędne.
+
+W **Ustawienia → Wygląd** można wyłączyć domyślne obracanie i odbijanie
+miniatur i zdjęć na pełnym ekranie według EXIF. Przeglądanie nie zmienia plików.
+Edytor nadal uwzględnia orientację podczas otwierania i normalizuje ją przy zapisie.
+
 ## Podgląd pełnoekranowy
 
 Dwuklik zdjęcia lub Enter na wybranej miniaturze otwiera podgląd.

@@ -27,7 +27,7 @@ internal sealed class ThumbnailCache(ImageSource placeholder)
         : 0;
 
     /// <summary>Podmienia miniaturę, aktualizuje koszt i egzekwuje limity.</summary>
-    internal void Store(Photo photo, BitmapImage bitmap)
+    internal void Store(Photo photo, BitmapSource bitmap)
     {
         if (nodes.Remove(photo, out var old))
         {

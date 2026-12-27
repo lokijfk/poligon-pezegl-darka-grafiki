@@ -3,8 +3,8 @@ using System.IO;
 
 namespace poligon_pezeglądarka_grafiki.Model;
 
-/// <summary>Przenosi blok TIFF z segmentu APP1 JPEG lub części eXIf PNG bez przebudowy prywatnych pól aparatu.</summary>
-internal sealed class ExifBlock
+/// <summary>Odczytuje EXIF z JPEG, PNG i WebP. Zachowuje prywatne pola aparatu przy zapisie JPEG i PNG.</summary>
+internal sealed partial class ExifBlock
 {
     /// <summary>Dane oryginału, do których odwołują się przesunięcia w katalogach TIFF.</summary>
     private readonly byte[] data;
@@ -28,6 +28,24 @@ internal sealed class ExifBlock
     internal static ExifBlock? Read(string path)
     {
         using var input = File.OpenRead(path);
+        return Read(input);
+    }
+
+    /// <summary>Nie blokuje wyświetlenia zdjęcia z uszkodzonym EXIF. Przywraca pozycję dekodera.</summary>
+    internal static ExifBlock? Preview(Stream input, out bool invalid)
+    {
+        invalid = false;
+        try { return Read(input); }
+        catch (Exception ex) when (ex is InvalidDataException or OverflowException or EndOfStreamException)
+        {
+            invalid = true;
+            return null;
+        }
+        finally { input.Position = 0; }
+    }
+
+    private static ExifBlock? Read(Stream input)
+    {
         Span<byte> header = stackalloc byte[8];
         if (input.Length < 8) return null;
         input.ReadExactly(header);
@@ -51,6 +69,28 @@ internal sealed class ExifBlock
                 input.Position = end;
             }
         }
+        else if (header[..4].SequenceEqual("RIFF"u8) && input.Length >= 12)
+        {
+            input.ReadExactly(header[..4]);
+            if (!header[..4].SequenceEqual("WEBP"u8)) return null;
+            while (input.Position + 8 <= input.Length)
+            {
+                input.ReadExactly(header);
+                uint length = BinaryPrimitives.ReadUInt32LittleEndian(header[4..]);
+                if (header[..4].SequenceEqual("EXIF"u8))
+                {
+                    // Starsze kodery dodawały przed danymi TIFF nagłówek znany z JPEG.
+                    if (length >= 6)
+                    {
+                        input.ReadExactly(header[..6]);
+                        if (header[..6].SequenceEqual("Exif\0\0"u8)) length -= 6;
+                        else input.Position -= 6;
+                    }
+                    return ReadBlock(input, checked((int)length));
+                }
+                input.Position += (long)length + (length & 1);
+            }
+        }
         else if (header.SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }))
         {
             while (input.Position + 12 <= input.Length)
@@ -67,6 +107,7 @@ internal sealed class ExifBlock
 
     private static ExifBlock ReadBlock(Stream input, int length)
     {
+        if (length > input.Length - input.Position) throw new InvalidDataException("Niepełny blok EXIF.");
         if (length > 16 * 1024 * 1024) throw new InvalidDataException("Zbyt duży blok EXIF.");
         var bytes = new byte[length];
         input.ReadExactly(bytes);

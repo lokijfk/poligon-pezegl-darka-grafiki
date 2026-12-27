@@ -16,13 +16,39 @@
              >
     <UserControl.Resources>
         <ResourceDictionary>
+            <BooleanToVisibilityConverter x:Key="ExifVisible"/>
             <converters:WidthConverter x:Key="WidthConverter" />
             <converters:BooleanToVisibilityConverter x:Key="VisiblityConverter" />
             <converters:ListConverter x:Key="ListConverter" />
         </ResourceDictionary>
     </UserControl.Resources>
 
-    <Grid>        
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Bottom">
+            <ToggleButton x:Name="ShowDetails" Content="ⓘ  Właściwości zdjęcia · EXIF"
+                          HorizontalAlignment="Left" Padding="12,4" Margin="4" Width="Auto" Height="Auto"
+                          ToolTip="Pokaż lub ukryj informacje o zaznaczonym zdjęciu">
+                <ToggleButton.Template>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="Frame" Background="Transparent" BorderBrush="Indigo" BorderThickness="1"
+                                CornerRadius="5" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Frame" Property="Background" Value="#268A65C8"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Frame" Property="Background" Value="Indigo"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </ToggleButton.Template>
+            </ToggleButton>
+            <local:PhotoDetails x:Name="DetailsPanel" PhotoPath="{Binding SelectedItem.Path, ElementName=Lista}"
+                                Visibility="{Binding IsChecked, ElementName=ShowDetails, Converter={StaticResource ExifVisible}}"/>
+        </StackPanel>
         <ListBox x:Name="Lista" 
                  VirtualizingStackPanel.IsVirtualizing="True"
                  ScrollViewer.CanContentScroll="True"
@@ -116,9 +142,15 @@
             <ListBox.ItemTemplate>
                 <DataTemplate>
                     <StackPanel x:Name="SP" Orientation="Vertical" >
-                        <Image Source="{Binding Image,Mode=OneWay}" 
-                               Height="{Binding RelativeSource={RelativeSource Mode=FindAncestor, 
-                                                        AncestorType={x:Type Window}}, Path=DataContext.ThumbnailHeight}"/>
+                        <Grid>
+                            <Image Source="{Binding Image,Mode=OneWay}"
+                                   Height="{Binding DataContext.ThumbnailHeight, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                            <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="4"
+                                    Background="#DC321056" Padding="4,1" CornerRadius="3" IsHitTestVisible="False"
+                                    Visibility="{Binding HasExif, Converter={StaticResource ExifVisible}}">
+                                <TextBlock Text="EXIF" Foreground="White" FontSize="10" FontWeight="SemiBold"/>
+                            </Border>
+                        </Grid>
                         <Grid Width="{Binding Image.Width,Converter={StaticResource WidthConverter}}"
                               Visibility="{Binding RelativeSource={RelativeSource Mode=FindAncestor, 
                                                         AncestorType={x:Type Window}}, Path=DataContext.Writings,
@@ -176,5 +208,5 @@
                 </Style>
             </ListBox.Style>      
         </ListBox>
-    </Grid>
+    </DockPanel>
 </UserControl>

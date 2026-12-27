@@ -215,6 +215,18 @@ internal static class Program
         await WaitFor(() => vm.Lock == Marker.Unlock);
         var gallery = (FrameworkElement)vm.SelectedViewModel;
         var list = (System.Windows.Controls.ListBox)gallery.FindName("Lista");
+        var showInfo = (System.Windows.Controls.Primitives.ToggleButton)gallery.FindName("ShowDetails");
+        var details = (PhotoDetails)gallery.FindName("DetailsPanel");
+        list.SelectedIndex = 0;
+        showInfo.IsChecked = true;
+        await WaitFor(() => details.Model.Info?.Status == "Brak EXIF");
+        Check(details.IsVisible && details.Model.Info!.File.Contains(vm.Photos[0].Name), "panel właściwości w galerii");
+        list.SelectedIndex = 1;
+        await WaitFor(() => details.Model.Info?.Status == "Brak EXIF" && details.PhotoPath == vm.Photos[1].Path);
+        Check(details.Model.Info!.File.Contains(vm.Photos[1].Name), "zmiana zdjęcia w panelu EXIF");
+        showInfo.IsChecked = false;
+        list.SelectedIndex = 0;
+        Check(!details.IsVisible && details.Model.Info == null, "wyłączenie odczytu właściwości");
         var commands = list.InputBindings.Cast<System.Windows.Input.InputBinding>().Select(binding => binding.Command).ToList();
         Check(commands.Contains(vm.Files.CopyCommand) && commands.Contains(vm.Files.CutCommand) &&
             commands.Contains(vm.Files.RecycleCommand) && commands.Contains(vm.Files.DeletePermanentlyCommand),
@@ -283,6 +295,9 @@ internal static class Program
         var pageSettings = (FrameworkElement)vm.SelectedViewModel;
         await WaitFor(() => pageSettings.IsLoaded);
         var preferences = vm.Preferences;
+        var rotate = (System.Windows.Controls.CheckBox)pageSettings.FindName("AutoRotateExif");
+        rotate.IsChecked = false;
+        Check(!new BrokerIni().AutoRotateExif, "zapis wyłączenia orientacji EXIF");
         var slider = (System.Windows.Controls.Slider)pageSettings.FindName("FitPercentSlider");
         slider.Value = 87;
         Check(new BrokerIni().FullscreenFitPercent == 87, "zapis dopasowania w ustawieniach");
@@ -328,6 +343,7 @@ internal static class Program
         preferences.VisibleStatusBar = false;
         await preferences.SaveAsync(true);
         Check(preferences.FullscreenFitPercent == 95, "domyślne dopasowanie po resecie");
+        Check(preferences.AutoRotateExif, "domyślna orientacja EXIF po resecie");
         Check(preferences.VisibleStatusBar && !preferences.HideEmpty && vm.Tree.Count == 2 &&
             vm.Tree[0].Children.Count == 1 && preferences.ExtensionText.Contains(".jpg") &&
             File.Exists(source) && File.Exists(excluded), "reset ustawień zachowuje katalogi i pliki");
@@ -374,6 +390,11 @@ internal static class Program
             window.ZoomAt(new Point(1, 1), 2);
             Check(window.Zoom == 2, "powiększenie obrazu");
             Press(Key.D0);
+            Press(Key.I);
+            var details = (PhotoDetails)window.FindName("DetailsPanel");
+            await WaitFor(() => details.Model.Info?.Status == "Brak EXIF");
+            Check(details.IsVisible, "panel EXIF na pełnym ekranie");
+            Press(Key.I);
             var initialMonitor = FullscreenMonitor.Current(window);
             bool multiple = ((FrameworkElement)window.FindName("MonitorButton")).Visibility == Visibility.Visible;
             Press(Key.M);
