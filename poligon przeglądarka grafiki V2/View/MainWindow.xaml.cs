@@ -259,42 +259,14 @@ public partial class MainWindow : Window
     /// <summary>Obsługuje żądanie otwarcia edytora.</summary>
     private void EditWindow_Click(object sender, RoutedEventArgs e)
     {
-        //MainWindowViewModel vm = this.DataContext as MainWindowViewModel;
-        //string x = vm.SelectedTreeItem;// to jest katalog
-        //vm.Photos.Where(static p => p.IsSelected).Select(static p => p.Path).ToList().ForEach(p => Debug.WriteLine("EditWindow_Click: " + p));
-        //string y  = vm.Photos.Where(static p => p.IsSelected).Select(static p => p.Path).First();
-        //Debug.WriteLine("EditWindow_Click: " +y);
-        if (DataContext is MainWindowViewModel vm)
-        {
-            //dodać wykrywanie czy coś jest zaznaczone
-            if (vm.Photos.Where(static p => p.IsSelected).Select(static p => p.Path).First() is string photo 
-                && photo != String.Empty)
-            {
+        if (DataContext is not MainWindowViewModel vm ||
+            vm.Photos.FirstOrDefault(p => p.IsSelected)?.Path is not string path) return;
 
-
-                //string photo = vm.Photos.Where(static p => p.IsSelected).Select(static p => p.Path).First();
-
-                EditWindow editWindow = new()
-                {
-                    DataContext = new EditWindowViewModel(photo),//(vm.Photos.Where(static p => p.IsSelected).Select(static p => p.Path).First()),
-                    Owner = this
-                };
-                editWindow.ShowDialog();
-                _ = editWindow.Activate();
-                if (editWindow.isSaved)
-                {
-                    //tu trzeba dodać odświeżenie galerii, ale to chyba już jest w vm editwindow
-                    vm.RefreshGalleryAfterEdit(photo);
-                    //Debug.WriteLine("EditWindow_Click - isSaved: " + editWindow.isSaved);
-                }
-                //else
-                //{
-                //    Debug.WriteLine("EditWindow_Click - isSaved: " + editWindow.isSaved);
-                //}
-            }
-        }
+        var editor = new EditWindowViewModel(path);
+        var window = new EditWindow { DataContext = editor, Owner = this };
+        window.ShowDialog();
+        if (editor.IsSaved) vm.RefreshGalleryAfterEdit(path);
     }
-
 
     /// <summary>Przekazuje wybraną opcję sortowania do modelu.</summary>
     private void MenuItem_ClickSort(object sender, RoutedEventArgs e)

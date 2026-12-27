@@ -34,7 +34,10 @@ internal static class SafeFiles
     /// <param name="path">Ścieżka pliku obrazu.</param>
     /// <param name="quality">Jakość kompresji JPEG. Koder PNG pomija ten parametr.</param>
     /// <exception cref="System.NotSupportedException">Rozszerzenie nie odpowiada formatowi JPEG ani PNG.</exception>
-    public static void Save(BitmapSource image, string path, int quality = 92)
+    public static void Save(BitmapSource image, string path, int quality = 92) => Save(image, path, null, quality);
+
+    /// <summary>Koduje obraz i dołącza opcjonalne dane EXIF przed zastąpieniem pliku.</summary>
+    internal static void Save(BitmapSource image, string path, ExifBlock? exif, int quality = 92)
     {
         BitmapEncoder encoder = Path.GetExtension(path).ToLowerInvariant() switch
         {
@@ -42,8 +45,17 @@ internal static class SafeFiles
             ".png" => new PngBitmapEncoder(),
             _ => throw new NotSupportedException("Wybierz Zapisz jako i format JPG, JPEG lub PNG.")
         };
-        encoder.Frames.Add(BitmapFrame.Create(image));
-        Write(path, encoder.Save);
+        encoder.Frames.Add(BitmapFrame.Create(image, null, null, null));
+        Write(path, stream =>
+        {
+            if (exif == null) encoder.Save(stream);
+            else
+            {
+                using var encoded = new MemoryStream();
+                encoder.Save(encoded);
+                exif.Write(stream, encoded, encoder is JpegBitmapEncoder, image.PixelWidth, image.PixelHeight);
+            }
+        });
     }
 
     /// <summary>Zapisuje zawartość do pliku tymczasowego przed zastąpieniem pliku docelowego.</summary>

@@ -1,102 +1,93 @@
 ﻿<Window x:Class="poligon_pezeglądarka_grafiki.View.EditWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        
-        xmlns:local="clr-namespace:poligon_pezeglądarka_grafiki.View"
-        xmlns:vm="clr-namespace:poligon_pezeglądarka_grafiki.ViewModel"
-        xmlns:control="clr-namespace:poligon_pezeglądarka_grafiki.View.Control"
-        xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
-        xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
-        d:DataContext="{d:DesignInstance vm:EditWindowViewModel}"
-        mc:Ignorable="d"
-        x:Name="EditWindowS" Title="EditWindow" Height="450" Width="800"
-        Style="{StaticResource MaterialDesignWindow }"  WindowStyle="None"    
+        Style="{StaticResource MaterialDesignWindow}" Title="{Binding WindowTitle}"
         TextElement.Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
-        Background="{DynamicResource MaterialDesign.Brush.Background}" 
-        Icon="/img/73042biohazard_109537(1).ico"          
-        ResizeMode="NoResize" WindowState="Maximized"
-        
-        >
-    <WindowChrome.WindowChrome>
-        <WindowChrome CaptionHeight="32" ResizeBorderThickness="{x:Static SystemParameters.WindowResizeBorderThickness}" GlassFrameThickness="0" CornerRadius="0" />
-    </WindowChrome.WindowChrome>
-    <Border CornerRadius="5" BorderBrush="Indigo" BorderThickness="2" Padding="6" Background="Transparent">
-        <Grid>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="auto" MaxHeight="40"/> <!-- pasek tytułowy -->                
-                <RowDefinition Height="auto" /><!-- to jest pasek narzędzi -->
-                <RowDefinition Height="*" /><!-- to jest obszar roboczy -->
-                <RowDefinition Height="auto" /><!-- to jest pasek stanu -->
-            </Grid.RowDefinitions>
-
-            <Grid Grid.Row="0"><!-- pasek tytułowy-->
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <!-- ikona i tytół -->
-                <Image Grid.Column="0" Width="22" Height="22" Margin="4" Source="/img/73042biohazard_109537(1).ico"/>
-                <TextBlock Grid.Column="1" Margin="4 0 0 0" VerticalAlignment="Center" FontSize="14" Text="{Binding WindowTitle}"/>
-                <Button Grid.Column="6"  Style="{StaticResource MaterialDesignTitleBarButtonStyle}"  Width="46" Height="32">
-                    <Path Width="46" Height="32" Data="M 18,11 27,20 M 18,20 27,11"
-                    Stroke="{Binding Path=Foreground,RelativeSource={RelativeSource AncestorType={x:Type Button}}}"
-                        StrokeThickness="1" />
-                    <i:Interaction.Triggers>
-                        <i:EventTrigger EventName="Click">
-                            <i:CallMethodAction MethodName="Close"
-                    TargetObject="{Binding RelativeSource={RelativeSource Mode=FindAncestor, AncestorType=Window}}" />
-                        </i:EventTrigger>
-                    </i:Interaction.Triggers>
-                </Button>
-            </Grid>
-            <ToolBar Grid.Row="1">
-                    <Button ToolTip="Zapisz" Command="{Binding SeveCommand}" Style="{StaticResource MaterialDesignFlatButton}" Margin="5">
-                        <materialDesign:PackIcon Kind="ContentSaveCheckOutline" />
-                    </Button>
-                    <Button ToolTip="Zapisz jako" Command="{Binding SaveAsCommand}" Style="{StaticResource MaterialDesignFlatButton}" Margin="5">
-                        <materialDesign:PackIcon Kind="ContentSaveAllOutline" />
-                    </Button>                    
-                    <Button ToolTip="obróć w Lewo" Command="{Binding RotateLeftCommand}" Style="{StaticResource MaterialDesignFlatButton}" Margin="5">
-                        <materialDesign:PackIcon Kind="FileRotateLeftOutline" />
-                    </Button>
-                    <Button ToolTip="obróć w Prawo" Command="{Binding RotateRightCommand}" Style="{StaticResource MaterialDesignFlatButton}" Margin="5">
-                        <materialDesign:PackIcon Kind="FileRotateRightOutline" />
-                    </Button>
-                    <Button ToolTip="Przytnij" Command="{Binding CropCommand}" Style="{StaticResource MaterialDesignFlatButton}" Margin="5">
-                        <materialDesign:PackIcon Kind="PlusCircleOutline" />
-                    </Button>
-                    <Button ToolTip="Zmień rozmiar" Command="{Binding ResizeCommand}" Style="{StaticResource MaterialDesignFlatButton}" Margin="5">
-                        <materialDesign:PackIcon Kind="PlusCircleOutline" />
-                    </Button>
-                    <Button ToolTip="obij w pionie" Command="{Binding FlipHorizontalCommand}" Style="{StaticResource MaterialDesignFlatButton}" Margin="5">
-                        <materialDesign:PackIcon Kind="FlipHorizontal" />
-                    </Button>
-                    <Button ToolTip="obij w pionie" Command="{Binding FlipVerticalCommand}" Style="{StaticResource MaterialDesignFlatButton}" Margin="5">
-                        <materialDesign:PackIcon Kind="FlipVertical" />
-                    </Button >
-                    <Button ToolTip="konwersja do skali szarości" Command="{Binding ToGrayScaleCommand}"
-                            Style="{StaticResource MaterialDesignFlatButton}" Margin="5">
-                        <materialDesign:PackIcon Kind="ImageFilterBlackWhite" />
-                    </Button>
-
-            </ToolBar>
-            <Grid Grid.Row="2" x:Name="MainGrid">
-                <Border BorderBrush="Red" BorderThickness="2" Background="Transparent">
-                    <Canvas x:Name="PoleZarysu"  >
-
-                        <Image  VerticalAlignment="Center" HorizontalAlignment="Center"
-                        x:Name="ImageToEdit" Source="{Binding Image, Mode=OneWay}"
-                           Loaded="Image_Loaded"/>
+        Background="{DynamicResource MaterialDesign.Brush.Background}"
+        MinWidth="760" MinHeight="480" Width="1100" Height="740" WindowState="Maximized">
+    <Window.InputBindings>
+        <KeyBinding Gesture="Ctrl+Z" Command="{Binding UndoCommand}"/>
+        <KeyBinding Gesture="Ctrl+Y" Command="{Binding RedoCommand}"/>
+        <KeyBinding Gesture="Ctrl+S" Command="{Binding SaveCommand}"/>
+        <KeyBinding Gesture="Ctrl+Shift+S" Command="{Binding SaveAsCommand}"/>
+    </Window.InputBindings>
+    <Window.Resources>
+        <Style x:Key="Heading" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="Margin" Value="0,18,0,10"/>
+        </Style>
+        <Style TargetType="Button" BasedOn="{StaticResource MaterialDesignFlatButton}">
+            <Setter Property="Padding" Value="8,3"/>
+            <Setter Property="Margin" Value="2"/>
+        </Style>
+    </Window.Resources>
+    <DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="12,8">
+            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                <Button Content="Zapisz jako…" Command="{Binding SaveAsCommand}" ToolTip="Ctrl+Shift+S"/>
+                <Button Content="Zapisz" Command="{Binding SaveCommand}" ToolTip="Ctrl+S"
+                        Style="{StaticResource MaterialDesignRaisedButton}"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal">
+                <Button Content="Cofnij" Command="{Binding UndoCommand}" ToolTip="Ctrl+Z"/>
+                <Button Content="Ponów" Command="{Binding RedoCommand}" ToolTip="Ctrl+Y"/>
+                <TextBlock Text="{Binding Dimensions}" VerticalAlignment="Center" Margin="20,0"/>
+            </StackPanel>
+        </DockPanel>
+        <TextBlock DockPanel.Dock="Bottom" Margin="18,8" Text="{Binding Status}" TextWrapping="Wrap" MinHeight="20"/>
+        <ScrollViewer DockPanel.Dock="Right" Width="292" VerticalScrollBarVisibility="Auto" IsEnabled="{Binding Loaded}">
+            <StackPanel Margin="18,0,18,24">
+                <TextBlock Text="Kadrowanie" Style="{StaticResource Heading}"/>
+                <TextBlock Text="{Binding CropLabel}"/>
+                <Button Content="Przytnij do zaznaczenia" Command="{Binding CropCommand}"/>
+                <TextBlock Text="Rozmiar w pikselach" Style="{StaticResource Heading}"/>
+                <UniformGrid Columns="2">
+                    <StackPanel Margin="0,0,6,8">
+                        <TextBlock Text="Szerokość"/>
+                        <TextBox Text="{Binding TargetWidth, UpdateSourceTrigger=PropertyChanged}" MaxLength="5"/>
+                    </StackPanel>
+                    <StackPanel Margin="6,0,0,8">
+                        <TextBlock Text="Wysokość"/>
+                        <TextBox Text="{Binding TargetHeight, UpdateSourceTrigger=PropertyChanged}" MaxLength="5"/>
+                    </StackPanel>
+                </UniformGrid>
+                <CheckBox Content="Zachowaj proporcje" IsChecked="{Binding KeepRatio}"/>
+                <Button Content="Zmień rozmiar" Command="{Binding ResizeCommand}"/>
+                <Separator/>
+                <TextBlock Text="Korekcja" Style="{StaticResource Heading}"/>
+                <TextBlock Text="{Binding Brightness, StringFormat='Jasność   {0}'}"/>
+                <Slider Minimum="-100" Maximum="100" Value="{Binding Brightness}" IsSnapToTickEnabled="True" Margin="0,6"/>
+                <TextBlock Text="{Binding Contrast, StringFormat='Kontrast   {0}'}"/>
+                <Slider Minimum="-100" Maximum="100" Value="{Binding Contrast}" IsSnapToTickEnabled="True" Margin="0,6"/>
+                <UniformGrid Columns="2">
+                    <Button Content="Wyzeruj" Command="{Binding ResetToneCommand}"/>
+                    <Button Content="Zastosuj" Command="{Binding ApplyToneCommand}"/>
+                </UniformGrid>
+                <Separator/>
+                <TextBlock Text="Obrót i odbicie" Style="{StaticResource Heading}"/>
+                <UniformGrid Columns="2">
+                    <Button Content="↶  W lewo" Command="{Binding RotateLeftCommand}"/>
+                    <Button Content="↷  W prawo" Command="{Binding RotateRightCommand}"/>
+                    <Button Content="↔  Poziomo" Command="{Binding FlipHorizontalCommand}"/>
+                    <Button Content="↕  Pionowo" Command="{Binding FlipVerticalCommand}"/>
+                </UniformGrid>
+                <Button Content="Skala szarości" Command="{Binding ToGrayScaleCommand}"/>
+                <Separator/>
+                <CheckBox Content="Zachowaj EXIF" Margin="0,14,0,6" IsEnabled="{Binding HasExif}" IsChecked="{Binding PreserveExif}"/>
+                <TextBlock Text="Dane EXIF mogą zawierać lokalizację zdjęcia." TextWrapping="Wrap" Opacity="0.75"/>
+            </StackPanel>
+        </ScrollViewer>
+        <Grid Background="#15171A">
+            <Viewbox Margin="18" Stretch="Uniform">
+                <Grid Width="{Binding Image.PixelWidth}" Height="{Binding Image.PixelHeight}">
+                    <Image Source="{Binding Image, Mode=OneWay}" Stretch="Fill"/>
+                    <Canvas x:Name="CropLayer" Background="Transparent" Cursor="Cross"
+                            MouseLeftButtonDown="StartCrop" MouseMove="MoveCrop" MouseLeftButtonUp="EndCrop">
+                        <Rectangle x:Name="CropBox" Fill="#403DACFF" Stroke="White" IsHitTestVisible="False"/>
                     </Canvas>
-                </Border>
-            </Grid>
-            <StatusBar Grid.Row="3" Background="{DynamicResource MaterialDesignToolBarBackground}">
-                    <TextBlock Text="    " />
-                </StatusBar>            
+                </Grid>
+            </Viewbox>
         </Grid>
-    </Border>
+    </DockPanel>
 </Window>

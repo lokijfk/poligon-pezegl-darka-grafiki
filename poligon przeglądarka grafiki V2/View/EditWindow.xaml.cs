@@ -1,143 +1,75 @@
-﻿using System.Runtime.InteropServices;
+﻿using poligon_pezeglądarka_grafiki.ViewModel;
+using System.ComponentModel;
 using System.Windows;
-using System.Windows.Interop;
+using System.Windows.Controls;
+using System.Windows.Input;
 
+namespace poligon_pezeglądarka_grafiki.View;
 
-namespace poligon_pezeglądarka_grafiki.View
+/// <summary>Okno edycji z zaznaczeniem w układzie współrzędnych podglądu.</summary>
+public partial class EditWindow : Window
 {
-    /// <summary>Okno edycji obrazu.</summary>
-    public partial class EditWindow : Window
+    /// <summary>Pierwszy narożnik zaznaczenia.</summary>
+    private Point start;
+
+    /// <summary>Łączy warstwę zaznaczenia ze zmianami obrazu.</summary>
+    public EditWindow()
     {
-        /// <summary>Inicjuje interfejs edytora.</summary>
-        public EditWindow()
+        InitializeComponent();
+        DataContextChanged += (_, e) =>
         {
-            InitializeComponent();
-        }
+            if (e.OldValue is EditWindowViewModel old) old.PropertyChanged -= UpdateCrop;
+            if (e.NewValue is EditWindowViewModel model) model.PropertyChanged += UpdateCrop;
+        };
+    }
 
-        /// <summary>Obsługuje załadowanie kontrolki obrazu.</summary>
-        private void Image_Loaded(object sender, RoutedEventArgs e)
-        {
-            ImageToEdit.Height = PoleZarysu.ActualHeight;
-            
-            //CanwasToEdit.HorizontalAlignment = HorizontalAlignment.Center;
-        }
+    /// <summary>Rozpoczyna zaznaczanie również w kierunku od prawej do lewej.</summary>
+    private void StartCrop(object sender, MouseButtonEventArgs e)
+    {
+        start = e.GetPosition(CropLayer);
+        CropLayer.CaptureMouse();
+        MoveCrop(sender, e);
+    }
 
-        /// <summary>Wskazuje, czy model edytora potwierdził zapis obrazu.</summary>
-        public bool isSaved => DataContext is ViewModel.EditWindowViewModel { IsSaved: true };
+    /// <summary>Przekazuje aktualne granice do modelu.</summary>
+    private void MoveCrop(object sender, MouseEventArgs e)
+    {
+        if (CropLayer.IsMouseCaptured && DataContext is EditWindowViewModel model)
+            model.Select(start, e.GetPosition(CropLayer), CropLayer.RenderSize);
+    }
 
-        #region Window
+    /// <summary>Kończy zaznaczanie także poza zdjęciem.</summary>
+    private void EndCrop(object sender, MouseButtonEventArgs e)
+    {
+        MoveCrop(sender, e);
+        CropLayer.ReleaseMouseCapture();
+    }
 
-        /// <summary>Rejestruje obsługę komunikatów po utworzeniu uchwytu okna.</summary>
-        protected override void OnSourceInitialized(EventArgs e)
-        {
-            base.OnSourceInitialized(e);
-            ((HwndSource)PresentationSource.FromVisual(this)).AddHook(HookProc);
-        }
+    /// <summary>Dopasowuje obrys do pełnych pikseli oryginału.</summary>
+    private void UpdateCrop(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is not (nameof(EditWindowViewModel.Selection) or nameof(EditWindowViewModel.Image))
+            || sender is not EditWindowViewModel model) return;
+        var rect = model.Selection;
+        CropBox.Visibility = rect.Width > 0 && rect.Height > 0 ? Visibility.Visible : Visibility.Hidden;
+        if (CropBox.Visibility != Visibility.Visible || model.Image == null) return;
+        double x = (double)model.Image.PixelWidth / model.SourceWidth;
+        double y = (double)model.Image.PixelHeight / model.SourceHeight;
+        Canvas.SetLeft(CropBox, rect.X * x);
+        Canvas.SetTop(CropBox, rect.Y * y);
+        CropBox.Width = rect.Width * x;
+        CropBox.Height = rect.Height * y;
+        CropBox.StrokeThickness = model.Image.PixelWidth / 600.0;
+    }
 
-        /// <summary>Dopasowuje obszar maksymalizacji do obszaru roboczego monitora.</summary>
-        public static IntPtr HookProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
-        {
-            if (msg == WM_GETMINMAXINFO)
-            {
-                // We need to tell the system what our size should be when maximized. Otherwise it will cover the whole screen,
-                // including the task bar.
-                MINMAXINFO mmi = Marshal.PtrToStructure<MINMAXINFO>(lParam);
-                //MINMAXINFO mmi = (MINMAXINFO)Marshal.PtrToStructure(lParam, typeof(MINMAXINFO));
-
-                // Adjust the maximized size and position to fit the work area of the correct monitor
-                IntPtr monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
-
-                if (monitor != IntPtr.Zero)
-                {
-                    MONITORINFO monitorInfo = new MONITORINFO();
-                    monitorInfo.cbSize = Marshal.SizeOf<MONITORINFO>();
-                    _ = GetMonitorInfo(monitor, ref monitorInfo);
-                    RECT rcWorkArea = monitorInfo.rcWork;
-                    RECT rcMonitorArea = monitorInfo.rcMonitor;
-                    mmi.ptMaxPosition.X = Math.Abs(rcWorkArea.Left - rcMonitorArea.Left);
-                    mmi.ptMaxPosition.Y = Math.Abs(rcWorkArea.Top - rcMonitorArea.Top);
-                    mmi.ptMaxSize.X = Math.Abs(rcWorkArea.Right - rcWorkArea.Left);
-                    mmi.ptMaxSize.Y = Math.Abs(rcWorkArea.Bottom - rcWorkArea.Top);
-                }
-
-                Marshal.StructureToPtr(mmi, lParam, true);
-            }
-
-            return IntPtr.Zero;
-        }
-
-        /// <summary>Komunikat Windows żądający ograniczeń rozmiaru i położenia okna.</summary>
-        private const int WM_GETMINMAXINFO = 0x0024;
-
-        /// <summary>Flaga wyboru najbliższego monitora dla okna poza ekranem.</summary>
-        private const uint MONITOR_DEFAULTTONEAREST = 0x00000002;
-
-        /// <summary>Pobiera uchwyt monitora dla okna.</summary>
-        [DllImport("user32.dll")]
-        private static extern IntPtr MonitorFromWindow(IntPtr handle, uint flags);
-
-        /// <summary>Odczytuje wymiary monitora i jego obszaru roboczego.</summary>
-        [DllImport("user32.dll")]
-        private static extern bool GetMonitorInfo(IntPtr hMonitor, ref MONITORINFO lpmi);
-
-        /// <summary>Prostokąt w układzie współrzędnych systemu Windows.</summary>
-        [Serializable]
-        [StructLayout(LayoutKind.Sequential)]
-        public struct RECT(int left, int top, int right, int bottom)
-        {
-            /// <summary>Współrzędna lewej krawędzi.</summary>
-            public int Left = left;
-            /// <summary>Współrzędna górnej krawędzi.</summary>
-            public int Top = top;
-            /// <summary>Współrzędna prawej krawędzi.</summary>
-            public int Right = right;
-            /// <summary>Współrzędna dolnej krawędzi.</summary>
-            public int Bottom = bottom;
-        }
-
-        /// <summary>Dane monitora przekazywane przez interfejs Win32.</summary>
-        [StructLayout(LayoutKind.Sequential)]
-        public struct MONITORINFO
-        {
-            /// <summary>Rozmiar struktury w bajtach.</summary>
-            public int cbSize;
-            /// <summary>Granice całego monitora.</summary>
-            public RECT rcMonitor;
-            /// <summary>Obszar dostępny po uwzględnieniu paska zadań.</summary>
-            public RECT rcWork;
-            /// <summary>Flagi monitora, w tym oznaczenie monitora głównego.</summary>
-            public uint dwFlags;
-        }
-
-        /// <summary>Para współrzędnych lub wymiarów używana przez Win32.</summary>
-        [Serializable]
-        [StructLayout(LayoutKind.Sequential)]
-        public struct POINT(int x, int y)
-        {
-            /// <summary>Składowa pozioma.</summary>
-            public int X = x;
-            /// <summary>Składowa pionowa.</summary>
-            public int Y = y;
-        }
-
-        /// <summary>Ograniczenia rozmiaru i położenia okna systemowego.</summary>
-        [StructLayout(LayoutKind.Sequential)]
-        public struct MINMAXINFO
-        {
-            /// <summary>Pole zarezerwowane przez system.</summary>
-            public POINT ptReserved;
-            /// <summary>Wymiary zmaksymalizowanego okna.</summary>
-            public POINT ptMaxSize;
-            /// <summary>Położenie zmaksymalizowanego okna.</summary>
-            public POINT ptMaxPosition;
-            /// <summary>Minimalny rozmiar przy przeciąganiu krawędzi.</summary>
-            public POINT ptMinTrackSize;
-            /// <summary>Maksymalny rozmiar przy przeciąganiu krawędzi.</summary>
-            public POINT ptMaxTrackSize;
-        }
-
-        #endregion Window
-
-
+    /// <summary>Chroni niezapisane zmiany również po anulowaniu zapisu.</summary>
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        base.OnClosing(e);
+        if (e.Cancel || DataContext is not EditWindowViewModel { Dirty: true } model) return;
+        var answer = MessageBox.Show(this, "Zapisać zmiany przed zamknięciem?", "Edytor",
+            MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
+        if (answer == MessageBoxResult.Yes) model.SaveCommand.Execute(null);
+        e.Cancel = answer != MessageBoxResult.No && model.Dirty;
     }
 }

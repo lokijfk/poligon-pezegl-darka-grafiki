@@ -1,242 +1,306 @@
-﻿
-
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.Win32;
 using poligon_pezeglądarka_grafiki.Model;
-using System.Collections.ObjectModel;
-using System.Diagnostics;
+using poligon_pezeglądarka_grafiki.Services;
 using System.IO;
-using System.Runtime.CompilerServices;
-using System.Windows.Media;
+using System.Windows;
 using System.Windows.Media.Imaging;
-using static System.Net.Mime.MediaTypeNames;
 
 namespace poligon_pezeglądarka_grafiki.ViewModel;
 
-/// <summary>Udostępnia obraz roboczy i polecenia edytora.</summary>
-public partial class EditWindowViewModel : ObservableObject
+/// <summary>Stan edycji obrazu. Historia zawiera zatwierdzone wersje, a suwaki korzystają z mniejszego podglądu.</summary>
+public sealed partial class EditWindowViewModel : ObservableObject
 {
-    // zmiana podejścia
-    // osobno obraz do edycji i jego kopia jako obraz wyświetlany
-    // ten do edycji ma być zapisywany i z niego są brane dane do zmiany rozmiaru
-    /// <summary>Tytuł okna z bieżącą nazwą pliku.</summary>
-    public string WindowTitle => $"Edytor - {System.IO.Path.GetFileName(path)}";
-    //[ObservableProperty]
-    //private BitmapImage myBitmapImage = new();
-    /// <summary>Obraz wyświetlany po ostatniej operacji.</summary>
-    [ObservableProperty]
-    private ImageSource? _Image;
+    /// <summary>Identyfikator odróżnia zapisany stan od nowej gałęzi historii po cofnięciu.</summary>
+    private sealed record Version(int Id, BitmapSource Pixels, string Description)
+    {
+        internal long Cost => (long)Pixels.PixelWidth * Pixels.PixelHeight * ((Pixels.Format.BitsPerPixel + 7) / 8);
+    }
 
-    /// <summary>Źródło pikseli do następnego przekształcenia lub zapisu.</summary>
-    private BitmapSource? destImage;
-    /// <summary>Szerokość obrazu w edytorze.</summary>
-    [ObservableProperty]
-    double myWidth;
-    /// <summary>Wysokość obrazu w edytorze.</summary>
-    [ObservableProperty]
-    double myHeight;
+    /// <summary>Limit historii poza bieżącym obrazem. Zachowujemy przynajmniej jedno cofnięcie.</summary>
+    private const long HistoryBudget = 192L * 1024 * 1024;
+    /// <summary>Wersje obrazu w kolejności zatwierdzania.</summary>
+    private readonly List<Version> history = [];
+    /// <summary>Indeks bieżącej wersji oraz identyfikatory ostatniej utworzonej i zapisanej wersji.</summary>
+    private int index, nextId, savedId;
+    private readonly ExifBlock? exif;
+    private string path;
+    /// <summary>Blokada wzajemnej aktualizacji pól podczas zmiany wersji.</summary>
+    private bool syncing;
+    /// <summary>Pomniejszony obraz używany przy kolejnych ruchach suwaków.</summary>
+    private BitmapSource? previewBase;
+    private BitmapSource Current => history[index].Pixels;
+    /// <summary>Szerokość obrazu przed zmniejszeniem do podglądu.</summary>
+    internal int SourceWidth => Current.PixelWidth;
+    /// <summary>Wysokość obrazu przed zmniejszeniem do podglądu.</summary>
+    internal int SourceHeight => Current.PixelHeight;
 
-    /// <summary>Określa, czy edytor zapisał obraz na dysku.</summary>
-    [ObservableProperty]
-    private bool isSaved = false;
-    /// <summary>Ścieżka bieżącego pliku, aktualizowana po zapisie.</summary>
-    private string path = string.Empty;
+    /// <summary>Obraz do wyświetlenia, z uwzględnieniem bieżącej korekty suwaków.</summary>
+    [ObservableProperty] private BitmapSource? image;
+    /// <summary>Informacja o zapisaniu co najmniej jednej wersji do odświeżenia galerii.</summary>
+    [ObservableProperty] private bool isSaved;
+    [ObservableProperty] private string status = string.Empty;
+    [ObservableProperty] private int brightness;
+    [ObservableProperty] private int contrast;
+    [ObservableProperty] private bool keepRatio = true;
+    [ObservableProperty] private string targetWidth = "";
+    [ObservableProperty] private string targetHeight = "";
+    [ObservableProperty] private Int32Rect selection;
+    [ObservableProperty] private bool preserveExif = true;
 
-    #region konstruktory
+    /// <summary>Nazwa pliku z oznaczeniem niezapisanych zmian.</summary>
+    public string WindowTitle => $"Edytor  ·  {Path.GetFileName(path)}{(Dirty ? " *" : "")}";
+    /// <summary>Czy udało się odczytać obraz.</summary>
+    public bool Loaded => history.Count > 0;
+    /// <summary>Czy odczytano blok EXIF.</summary>
+    public bool HasExif => exif != null;
+    /// <summary>Czy suwaki zmieniają podgląd.</summary>
+    public bool Pending => Brightness != 0 || Contrast != 0;
+    /// <summary>Czy zamknięcie wymaga potwierdzenia.</summary>
+    public bool Dirty => Loaded && (Pending || history[index].Id != savedId);
+    /// <summary>Rozmiar bieżącej wersji w pikselach.</summary>
+    public string Dimensions => Loaded ? $"{Current.PixelWidth} × {Current.PixelHeight} px" : "";
+    /// <summary>Wymiary zaznaczonego kadru lub instrukcja zaznaczania.</summary>
+    public string CropLabel => CanCrop ? $"Kadr  {Selection.Width} × {Selection.Height} px" : "Zaznacz kadr myszą na zdjęciu.";
+    private bool CanCrop => Loaded && Selection.Width > 0 && Selection.Height > 0;
+    private bool CanUndo => Pending || index > 0;
+    private bool CanRedo => !Pending && index + 1 < history.Count;
 
-    /// <summary>Otwiera wskazany plik, jeśli istnieje.</summary>
+    /// <summary>Wczytuje plik bez blokady i uwzględnia orientację zapisaną przez aparat.</summary>
     public EditWindowViewModel(string path)
     {
-        if ((path != null) && (File.Exists(path)))
-        {
-            this.path = path;
-            LoadImageX(path);
-        }
-        
-    }
-
-    /// <summary>Wczytuje obraz do pamięci bez korzystania z poprzedniej wersji w pamięci podręcznej.</summary>
-    private void LoadImageX(string path)
-    {        
-        BitmapImage MyBitmapImage = new();
-        MyBitmapImage.BeginInit();
-        MyBitmapImage.CacheOption = BitmapCacheOption.OnLoad;
-        MyBitmapImage.CreateOptions = BitmapCreateOptions.IgnoreImageCache;
-        MyBitmapImage.UriSource = new Uri(path, UriKind.RelativeOrAbsolute);
-        MyBitmapImage.EndInit();
-        //if ((MyBitmapImage.Height <= 300) || (MyBitmapImage.Width <= 300))
-        //{
-        //    MyHeight = MyBitmapImage.Height;
-        //}
-        //else
-        //{
-        //    MyHeight = double.NaN;
-        //}
-        Image = MyBitmapImage;
-        destImage = MyBitmapImage;
-    }
-    
-    #endregion konstruktory
-
-    #region metody
-
-    /// <summary>Po potwierdzeniu zastępuje bieżący plik.</summary>
-    [RelayCommand]
-    private void Seve()
-    {
-        if (File.Exists(path) && System.Windows.MessageBox.Show(
-            $"Zastąpić plik {path}? Zapis może usunąć metadane EXIF. Aby zachować oryginał, wybierz „Zapisz jako”.",
-            "Zapisz obraz", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Warning,
-            System.Windows.MessageBoxResult.No) != System.Windows.MessageBoxResult.Yes) return;
-        SaveTo(path);
-    }
-
-    /// <summary>Zapisuje obraz i dopiero po powodzeniu aktualizuje ścieżkę i stan edytora.</summary>
-    private void SaveTo(string filename)
-    {
+        this.path = path;
         try
         {
-            if (destImage == null) return;
-            SafeFiles.Save(destImage, filename);
-            path = filename;
-            IsSaved = true;
+            if (!File.Exists(path)) { Status = "Nie znaleziono pliku."; return; }
+            try { exif = ExifBlock.Read(path); }
+            catch (Exception ex) when (ex is InvalidDataException or OverflowException or EndOfStreamException)
+            {
+                Status = "Nie można odczytać EXIF. Zapis nie zachowa metadanych.";
+            }
+            using var stream = File.OpenRead(path);
+            var input = new BitmapImage();
+            input.BeginInit();
+            input.CacheOption = BitmapCacheOption.OnLoad;
+            input.StreamSource = stream;
+            input.EndInit();
+            var oriented = ImageEdits.Orient(input, exif?.Orientation ?? 1);
+            oriented.Freeze();
+            history.Add(new(0, oriented, "Oryginał"));
+            PreserveExif = HasExif;
+            Display();
         }
-        catch (Exception ex)
-        {
-            IsSaved = false;
-            System.Windows.MessageBox.Show(ex.Message, "Nie udało się zapisać obrazu");
-        }
+        catch (Exception ex) { Status = $"Nie można otworzyć obrazu. {ex.Message}"; }
     }
 
-    /// <summary>Pozwala wybrać nową nazwę, katalog i format zapisu.</summary>
-    [RelayCommand]
-    private void SaveAs()
-    {        
-        Microsoft.Win32.SaveFileDialog dlg = new Microsoft.Win32.SaveFileDialog();        
-        dlg.RestoreDirectory = true;
-        dlg.InitialDirectory = System.IO.Path.GetDirectoryName(path);
-        dlg.FileName = System.IO.Path.GetFileNameWithoutExtension(path); 
-        dlg.AddExtension = true;
-        dlg.Title = "Zapisz obraz jako (metadane EXIF mogą zostać pominięte)";
-        dlg.Filter = "JPG (.jpg)|*.jpg|PNG (.png)|*.png|JPEG (.jpeg)|*.jpeg";
-        dlg.FilterIndex = Path.GetExtension(path).ToLowerInvariant() switch
-        {
-            ".png" => 2, ".jpeg" => 3, _ => 1
-        };
-        dlg.OverwritePrompt = true;
-        Nullable<bool> result = dlg.ShowDialog();        
-        if (result == true)
-        {
-            SaveTo(dlg.FileName);
-        }
-    }
-
-    /// <summary>Obraca obraz o 90 stopni w lewo.</summary>
-    [RelayCommand]
-    private void RotateLeft()
+    /// <summary>Odświeża tytuł i dostępność poleceń.</summary>
+    private void NotifyState()
     {
-        destImage = RotateImage(-90);
-        Image = destImage;
+        OnPropertyChanged(nameof(WindowTitle));
+        OnPropertyChanged(nameof(Dirty));
+        OnPropertyChanged(nameof(Pending));
+        UndoCommand.NotifyCanExecuteChanged();
+        RedoCommand.NotifyCanExecuteChanged();
+        ApplyToneCommand.NotifyCanExecuteChanged();
+        ResetToneCommand.NotifyCanExecuteChanged();
     }
 
-    /// <summary>Obraca obraz o 90 stopni w prawo.</summary>
-    [RelayCommand]
-    private void RotateRight()
-    {       
-        destImage = RotateImage(90);
-        Image = destImage;
-    }
-
-    /// <summary>Tworzy obraz obrócony o zadany kąt w stopniach.</summary>
-    private BitmapSource? RotateImage(double angle)
+    /// <summary>Przywraca widok wybranej wersji i zeruje korektę.</summary>
+    private void Display()
     {
-         return TransformImage(true, angle, false);  
+        syncing = true;
+        Brightness = Contrast = 0;
+        TargetWidth = Current.PixelWidth.ToString();
+        TargetHeight = Current.PixelHeight.ToString();
+        syncing = false;
+        previewBase = null;
+        Selection = Int32Rect.Empty;
+        Image = Current;
+        OnPropertyChanged(nameof(Dimensions));
+        NotifyState();
     }
 
-    /// <summary>Tworzy odbicie obrazu w wybranym kierunku.</summary>
-    private BitmapSource? FlipImage(bool horizontal)
+    /// <summary>Oddziela piksele od łańcucha przekształceń WPF, aby można było zwolnić starsze wersje.</summary>
+    private void Commit(BitmapSource bitmap, string description)
     {
-        return TransformImage(false, 0, horizontal); 
+        int stride = checked((bitmap.PixelWidth * bitmap.Format.BitsPerPixel + 7) / 8);
+        var data = new byte[checked(stride * bitmap.PixelHeight)];
+        bitmap.CopyPixels(data, stride, 0);
+        var snapshot = BitmapSource.Create(bitmap.PixelWidth, bitmap.PixelHeight, bitmap.DpiX, bitmap.DpiY,
+            bitmap.Format, bitmap.Palette, data, stride);
+        snapshot.Freeze();
+        history.RemoveRange(index + 1, history.Count - index - 1);
+        history.Add(new(++nextId, snapshot, description));
+        while (history.Count > 2 && (history.Count > 25 ||
+               history.Sum(item => item.Cost) - history[^1].Cost > HistoryBudget))
+            history.RemoveAt(0);
+        index = history.Count - 1;
+        Display();
+        Status = description;
     }
 
-    /// <summary>Stosuje obrót lub odbicie. W razie błędu zachowuje poprzedni obraz.</summary>
-    private BitmapSource? TransformImage(bool action,double angle, bool horizontal)
+    /// <summary>Przed kolejną operacją zatwierdza ewentualną korektę w pełnej rozdzielczości.</summary>
+    private void Edit(string name, Func<BitmapSource, BitmapSource> change)
     {
+        if (!Loaded) return;
         try
         {
-            TransformedBitmap transformBmp = new TransformedBitmap();
-            transformBmp.BeginInit();
-            if (destImage == null) return null;
-            transformBmp.Source = destImage;
-            if (action)
-            {
-
-                transformBmp.Transform = new RotateTransform(angle);
-            }
-            else
-            {
-                transformBmp.Transform = horizontal ? new ScaleTransform(-1, 1) : new ScaleTransform(1, -1);
-            }
-            transformBmp.EndInit();
-            return (BitmapSource)transformBmp;            
+            CommitTone();
+            Commit(change(Current), name);
         }
-        catch (Exception ex)
-        {
-            Debug.WriteLine(ex);
-            return destImage;
-        }
+        catch (Exception ex) { Status = ex.Message; }
     }
 
-    /// <summary>Odbija obraz w poziomie.</summary>
-    [RelayCommand]
-    private void FlipHorizontal()
+    [RelayCommand(CanExecute = nameof(CanUndo))]
+    private void Undo()
     {
-        destImage = FlipImage(true);
-        Image = destImage;
+        if (Pending) { ResetTone(); return; }
+        if (index == 0) return;
+        Status = $"Cofnięto · {history[index--].Description}";
+        Display();
     }
-    /// <summary>Odbija obraz w pionie.</summary>
-    [RelayCommand]
-    private void FlipVertical()
+
+    [RelayCommand(CanExecute = nameof(CanRedo))]
+    private void Redo()
     {
-        destImage = FlipImage(false);
-        Image = destImage;
+        if (!CanRedo) return;
+        Status = $"Ponowiono · {history[++index].Description}";
+        Display();
     }
 
-    /// <summary>Zastępuje obraz roboczy wersją w odcieniach szarości.</summary>
-    [RelayCommand]
-    private void ToGrayScale()
+    [RelayCommand] private void RotateLeft() => Edit("Obrót w lewo", image => ImageEdits.Orient(image, 8));
+    [RelayCommand] private void RotateRight() => Edit("Obrót w prawo", image => ImageEdits.Orient(image, 6));
+    [RelayCommand] private void FlipHorizontal() => Edit("Odbicie poziome", image => ImageEdits.Orient(image, 2));
+    [RelayCommand] private void FlipVertical() => Edit("Odbicie pionowe", image => ImageEdits.Orient(image, 4));
+    [RelayCommand] private void ToGrayScale() => Edit("Skala szarości", ImageEdits.Grayscale);
+
+    partial void OnSelectionChanged(Int32Rect value)
     {
-        destImage = TransformToGrayScale();
-        Image = destImage;
+        CropCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(CropLabel));
     }
 
-    /// <summary>Konwertuje piksele do formatu Gray32Float, o ile obraz jest dostępny.</summary>
-    private BitmapSource? TransformToGrayScale()
+    /// <summary>Odwzorowuje prostokąt z podglądu na piksele aktualnego obrazu.</summary>
+    internal void Select(Point from, Point to, Size size)
     {
-        if (destImage == null) return null;
-        FormatConvertedBitmap newFormatedBitmapSource = new FormatConvertedBitmap();
-        newFormatedBitmapSource.BeginInit();
-        newFormatedBitmapSource.Source = destImage;
-        newFormatedBitmapSource.DestinationFormat = PixelFormats.Gray32Float;
-        //newFormatedBitmapSource.DestinationFormat = PixelFormats.
-        newFormatedBitmapSource.EndInit();
-        return (BitmapSource)newFormatedBitmapSource;
+        if (Loaded) Selection = ImageEdits.Selection(from, to, size, Current);
     }
 
-
-    /// <summary>Polecenie kadrowania zarezerwowane do przyszłej implementacji.</summary>
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanCrop))]
     private void Crop()
     {
+        var rect = Selection;
+        if (CanCrop) Edit("Kadrowanie", image => new CroppedBitmap(image, rect));
     }
 
-    /// <summary>Polecenie zmiany rozmiaru zarezerwowane do przyszłej implementacji.</summary>
+    partial void OnTargetWidthChanged(string value) => SyncSize(true);
+    partial void OnTargetHeightChanged(string value) => SyncSize(false);
+    partial void OnKeepRatioChanged(bool value) => SyncSize(true);
+
+    /// <summary>Przelicza drugi wymiar bez ponownego wywoływania przeliczenia.</summary>
+    private void SyncSize(bool width)
+    {
+        if (!Loaded || !KeepRatio || syncing || !int.TryParse(width ? TargetWidth : TargetHeight, out int n) || n <= 0) return;
+        syncing = true;
+        double ratio = (double)Current.PixelWidth / Current.PixelHeight;
+        if (width) TargetHeight = Math.Max(1, Math.Round(n / ratio)).ToString();
+        else TargetWidth = Math.Max(1, Math.Round(n * ratio)).ToString();
+        syncing = false;
+    }
+
     [RelayCommand]
     private void Resize()
     {
+        if (!int.TryParse(TargetWidth, out int w) || !int.TryParse(TargetHeight, out int h))
+        {
+            Status = "Wpisz szerokość i wysokość w pełnych pikselach.";
+            return;
+        }
+        if (Loaded && (w != Current.PixelWidth || h != Current.PixelHeight))
+            Edit("Zmiana rozmiaru", image => ImageEdits.Scale(image, w, h));
     }
 
+    partial void OnBrightnessChanged(int value) => PreviewTone();
+    partial void OnContrastChanged(int value) => PreviewTone();
 
-    #endregion metody
+    /// <summary>Ogranicza dłuższy bok podglądu do 1200 pikseli.</summary>
+    private void PreviewTone()
+    {
+        if (!Loaded || syncing) return;
+        double factor = Math.Min(1, 1200.0 / Math.Max(Current.PixelWidth, Current.PixelHeight));
+        previewBase ??= factor == 1 ? Current : ImageEdits.Scale(Current,
+            Math.Max(1, (int)Math.Round(Current.PixelWidth * factor)),
+            Math.Max(1, (int)Math.Round(Current.PixelHeight * factor)));
+        Image = Pending ? ImageEdits.Adjust(previewBase, Brightness, Contrast) : Current;
+        Status = Pending ? "Podgląd korekty · zapis lub kolejna operacja zatwierdzi zmiany." : "";
+        NotifyState();
+    }
 
+    /// <summary>Przenosi ustawienia suwaków na pełny obraz.</summary>
+    private void CommitTone()
+    {
+        if (Pending) Commit(ImageEdits.Adjust(Current, Brightness, Contrast), "Jasność i kontrast");
+    }
+
+    [RelayCommand(CanExecute = nameof(Pending))]
+    private void ApplyTone()
+    {
+        try { CommitTone(); }
+        catch (Exception ex) { Status = ex.Message; }
+    }
+
+    [RelayCommand(CanExecute = nameof(Pending))]
+    private void ResetTone()
+    {
+        syncing = true;
+        Brightness = Contrast = 0;
+        syncing = false;
+        Image = Current;
+        Status = "";
+        NotifyState();
+    }
+
+    /// <summary>Zapisuje pełny obraz. Stan zapisu zmienia się dopiero po podmianie pliku.</summary>
+    internal void SaveTo(string filename)
+    {
+        if (!Loaded) return;
+        CommitTone();
+        SafeFiles.Save(Current, filename, PreserveExif ? exif : null);
+        path = filename;
+        savedId = history[index].Id;
+        IsSaved = true;
+        Status = $"Zapisano · {Path.GetFileName(filename)}";
+        NotifyState();
+    }
+
+    private void TrySave(string filename)
+    {
+        try { SaveTo(filename); }
+        catch (Exception ex) { MessageBox.Show(ex.Message, "Nie udało się zapisać obrazu"); }
+    }
+
+    [RelayCommand(CanExecute = nameof(Loaded))]
+    private void Save()
+    {
+        if (Path.GetExtension(path).ToLowerInvariant() is not (".png" or ".jpg" or ".jpeg")) { SaveAs(); return; }
+        if (MessageBox.Show($"Zastąpić plik {path}? Aby zachować oryginał, wybierz „Zapisz jako”.",
+            "Zapisz obraz", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes)
+            TrySave(path);
+    }
+
+    [RelayCommand(CanExecute = nameof(Loaded))]
+    private void SaveAs()
+    {
+        var dialog = new SaveFileDialog
+        {
+            InitialDirectory = Path.GetDirectoryName(path),
+            FileName = Path.GetFileNameWithoutExtension(path),
+            Filter = "JPEG (*.jpg)|*.jpg|PNG (*.png)|*.png|JPEG (*.jpeg)|*.jpeg",
+            FilterIndex = Path.GetExtension(path).ToLowerInvariant() switch { ".png" => 2, ".jpeg" => 3, _ => 1 },
+            OverwritePrompt = true,
+            Title = "Zapisz obraz jako"
+        };
+        if (dialog.ShowDialog() == true) TrySave(dialog.FileName);
+    }
 }

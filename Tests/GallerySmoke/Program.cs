@@ -101,6 +101,12 @@ internal static class Program
         var clipboard = new poligon_pezeglądarka_grafiki.Services.ImageClipboard();
         string source = Directory.GetFiles(small.Path, "*.png").Single();
         var editor = new EditWindowViewModel(source);
+        var editorWindow = new EditWindow { DataContext = editor };
+        editorWindow.Show();
+        editorWindow.UpdateLayout();
+        Check(editorWindow.Title.Contains(Path.GetFileName(source)) &&
+            editorWindow.FindName("CropLayer") is FrameworkElement { ActualWidth: > 0 }, "okno edytora i obszar kadrowania");
+        editorWindow.Close();
         editor.RotateRightCommand.Execute(null);
         editor.FlipHorizontalCommand.Execute(null);
         editor.ToGrayScaleCommand.Execute(null);

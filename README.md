@@ -56,6 +56,24 @@ W **Ustawienia → Wygląd** możesz zmienić dopasowanie zdjęcia od 50% do 100
 rozmiaru dostępnego na ekranie. Domyślne 95% pozostawia niewielki margines.
 Ustawienie nie zmienia skali 1:1.
 
+## Edytor obrazów
+
+Zaznacz zdjęcie w galerii i otwórz edytor. Przeciągnij myszą po zdjęciu
+i wybierz **Przytnij do zaznaczenia**. Przy zmianie rozmiaru wystarczy
+wpisać jeden wymiar, jeśli zaznaczono **Zachowaj proporcje**.
+Limit rozmiaru docelowego wynosi 32 768 px na bok i 64 mln pikseli łącznie.
+
+Jasność i kontrast widać od razu na podglądzie. **Zastosuj**, następna
+operacja lub zapis przenoszą korektę na obraz w pełnej rozdzielczości.
+**Ctrl+Z** cofa zmianę, **Ctrl+Y** ją ponawia. Historia mieści do 24
+cofnięć i skraca się przy dużych obrazach.
+
+**Ctrl+S** zapisuje po potwierdzeniu, a **Ctrl+Shift+S** pozwala wybrać
+nowy plik JPEG lub PNG. Po zapisie kopii dalsza praca dotyczy tej kopii.
+PNG zachowuje przezroczystość. Przy odczycie JPEG i PNG edytor uwzględnia
+orientację EXIF. Aby zapisać bez danych EXIF, w tym współrzędnych GPS,
+odznacz **Zachowaj EXIF**. Edytor nie przenosi osobnych bloków XMP ani IPTC.
+
 ## Testy automatyczne
 
 Do uruchomienia testów potrzebny jest Windows z SDK .NET obsługującym
