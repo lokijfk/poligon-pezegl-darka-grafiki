@@ -132,6 +132,31 @@ PNG zachowuje przezroczystość. Przy odczycie JPEG i PNG edytor uwzględnia
 orientację EXIF. Aby zapisać bez danych EXIF, w tym współrzędnych GPS,
 odznacz **Zachowaj EXIF**. Edytor nie przenosi osobnych bloków XMP ani IPTC.
 
+## Operacje grupowe
+
+Zaznacz zdjęcia za pomocą **Ctrl** lub **Shift**. **Ctrl+A** zaznacza wszystkie
+już wczytane zdjęcia, również poza ekranem. Kolejne naciśnięcie usuwa zaznaczenie.
+Kliknij ikonę stosu zdjęć na pasku galerii lub wybierz **Operacje grupowe…**
+z menu pod prawym przyciskiem myszy. Sprawdź liczbę wybranych zdjęć w oknie.
+
+- **Eksportuj kopie** zapisuje pojedyncze zdjęcia w wybranym folderze jako
+  PNG albo JPEG. Domyślnie rozdzielczość pozostaje bez zmian. Opcjonalnie
+  ustaw maksymalną długość dłuższego boku w pikselach. Mniejsze obrazy
+  nie są powiększane. PNG zachowuje przezroczystość. Przy JPEG można ustawić
+  jakość od 1 do 100. Eksport pomija obrazy wieloklatkowe.
+- **Zachowaj EXIF** przenosi rozpoznane dane EXIF, w tym GPS. Odznacz tę opcję,
+  aby je pominąć. Eksport uwzględnia orientację aparatu również po wyłączeniu
+  zapisu EXIF. Osobne bloki XMP i IPTC nie są przenoszone.
+- **Zmień nazwy oryginałów** nadaje nazwy w kolejności galerii, np.
+  `Urlop_0001.jpg`, `Urlop_0002.png`. Pliki pozostają w swoich katalogach.
+  Zajęta nazwa blokuje przygotowanie planu. Zmiana nazw wymaga potwierdzenia.
+
+Kliknij **Przygotuj podgląd**. Przed uruchomieniem sprawdź ścieżki docelowe.
+Eksport dodaje numer do zajętej nazwy. Jeśli po podglądzie pojawi się plik
+o wybranej nazwie, operacja go pominie i zgłosi błąd. **Anuluj operację**
+zatrzymuje dalsze przetwarzanie. Wykonane zmiany nazw i zapisane kopie
+pozostają na dysku. Wynik każdego pliku jest widoczny w kolumnie **Stan**.
+
 ## Testy automatyczne
 
 Do uruchomienia testów potrzebny jest Windows z SDK .NET obsługującym

@@ -279,6 +279,19 @@ internal static class Program
         vm.Search.ClearCommand.Execute(null);
         await WaitFor(() => vm.Lock == Marker.Unlock);
         Check(vm.Photos.Count == 100 && vm.FilesToLoad == 251, "wyczyszczenie filtrów przywraca strony");
+        vm.SelectAllCommand.Execute(null);
+        Check(list.SelectedItems.Count == 100, "zaznaczenie do operacji grupowych poza ekranem");
+        vm.SelectAllCommand.Execute(null);
+        Check(list.SelectedItems.Count == 0, "wyczyszczenie zaznaczenia grupowego");
+        list.SelectedItems.Add(vm.Photos[99]);
+        list.SelectedItems.Add(vm.Photos[0]);
+        var batchButton = (System.Windows.Controls.Button)window.FindName("BatchButton");
+        Check(batchButton.Command == vm.BatchCommand && batchButton.IsEnabled, "przycisk operacji grupowych");
+        var batchTest = ExerciseBatchAsync();
+        await vm.BatchCommand.ExecuteAsync(null);
+        await batchTest;
+        await WaitFor(() => vm.Lock == Marker.Unlock && vm.Photos.Count == 100);
+        vm.CurSelectionMode = System.Windows.Controls.SelectionMode.Single;
         var commands = list.InputBindings.Cast<System.Windows.Input.InputBinding>().Select(binding => binding.Command).ToList();
         Check(commands.Contains(vm.Files.CopyCommand) && commands.Contains(vm.Files.CutCommand) &&
             commands.Contains(vm.Files.RecycleCommand) && commands.Contains(vm.Files.DeletePermanentlyCommand),
@@ -399,6 +412,45 @@ internal static class Program
         Check(preferences.VisibleStatusBar && !preferences.HideEmpty && vm.Tree.Count == 2 &&
             vm.Tree[0].Children.Count == 1 && preferences.ExtensionText.Contains(".jpg") &&
             File.Exists(source) && File.Exists(excluded), "reset ustawień zachowuje katalogi i pliki");
+    }
+
+    static async Task ExerciseBatchAsync()
+    {
+        await Task.Yield();
+        await WaitFor(() => Application.Current.Windows.OfType<BatchWindow>().Any());
+        var batch = Application.Current.Windows.OfType<BatchWindow>().Single();
+        try
+        {
+            var model = (BatchViewModel)batch.DataContext;
+            var rename = (System.Windows.Controls.RadioButton)batch.FindName("RenameRadio");
+            rename.IsChecked = true;
+            Check(model.Total == 2 && model.Rename, "wybrane zdjęcia i tryb zmiany nazw");
+            await model.PrepareCommand.ExecuteAsync(null);
+            Check(model.Ready && model.Rows.Length == 2 && model.Rows[0].Source.EndsWith("000.png") &&
+                model.Rows[1].Source.EndsWith("099.png") && !File.Exists(model.Rows[0].Target),
+                "podgląd w kolejności galerii bez zmian na dysku");
+            bool owned = false;
+            _ = batch.Dispatcher.InvokeAsync(() =>
+            {
+                var confirmation = Application.Current.Windows.OfType<DecisionWindow>().Single();
+                owned = confirmation.Owner == batch;
+                ((DialogViewModel)confirmation.DataContext).CancelCommand.Execute(null);
+            }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            await model.RunCommand.ExecuteAsync(null);
+            Check(owned && model.Ready && !model.Changed && model.Rows.All(row =>
+                File.Exists(row.Source) && !File.Exists(row.Target)), "odmowa zmiany nazw pozostawia pliki bez zmian");
+            model.BackCommand.Execute(null);
+            ((System.Windows.Controls.RadioButton)batch.FindName("ExportRadio")).IsChecked = true;
+            var destination = (System.Windows.Controls.TextBox)batch.FindName("Destination");
+            destination.Text = Directory.CreateDirectory("eksport").FullName;
+            await model.PrepareCommand.ExecuteAsync(null);
+            Check(model.Ready && !model.Rename && model.Rows.All(row => Path.GetDirectoryName(row.Target) == destination.Text),
+                "zmiana opcji i ponowny podgląd eksportu");
+            await model.RunCommand.ExecuteAsync(null);
+            Check(model.Finished && model.Completed == 2 && model.Rows.All(row => row.Status == "Gotowe" &&
+                File.Exists(row.Source) && File.Exists(row.Target)), "eksport zaznaczenia i raport postępu");
+        }
+        finally { batch.Close(); }
     }
 
     static async Task ExerciseFullscreenAsync(MainWindowViewModel vm)

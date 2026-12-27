@@ -175,10 +175,46 @@ public partial class MainWindowViewModel : ObservableObject
         else ReloadFileList(SelectedItem);
     }
 
+    /// <summary>Przekazuje do podglądu migawkę zaznaczenia w kolejności galerii, również spoza ekranu.</summary>
+    [RelayCommand]
+    private async Task BatchAsync()
+    {
+        if (SelectedViewModel is not Gallery gallery) return;
+        var selected = gallery.Lista.SelectedItems.OfType<Photo>().ToHashSet();
+        var paths = Photos.Where(selected.Contains).Select(photo => photo.Path).ToArray();
+        var dialogs = new DialogService();
+        if (paths.Length == 0)
+        {
+            dialogs.Show(new("Operacje grupowe", "Zaznacz zdjęcia za pomocą Ctrl lub Shift. Ctrl+A zaznacza wszystkie wczytane zdjęcia."));
+            return;
+        }
+        var model = new BatchViewModel(paths, dialogs);
+        var window = new View.BatchWindow { Owner = Application.Current.MainWindow, DataContext = model };
+        window.ShowDialog();
+        if (!model.Changed) return;
+        if (!model.Rename && FolderTree.Find(model.Folder.Trim()) is TreeModel target)
+        {
+            var filter = settings.Filter;
+            try { target.CountFiles = await Task.Run(() => DirectoryService.CountFiles(target.Path, filter)); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                dialogs.Show(new("Nie odświeżono licznika", ex.Message, error: true));
+            }
+        }
+        await MenuRefreshAsync();
+    }
+
     /// <summary>Zaznacza wszystkie wczytane zdjęcia lub czyści pełne zaznaczenie.</summary>
     [RelayCommand]
     private void SelectAll(object? parameter)
     {
+        if (SelectedViewModel is Gallery gallery)
+        {
+            CurSelectionMode = SelectionMode.Multiple;
+            if (gallery.Lista.SelectedItems.Count == Photos.Count) gallery.Lista.UnselectAll();
+            else gallery.Lista.SelectAll();
+            return;
+        }
         int count = parameter is System.Collections.IList selected ? selected.Count : Photos.Count(photo => photo.IsSelected);
         bool select = count != Photos.Count;
         CurSelectionMode = SelectionMode.Multiple;

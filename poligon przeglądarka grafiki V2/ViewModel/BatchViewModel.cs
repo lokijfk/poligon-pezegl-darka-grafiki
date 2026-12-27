@@ -1,0 +1,164 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.Win32;
+using poligon_pezeglądarka_grafiki.Services;
+using System.IO;
+
+namespace poligon_pezeglądarka_grafiki.ViewModel;
+
+/// <summary>Wiersz podglądu i raportu wykonywanej operacji.</summary>
+internal sealed partial class BatchRow(BatchItem item) : ObservableObject
+{
+    public string Source => item.Source;
+    public string Target => item.Target;
+    [ObservableProperty] private string status = "Oczekuje";
+}
+
+/// <summary>Obsługuje przygotowanie planu, jego zatwierdzenie i anulowanie pracy w tle.</summary>
+internal sealed partial class BatchViewModel(string[] sources, IDialogService dialogs) : ObservableObject
+{
+    private BatchPlan? plan;
+    private CancellationTokenSource? cancellation;
+    public int Total => sources.Length;
+    public string Heading => $"Zaznaczone zdjęcia: {Total}";
+    [ObservableProperty] private bool rename;
+    [ObservableProperty] private string prefix = "Zdjęcie";
+    [ObservableProperty] private string start = "1";
+    [ObservableProperty] private string folder = "";
+    [ObservableProperty] private bool jpeg;
+    [ObservableProperty] private int quality = 92;
+    [ObservableProperty] private bool resize;
+    [ObservableProperty] private string longEdge = "1920";
+    [ObservableProperty] private bool preserveExif = true;
+    [ObservableProperty] private BatchRow[] rows = [];
+    [ObservableProperty] private int completed;
+    [ObservableProperty] private string message = "Wybierz ustawienia i przygotuj podgląd. Pliki nie zostaną jeszcze zmienione.";
+    [ObservableProperty] private bool busy;
+    [ObservableProperty] private bool finished;
+    public bool Changed { get; private set; }
+    public bool Editable => plan == null && !Busy;
+    public bool Ready => plan != null && !Busy && !Finished;
+    public bool Preparing => Busy && plan == null;
+    public string RunLabel => Rename ? "Zmień nazwy" : "Eksportuj";
+
+    partial void OnRenameChanged(bool value) => OnPropertyChanged(nameof(RunLabel));
+
+    /// <summary>Blokuje modyfikację opcji i ponowne uruchomienie w trakcie pracy.</summary>
+    private void SetBusy(bool value)
+    {
+        Busy = value;
+        OnPropertyChanged(nameof(Editable));
+        OnPropertyChanged(nameof(Ready));
+        OnPropertyChanged(nameof(Preparing));
+        PrepareCommand.NotifyCanExecuteChanged();
+        RunCommand.NotifyCanExecuteChanged();
+        BackCommand.NotifyCanExecuteChanged();
+        CancelCommand.NotifyCanExecuteChanged();
+    }
+
+    /// <summary>Wybiera folder dla nowych kopii.</summary>
+    [RelayCommand]
+    private void Browse()
+    {
+        var dialog = new OpenFolderDialog
+        {
+            Title = "Wybierz katalog dla kopii zdjęć",
+            InitialDirectory = Directory.Exists(Folder) ? Folder : Path.GetDirectoryName(sources[0])
+        };
+        if (dialog.ShowDialog() == true) Folder = dialog.FolderName;
+    }
+
+    private BatchOptions Options()
+    {
+        if (Rename)
+        {
+            if (!int.TryParse(Start, out int first)) throw new ArgumentException("Podaj całkowity numer startowy.");
+            return new RenameOptions(Prefix.Trim(), first);
+        }
+        int edge = 0;
+        if (Resize && !int.TryParse(LongEdge, out edge)) throw new ArgumentException("Podaj długość boku w pikselach.");
+        return new ExportOptions(Folder.Trim(), Jpeg, Resize ? edge : null, Quality, PreserveExif);
+    }
+
+    /// <summary>Ustala kompletną listę ścieżek przed uzyskaniem zgody na zapis.</summary>
+    [RelayCommand(CanExecute = nameof(Editable))]
+    private async Task PrepareAsync()
+    {
+        if (!Editable) return;
+        using var source = new CancellationTokenSource();
+        cancellation = source;
+        SetBusy(true);
+        Message = "Sprawdzanie nazw i plików…";
+        try
+        {
+            var options = Options();
+            var prepared = await Task.Run(() => BatchService.Prepare(sources, options, source.Token));
+            source.Token.ThrowIfCancellationRequested();
+            Rows = prepared.Items.Select(item => new BatchRow(item)).ToArray();
+            plan = prepared;
+            Message = Rename ? "Sprawdź nowe nazwy oryginałów. Rozszerzenia pozostaną bez zmian."
+                : "Sprawdź ścieżki kopii. Zajęte nazwy otrzymały dodatkowy numer.";
+        }
+        catch (OperationCanceledException) { Message = "Przerwano przygotowanie podglądu."; }
+        catch (Exception ex) { Message = ex.Message; }
+        finally { cancellation = null; SetBusy(false); }
+    }
+
+    /// <summary>Wycofuje podgląd przed wykonaniem, aby można było poprawić opcje.</summary>
+    [RelayCommand(CanExecute = nameof(Ready))]
+    private void Back()
+    {
+        if (!Ready) return;
+        plan = null;
+        Rows = [];
+        Message = "Zmień opcje i ponownie przygotuj podgląd.";
+        SetBusy(false);
+    }
+
+    /// <summary>Wykonuje wyłącznie zaakceptowany plan i zachowuje wynik każdego pliku.</summary>
+    [RelayCommand(CanExecute = nameof(Ready))]
+    private async Task RunAsync()
+    {
+        if (plan is not BatchPlan current || !Ready) return;
+        if (current.Options is RenameOptions && dialogs.Show(new("Zmienić nazwy oryginałów?",
+            $"Liczba plików: {Total}. Po anulowaniu wykonane zmiany nazw pozostaną na dysku.",
+            "Zmień nazwy", destructive: true)) != DialogChoice.Accept) return;
+
+        using var source = new CancellationTokenSource();
+        cancellation = source;
+        SetBusy(true);
+        Message = "Przetwarzanie zdjęć…";
+        var progress = new Progress<BatchUpdate>(update =>
+        {
+            Rows[update.Index].Status = update.Status;
+            Completed = update.Index + 1;
+            if (update.Status == "Gotowe") Changed = true;
+            if (Busy && !source.IsCancellationRequested && Completed < Total)
+                Message = "Przetwarzanie: " + Path.GetFileName(current.Items[Completed].Source);
+        });
+        try
+        {
+            var result = await Task.Run(() => BatchService.Run(current, progress, source.Token));
+            Changed = result.Successful > 0;
+            Completed = Total - result.Remaining;
+            Message = (result.Remaining > 0 ? "Przerwano." : "Zakończono.") +
+                $"   Gotowe: {result.Successful}   ·   Błędy: {result.Failed}   ·   Pominięto: {result.Remaining}";
+        }
+        catch (Exception ex) { Message = "Przerwano operację. " + ex.Message; }
+        finally
+        {
+            foreach (var row in Rows.Skip(Completed)) row.Status = "Pominięto";
+            Finished = true;
+            cancellation = null;
+            SetBusy(false);
+        }
+    }
+
+    /// <summary>Przerywa pracę bez usuwania już ukończonych plików.</summary>
+    [RelayCommand(CanExecute = nameof(Busy))]
+    private void Cancel()
+    {
+        cancellation?.Cancel();
+        Message = "Anulowanie operacji…";
+    }
+}

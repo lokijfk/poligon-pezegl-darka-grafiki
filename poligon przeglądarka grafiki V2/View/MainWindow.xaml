@@ -193,6 +193,10 @@
                                               IsEnabled="{Binding IsGallery}"
                                               IsChecked="{Binding ShowSearchBar, Mode=TwoWay}"
                                               ToolTip="Pokaż lub ukryj pasek wyszukiwania"/>
+                                <Button x:Name="BatchButton" Command="{Binding BatchCommand}" IsEnabled="{Binding IsGallery}"
+                                        ToolTip="Operacje grupowe na zaznaczonych zdjęciach" Margin="5,0">
+                                    <materialDesign:PackIcon Kind="ImageMultipleOutline"/>
+                                </Button>
                                 <ToggleButton x:Name="ExifToggle" Margin="5,0"
                                               Style="{StaticResource MaterialDesignActionToggleButton}"
                                               Content="{materialDesign:PackIcon Kind=InformationOutline,Size=21}"

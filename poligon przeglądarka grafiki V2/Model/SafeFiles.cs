@@ -37,7 +37,8 @@ internal static class SafeFiles
     public static void Save(BitmapSource image, string path, int quality = 92) => Save(image, path, null, quality);
 
     /// <summary>Koduje obraz i dołącza opcjonalne dane EXIF przed zastąpieniem pliku.</summary>
-    internal static void Save(BitmapSource image, string path, ExifBlock? exif, int quality = 92)
+    internal static void Save(BitmapSource image, string path, ExifBlock? exif, int quality = 92,
+        bool overwrite = true, CancellationToken token = default)
     {
         BitmapEncoder encoder = Path.GetExtension(path).ToLowerInvariant() switch
         {
@@ -55,17 +56,21 @@ internal static class SafeFiles
                 encoder.Save(encoded);
                 exif.Write(stream, encoded, encoder is JpegBitmapEncoder, image.PixelWidth, image.PixelHeight);
             }
-        });
+        }, overwrite, token);
     }
 
     /// <summary>Zapisuje zawartość do pliku tymczasowego przed zastąpieniem pliku docelowego.</summary>
     /// <param name="path">Ścieżka docelowa.</param>
     /// <param name="write">Funkcja zapisująca dane do otwartego strumienia pliku tymczasowego.</param>
     /// <remarks>Plik tymczasowy powstaje w katalogu docelowym. Jeśli zapis się nie powiedzie, poprzednia wersja pozostaje na miejscu.</remarks>
-    internal static void Write(string path, Action<Stream> write)
+    /// <param name="overwrite">Czy wolno zastąpić istniejący plik docelowy.</param>
+    /// <param name="token">Pozwala wycofać zapis przed opublikowaniem pliku tymczasowego.</param>
+    internal static void Write(string path, Action<Stream> write, bool overwrite = true, CancellationToken token = default)
     {
+        token.ThrowIfCancellationRequested();
         path = Path.GetFullPath(path);
         bool replace = File.Exists(path);
+        if (replace && !overwrite) throw new IOException("Plik docelowy już istnieje.");
         if (replace) RejectLink(path);
         string temp = Path.Combine(Path.GetDirectoryName(path)!, Path.GetRandomFileName());
         bool owned = false;
@@ -77,6 +82,7 @@ internal static class SafeFiles
                 write(stream);
                 stream.Flush(true);
             }
+            token.ThrowIfCancellationRequested();
             if (replace) File.Replace(temp, path, null);
             else File.Move(temp, path);
             owned = false;
