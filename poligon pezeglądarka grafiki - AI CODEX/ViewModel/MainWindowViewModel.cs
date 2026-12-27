@@ -262,64 +262,24 @@ public partial class MainWindowViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(DeinstallCanExecute))]
     private void Deinstall()
     {
-        Debug.WriteLine("Deinstalacja");
-        string currentDir = Directory.GetCurrentDirectory();
-        string appDir = BrokerFile.GetUserAppDataPath;
-        string[] dir = Directory.GetDirectories(appDir);
-        string[] files = Directory.GetFiles(appDir);
-        if (currentDir != appDir)
+        string target = BrokerFile.GetUserAppDataPath;
+        if (Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory).Equals(target, StringComparison.OrdinalIgnoreCase)) return;
+        if (MessageBox.Show($"Przenieść zawartość folderu {target} poza plikami INI do Kosza?",
+            "Odinstaluj", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        try
         {
-            foreach (string directory in dir)
-            {
+            foreach (string directory in Directory.GetDirectories(target))
                 BrokerFile.DeleteDirectory(directory);
-                // DeleteFolder(directory);
-            }
-            foreach (string file in files)
-            {
-                string ext = Path.GetExtension(file);
-                //string fileName = Path.GetFileName(file);
-                if (ext != ".ini")//to tylko na czas testów, później jest do usunięcia
-                {
-                    //BrokerFile.DeleteFile(file);
-                    BrokerFile.DeleteFileStrong(file);
-                }
-            }
+            foreach (string file in Directory.GetFiles(target))
+                if (!Path.GetExtension(file).Equals(".ini", StringComparison.OrdinalIgnoreCase) && !BrokerFile.DeleteFile(file))
+                    throw new IOException($"Nie usunięto {file}");
             Application.Current.Shutdown();
         }
-    }
-
-
-    /// <summary>
-    /// kopiuje pliki miedzy wybranymi katalogami, tylko z wybranymi rozszeżeniami
-    /// pomija resztę. Zwraca ścieżkę do ostatniego pliku wykonywalnego jaki natrafi
-    /// </summary>
-    /// <param name="sourceDir"></param>
-    /// <param name="destDir"></param>
-    /// <param name="overwrite"></param>
-    /// <returns></returns>
-    private string CopyFiles(string sourceDir, string destDir, bool overwrite = false)
-    {
-        string result = string.Empty;
-        string[] files = Directory.GetFiles(sourceDir);
-        string[] extDest = [".exe", ".dll", ".json", ".ico", ".ini", ".png"];
-        foreach (string file in files)
+        catch (Exception ex)
         {
-            if (File.Exists(file))
-            {
-                string ext = Path.GetExtension(file);
-                if (extDest.Contains(ext.ToLower()))
-                {
-                    _ = FileMove(file, destDir, true,overwrite);
-                }
-                if (ext == ".exe")
-                {
-                    result = Path.Combine(destDir, Path.GetFileName(file));
-                }
-            }
+            MessageBox.Show(ex.Message, "Odinstalowanie przerwane");
         }
-        return result;
     }
-
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(InstallCommand))]
@@ -367,115 +327,35 @@ public partial class MainWindowViewModel : ObservableObject
         //Debug.WriteLine("InstallCanExecute: " + InstallCanExecute);
     }
 
-    /// <summary>
-    /// zdarzenie wywoływane przez DispatcherTimer //po zamknięciu innych instancji programu, pozwala na odświeżenie stanu przycisków i przeniesienie plików
-    /// </summary>
-    /// <param name="sender"></param>
-    /// <param name="e"></param>
-    /// <param name="dispatcherTimer"></param>
-    private void TickEvent(object sender, EventArgs e, DispatcherTimer dispatcherTimer)
-    {
-        dispatcherTimer.Stop();        
-        MovingFilesUI(true);
-    }
-
-    /// <summary>
-    /// metoda odpowiada za operacje install i update, czyli przenoszenie plików i katalogów
-    /// </summary>
-    /// <param name="update"></param>
     private void MovingFilesUI(bool update = false)
-    {        
-        BrokerIni.Version = GetVersion();
-        string sourcedir = Directory.GetCurrentDirectory();
-        string destinyDir = BrokerFile.GetUserAppDataPath;
-        ClearDirectory(destinyDir);
-        string pathExe = CopyFiles(sourcedir, destinyDir);
-        string[] subdirectories = Directory.GetDirectories(sourcedir);
-        foreach (string directory in subdirectories)
+    {
+        try
         {
-            if (Directory.GetDirectories(directory).Length > 0 || Directory.GetFiles(directory).Length > 0)
+            string target = BrokerFile.GetUserAppDataPath;
+            string exe = SafeFiles.Install(AppContext.BaseDirectory, target, BrokerFile.GetProjectName);
+            BrokerIni.Version = GetVersion();
+            if (!update)
             {
-                string dirNam = directory.Substring(directory.LastIndexOf(Path.DirectorySeparatorChar) + 1);
-                if (dirNam == "Img" || dirNam == "Config")
-                {
-                    string destSubDir = Path.Combine(destinyDir, dirNam);
-                    _ = Directory.CreateDirectory(destSubDir);
-                    _ = CopyFiles(directory, destSubDir);
-                }
+                Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = target });
+                Application.Current.Shutdown();
             }
         }
-        if (pathExe != string.Empty && !update)
+        catch (Exception ex)
         {
-            StartExe(pathExe);
-            Application.Current.Shutdown();
+            MessageBox.Show(ex.Message, "Nie ukończono instalacji");
         }
     }
 
-    private bool ClouseAnotherVersion()
-    {
-        Process thisProc = Process.GetCurrentProcess();
-        var procs = Process.GetProcessesByName(thisProc.ProcessName);
-        //if (Process.GetProcessesByName(thisProc.ProcessName).Length > 1)
-        if (procs.Length > 1)
-        {
-            //MessageBox.Show("Application is already running.");// działa
-            foreach (var proc in procs)
-            {
-                if (proc.Id != thisProc.Id)
-                {
-                    try
-                    {
-                        proc.Kill();
-                    }
-                    catch (Exception ex)
-                    {
-                        Debug.WriteLine($"Error closing process: {ex.Message}");
-                    }
-                }
-            }
-            //Application.Current.Shutdown();
-            return true;
-        }
-        return false;
-    }
-
-    /// <summary>
-    /// czyszczenie wybranego katalogu, pozostawia tylko pliki ini w katalogu głównym
-    /// </summary>
-    /// <param name="directory"></param>
-    /// <returns></returns>
-    private bool ClearDirectory(string directory)
-    {
-        string[] files = Directory.GetFiles(directory);
-        foreach (string file in files)
-        {
-            if (Path.GetExtension(file) != ".ini") File.Delete(file);
-        }
-        string[] dirs = Directory.GetDirectories(directory);
-        foreach (string dir in dirs)
-        {
-            Directory.Delete(dir, true);
-        }
-        return false;
-    }
-
-    /// <summary>
-    /// Wykonuje operację aktualizacji poprzez zamknięcie innej wersji aplikacji i uruchomienie licznika czasu, aby kontynuować
-    /// proces aktualizacji.
-    /// </summary>
-    /// <remarks>Ta metoda jest przeznaczona do obsługi poleceń i może zostać wykonana tylko wtedy, gdy
-    /// powiązana metoda CanExecute zwróci wartość true. Należy ją wywołać w scenariuszach, w których aplikacja musi
-    /// upewnić się, że żadna inna wersja nie jest uruchomiona przed kontynuowaniem aktualizacji.</remarks>
     [RelayCommand(CanExecute = nameof(UpdateCanExecute))]
     private void Update()
     {
-        //zamknięcie innych instancji programu, które mogą być uruchomione, a które blokują aktualizację
-        ClouseAnotherVersion();
-        //opóźnienie działania w celu umożliwienia zamknięcia innych instancji programu, które mogą być uruchomione, a które blokują aktualizację
-        DispatcherTimer dispatcherTimer = new System.Windows.Threading.DispatcherTimer();
-        dispatcherTimer.Tick += (sender, e) => { TickEvent(sender, e, dispatcherTimer); };//wywołanie metody po upływie czasu, która wykona aktualizację
-        dispatcherTimer.Interval = TimeSpan.FromMilliseconds(100);
-        dispatcherTimer.Start();
+        using var current = Process.GetCurrentProcess();
+        if (Process.GetProcessesByName(current.ProcessName).Any(p => p.Id != current.Id))
+        {
+            MessageBox.Show("Zamknij pozostałe instancje programu i ponów aktualizację.");
+            return;
+        }
+        MovingFilesUI(true);
     }
 
     [ObservableProperty]
@@ -869,6 +749,8 @@ public partial class MainWindowViewModel : ObservableObject
         if (parameter is System.Collections.IList ph)
         {
             Photo[] photos = [.. ph.Cast<Photo>()];
+            if (photos.Length == 0 || MessageBox.Show($"Trwale usunąć zaznaczone pliki ({photos.Length}) z pominięciem Kosza?",
+                "Trwałe usuwanie", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
             foreach (Photo p in photos)
             {
                 if (BrokerFile.DeleteFileStrong(p.Path))
@@ -884,7 +766,8 @@ public partial class MainWindowViewModel : ObservableObject
                         //FileLoaded = x.ToString();
                         RefreshStatusBarFileCount();
                     }
-                }
+                else MessageBox.Show($"Nie udało się usunąć pliku {p.Path}");
+            }
             }
         }
     }
@@ -1272,50 +1155,33 @@ public partial class MainWindowViewModel : ObservableObject
        
     public void RenameFile(Photo photo, string newName)
     {
-        newName = photo.Path.Substring(0, photo.Path.LastIndexOf('\\') + 1) + newName;
-        bool x = BrokerFile.RenameFile(photo.Path, newName);
-        if (x)
+        try
         {
-            PhotoHelper.Rename(photo,newName);
+            string target = SafeFiles.Rename(photo.Path, newName, false);
+            PhotoHelper.Rename(photo, target);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Błąd zmiany nazwy pliku");
         }
     }
 
     public void RenameFolder(TreeModel treeModel, string newName)
     {
-        //Debug.WriteLine("RenameFolder: " + treeModel.Path + " newName: " + newName);
-        if (treeModel != null)
+        if (treeModel == null) return;
+        try
         {
-            string newNameX = treeModel.Path.Substring(0, treeModel.Path.LastIndexOf('\\') + 1) + newName;
-            //Debug.WriteLine("RenameFolder new path: newNameX: " + newNameX);
-            if (cts != null)
-            {
-                cts.Cancel();
-                while (!cts.IsCancellationRequested)
-                {
-                    //Thread.SpinWait(50000);
-                    Debug.WriteLine("RenameFolder - nadal czekam ...");
-                    Thread.SpinWait(5000);
-                }
-                //cts.Dispose();
-            }
-            if (cts == null || cts.IsCancellationRequested )
-            {
-                var xuz = treeModel.GetSelfFromParent();
-                bool x = BrokerFile.RenameFilDirectory(treeModel.Path, newNameX);
-                if (x && xuz != null)
-                {
-                    xuz.Name = newName;
-                    xuz.Path = newNameX;
-                    xuz.Children.Clear();
-                    xuz.Addchild(ScanPath(newNameX, "").Children);
-                }
-            }
-            else
-            {
-                //na razie zostawiam do czasu zrobienia komunikatu w oknie
-                Debug.WriteLine("RenameFolder: Canceled");
-
-            }
+            cts?.Cancel();
+            var node = treeModel.GetSelfFromParent() ?? treeModel;
+            string target = SafeFiles.Rename(treeModel.Path, newName, true);
+            node.Name = newName;
+            node.Path = target;
+            node.Children.Clear();
+            node.Addchild(ScanPath(target, "").Children);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Błąd zmiany nazwy folderu");
         }
     }
 
@@ -1372,12 +1238,12 @@ public partial class MainWindowViewModel : ObservableObject
         }
         try
         {            
-            BrokerFile.CreateDirectory(newPath);            
+            Directory.CreateDirectory(newPath);
             return cat;
         }
         catch (Exception ex)
         {
-            Debug.WriteLine(ex.Message);
+            MessageBox.Show(ex.Message, "Nie utworzono folderu");
         }
         return String.Empty;
     }
@@ -1450,7 +1316,7 @@ public partial class MainWindowViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            Debug.WriteLine(ex.Message);
+            MessageBox.Show(ex.Message, "Nie usunięto folderu");
         }
         return false;
     }
@@ -1635,8 +1501,7 @@ public partial class MainWindowViewModel : ObservableObject
             {
                 if (dataString != target.Path)
                 {
-                    MoveFoderToFolder(dataString, target.Path);
-                    Log.Write(LogLevel.Info, $"MoveFoderToFolder - przenoszenie katalogu {dataString} do {target.Path}");
+                    TransferFolder(dataString, target.Path, copy);
                 }else Log.Write(LogLevel.Warning, $"MoveFoderToFolder - katalog źródłowy i docelowy są takie same: {dataString} == {target.Path}");
                 //Log.Write(LogLevel.Info, "MoveFileToFolder: przenoszenie katalogów z poziomu przenoszenia plików jest wyłączone");
 
@@ -1669,7 +1534,7 @@ public partial class MainWindowViewModel : ObservableObject
     /// <param name="folder">Katalog źródłowy, przenoszony</param>
     /// <param name="DestinyPath">Katalog docelowy</param>
     /// <exception cref="FileNotFoundException">wywoływane jeżeli któryś z katalogów nie istnieje</exception>
-    private void MoveFoderToFolder(string folder, string DestinyPath)
+    private void TransferFolder(string folder, string DestinyPath, bool copy)
     {
         Debug.WriteLine("Move Foder To Folder - przenoszenie KATALOGU do katalogu");
         if (string.IsNullOrEmpty(folder) || string.IsNullOrEmpty(DestinyPath))
@@ -1692,32 +1557,8 @@ public partial class MainWindowViewModel : ObservableObject
         {
             try
             {
-                //Debug.WriteLine($"deftiny: {newDestinyPath}" + $" Source: {folder}");
-                //tu pewnie trzeba zatrzymać wątek ładujący pliki z katalogu źródłowego
-                if (cts != null)
-                {
-                    cts.Cancel();
-                    //Debug.WriteLine("MoveFoderToFolder: Waiting for cancellation");
-                    //oczekujemy aż wątek się zatrzyma, jeżeli nie to przenosimy katalog i aktualizujemy drzewo
-                    while (!cts.IsCancellationRequested)
-                    {
-                        //Debug.WriteLine("MoveFoderToFolder: still waiting..."); 
-                        Thread.SpinWait(5000);
-                    }
-                }
-                //BrokerFile.MoveDirectory(folder, newDestinyPath);
-                try
-                {
-                    Directory.Move(folder, newDestinyPath);
-                }
-                catch (IOException)
-                {
-                    //przy większej ilości jest zwiecha jak to przenieść do innego wątku ??
-                    // albo dać informację o przenoszeniu plików??
-                    BrokerFile.MoveDirectory(folder, newDestinyPath);
-                }
-                //nie odświeżył drzewa !!! i trwa za długo ;(
-
+                cts?.Cancel();
+                SafeFiles.TransferDirectory(folder, newDestinyPath, copy);
                 //Tree.Flatten()
 
                 TreeModel? TreeFoldr = null, TreeDestinyPath = null;
@@ -1761,7 +1602,7 @@ public partial class MainWindowViewModel : ObservableObject
             catch (Exception ex)
             {
                 Log.Write(LogLevel.Error, "MoveFoderToFolder: błąd przenoszenia katalogu: " + ex.Message);
-                Debug.WriteLine(ex.ToString());
+                MessageBox.Show(ex.Message, "Nie ukończono operacji na folderze");
             }
             //return selectedItem;
         }
@@ -1843,6 +1684,7 @@ public partial class MainWindowViewModel : ObservableObject
         if (ExtO(Path.GetExtension(file).ToLower()))
         {
             string newFilePath = FileMove(file, path.Path, copy);
+            if (string.IsNullOrEmpty(newFilePath)) return;
             string pathFile = System.IO.Path.GetDirectoryName(file);
             path.CountFiles = GetCountFiles(path.Path);//dodaje liczbę plików w katalogu docelowym
             SelectedItem.CountFiles = GetCountFiles(SelectedItem.Path);
@@ -2001,6 +1843,7 @@ public partial class MainWindowViewModel : ObservableObject
         if (ExtO(Path.GetExtension(file).ToLower()))
         {            
             string newFilePath = FileMove(file, path, copy);//przenoszenie/kopiowanie pliku
+            if (string.IsNullOrEmpty(newFilePath)) return;
             string pathFile = System.IO.Path.GetDirectoryName(file);
             //to dlatego że Tree jest tablicą kilku drzew
             //wyszukiwanie właściwego drzewa
@@ -2104,7 +1947,7 @@ public partial class MainWindowViewModel : ObservableObject
     /// <param name="path">ścieżka docelowa</param>
     /// <param name="copy">true - kopiowanie, false - przenoszenie</param>
     /// <returns>string: zwraca nowąścieżkę pliku z nazwą lub String.Empty jak pojawią się błędy</returns>
-    private string FileMove(string file, string path, bool copy = false, bool overwrite = false)
+    private string FileMove(string file, string path, bool copy = false)
     {
         //przenieść do BrokerFile??
         //tu dodać wywoływanie wyjątków w razie błędów
@@ -2126,7 +1969,7 @@ public partial class MainWindowViewModel : ObservableObject
         //Debug.WriteLine("MoveFileToFolder: path: " + path + " , file: " + file);
         string fileName = System.IO.Path.GetFileName(file);
         string newPath = System.IO.Path.Combine(path, fileName);
-        if (File.Exists(newPath) && !overwrite)
+        if (File.Exists(newPath))
         {
             string ext = Path.GetExtension(file);
             string filenameX = Path.GetFileNameWithoutExtension(file);
@@ -2152,7 +1995,7 @@ public partial class MainWindowViewModel : ObservableObject
             if (copy)
             {
                 Log.Write(LogLevel.Info, $"Copy file: {file} to {newPath}");
-                File.Copy(file, newPath, overwrite);
+                File.Copy(file, newPath, false);
             }
             else 
             {
@@ -2164,6 +2007,7 @@ public partial class MainWindowViewModel : ObservableObject
         catch (Exception ex)
         {
             Log.Write(LogLevel.Error, $"Error occurred while moving file: {ex.Message}");
+            MessageBox.Show(ex.Message, "Nie ukończono operacji na pliku");
             return String.Empty;
         }
         //return String.Empty;

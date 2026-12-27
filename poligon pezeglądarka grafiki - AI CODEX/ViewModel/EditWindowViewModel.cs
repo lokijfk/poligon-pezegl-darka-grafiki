@@ -50,14 +50,6 @@ public partial class EditWindowViewModel : ObservableObject
             destImage = null;
             this.path = path;
             LoadImageX(path);
-            if(System.IO.Path.GetExtension(path) == ".png")
-            {
-                test(path);
-            }
-            else
-            {
-                Debug.WriteLine(System.IO.Path.GetExtension(path));
-            }
         }
         
     }
@@ -67,6 +59,7 @@ public partial class EditWindowViewModel : ObservableObject
         BitmapImage MyBitmapImage = new();
         MyBitmapImage.BeginInit();
         MyBitmapImage.CacheOption = BitmapCacheOption.OnLoad;
+        MyBitmapImage.CreateOptions = BitmapCreateOptions.IgnoreImageCache;
         MyBitmapImage.UriSource = new Uri(path, UriKind.RelativeOrAbsolute);
         MyBitmapImage.EndInit();
         //if ((MyBitmapImage.Height <= 300) || (MyBitmapImage.Width <= 300))
@@ -88,7 +81,26 @@ public partial class EditWindowViewModel : ObservableObject
     [RelayCommand]
     private void Seve()
     {
-        IsSaved=BrokerFile.Save(destImage, path);
+        if (File.Exists(path) && System.Windows.MessageBox.Show(
+            $"Zastąpić plik {path}? Zapis może usunąć metadane EXIF. Aby zachować oryginał, wybierz „Zapisz jako”.",
+            "Zapisz obraz", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Warning,
+            System.Windows.MessageBoxResult.No) != System.Windows.MessageBoxResult.Yes) return;
+        SaveTo(path);
+    }
+
+    private void SaveTo(string filename)
+    {
+        try
+        {
+            SafeFiles.Save((BitmapSource)destImage, filename);
+            path = filename;
+            IsSaved = true;
+        }
+        catch (Exception ex)
+        {
+            IsSaved = false;
+            System.Windows.MessageBox.Show(ex.Message, "Nie udało się zapisać obrazu");
+        }
     }
 
     [RelayCommand]
@@ -98,16 +110,18 @@ public partial class EditWindowViewModel : ObservableObject
         dlg.RestoreDirectory = true;
         dlg.InitialDirectory = System.IO.Path.GetDirectoryName(path);
         dlg.FileName = System.IO.Path.GetFileNameWithoutExtension(path); 
-        dlg.DefaultExt = ".jpg"; 
-        dlg.Filter = "JPG(.jpg)|*.jpg|PNG(.png)|*.png|JPEG(.jpeg)|*.jpeg"; // filtr rozszeżeń, powinien być brany z pliku ini
-        dlg.CreatePrompt = true;
-        
+        dlg.AddExtension = true;
+        dlg.Title = "Zapisz obraz jako (metadane EXIF mogą zostać pominięte)";
+        dlg.Filter = "JPG (.jpg)|*.jpg|PNG (.png)|*.png|JPEG (.jpeg)|*.jpeg";
+        dlg.FilterIndex = Path.GetExtension(path).ToLowerInvariant() switch
+        {
+            ".png" => 2, ".jpeg" => 3, _ => 1
+        };
+        dlg.OverwritePrompt = true;
         Nullable<bool> result = dlg.ShowDialog();        
         if (result == true)
         {
-            string filename = dlg.FileName;
-            IsSaved=BrokerFile.Save(destImage, filename);
-            path = filename;
+            SaveTo(dlg.FileName);
         }
     }
 
@@ -213,14 +227,4 @@ public partial class EditWindowViewModel : ObservableObject
 
     #endregion metody
 
-    private void test(string path)
-    {
-        Stream imageStreamSource = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        PngBitmapDecoder decoder = new PngBitmapDecoder(imageStreamSource, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.Default);
-        BitmapSource bitmapSource = decoder.Frames[0];
-
-        string test = decoder.CodecInfo.Author.ToString();
-        string t2 = decoder.CodecInfo.Version.ToString();
-        //Debug.WriteLine($"test: {test} t2: {t2}");
-    }
 }

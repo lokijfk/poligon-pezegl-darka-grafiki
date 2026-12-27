@@ -295,42 +295,24 @@ public partial class ViewWindowViewModel : ObservableObject
             }
             else if (e.Key is Key.Delete)
             {
-                //Debug.WriteLine("usuwanie pliku");
-                // dodać obsługę przenoszeniao do kosza
-                string FileToDele = Photos[currentImageIndex].Path;
-                // to trzeba dodać do VM, lub zrobić klasę typu helper? która to przechowa
-                if (File.Exists(FileToDele))
-                {
-                    try
-                    {
-                        //to blokuje wątek przeglądania i blokuje program !!!
-                        //wyskoczenia dodatkowego okna powoduje że to okno przestaje być aktywne 
-                        _ = BrokerFile.DeleteFile(FileToDele);
-                        //FileSystem.DeleteFile(FileToDele, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin);
-                        //Debug.WriteLine("plik usunięty: " + FileToDele);
-                        Photos.RemoveAt(currentImageIndex);
-                        if (Photos.Count == 0)
-                        {
-                            GetWindow().Close();//?
-                        }
-                        else if (currentImageIndex < Photos.Count)
-                        {
-                            //currentImageIndex++;//Photos.Count - 1;
-                            LoadImage(Photos[currentImageIndex].Path);
-                        }
-                        /*
-                        else
-                        {
-                            LoadImage(Photos[currentImageIndex].Path);
-                        }//*/
-                    }
-                    catch (Exception ex)
-                    {
-                        //Debug.WriteLine("Błąd przy usuwaniu pliku: " + ex.Message);
-                        _ = GetWindow().Activate();// aktywuje okno, żeby można było zamknąć komunikat
-                    }
-                }
+                string? file = MyBitmapImage?.UriSource?.LocalPath;
+                if (file == null || currentImageIndex < 0) return;
+                bool standalone = ImagePaths.Count > 0;
+                int count = standalone ? ImagePaths.Count : Photos?.Count ?? 0;
+                if (currentImageIndex >= count) return;
+                string selected = standalone ? ImagePaths[currentImageIndex] : Photos![currentImageIndex].Path;
+                if (!string.Equals(Path.GetFullPath(selected), file, StringComparison.OrdinalIgnoreCase)) return;
+                if (!BrokerFile.DeleteFile(file)) return;
 
+                if (standalone) ImagePaths.RemoveAt(currentImageIndex);
+                else Photos!.RemoveAt(currentImageIndex);
+                if (count == 1)
+                {
+                    GetWindow().Close();
+                    return;
+                }
+                currentImageIndex = Math.Min(currentImageIndex, count - 2);
+                LoadImage(standalone ? ImagePaths[currentImageIndex] : Photos![currentImageIndex].Path);
             }
         }
     }

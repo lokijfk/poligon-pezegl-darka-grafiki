@@ -345,14 +345,15 @@ internal class BrokerFile
         {
             try
             {
-                FileSystem.DeleteFile(FileToDele, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin);
+                FileSystem.DeleteFile(FileToDele, UIOption.OnlyErrorDialogs,
+                    RecycleOption.SendToRecycleBin, UICancelOption.ThrowException);
+                return !File.Exists(FileToDele);
             }
             catch (Exception ex)
             {
                 Debug.WriteLine(ex);
                 return false;
             }
-            return true;
         }
         return false;
     }
@@ -377,121 +378,11 @@ internal class BrokerFile
     }
 
 
-    public static void DeleteDirectory(string DirectoryToDele)
+    public static void DeleteDirectory(string path)
     {
-        //dodać sprawdzanie czy katalog można ususnąć
-        if (Directory.Exists(DirectoryToDele))
-        {
-            try
-            {
-                FileSystem.DeleteDirectory(DirectoryToDele, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin);
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine(ex);
-            }
-
-
-        }
+        FileSystem.DeleteDirectory(path, UIOption.OnlyErrorDialogs,
+            RecycleOption.SendToRecycleBin, UICancelOption.ThrowException);
+        if (Directory.Exists(path)) throw new IOException($"Nie usunięto folderu {path}");
     }
 
-
-    public static void CreateDirectory(string NewDirectory)
-    {
-        try
-        {
-            _ = Directory.CreateDirectory(NewDirectory);
-            //Debug.WriteLine("AddFolder: " + newPath);
-            //return cat;
-        }
-        catch (Exception ex)
-        {
-            Debug.WriteLine(ex.Message);
-        }
-    }
-
-
-    public static void MoveDirectory(string sourceDir, string destinationDir)
-    {
-        Debug.WriteLine("MoveDirectory");
-        var dir = new DirectoryInfo(sourceDir);
-        if (string.IsNullOrEmpty(sourceDir) || string.IsNullOrEmpty(destinationDir))
-            throw new FileNotFoundException("Katalog żródłowy lub docelowy nie istnieje");
-        
-        if (sourceDir == destinationDir)
-            throw new IOException("MoveFoderToFolder: ścieżka źródłowa i docelowa są takie same");       
-        
-        if (!dir.Exists)
-            throw new DirectoryNotFoundException($"Source directory not found: {dir.FullName}");        
-        DirectoryInfo[] dirs = dir.GetDirectories();
-        Debug.WriteLine("destinationDir" + destinationDir);
-        Directory.CreateDirectory(destinationDir);
-        //var dirDext = new DirectoryInfo(destinationDir);
-        //if (!Directory.Exists(destinationDir)) throw new DirectoryNotFoundException($"Destination directory not found: {dirDext.FullName}");
-        
-        //if (!dirDext.Exists) throw new DirectoryNotFoundException($"Destination directory not found: {dirDext.FullName}");
-        foreach (FileInfo file in dir.GetFiles())
-        {
-            string targetFilePath = Path.Combine(destinationDir, file.Name);
-            //Debug.WriteLine("copy file path:" + targetFilePath);
-            file.CopyTo(targetFilePath);
-        }
-
-        foreach (DirectoryInfo subDir in dirs)
-        {
-            string newDestinationDir = Path.Combine(destinationDir, subDir.Name);
-            MoveDirectory(subDir.FullName, newDestinationDir);
-        }
-        
-        DeleteDirectory(sourceDir);
-    }
-
-    public static bool RenameFilDirectory(string oldName, string newName)
-    {
-        try
-        {
-            Directory.Move(oldName, newName);
-
-        }
-        catch (Exception e)
-        {
-            Debug.WriteLine(e.Message);
-            return false;
-        }
-        return true;
-    }
-
-    public static bool RenameFile(string oldName, string newName)
-    {
-        //string path = oldName.Substring(0, oldName.LastIndexOf('\\') + 1);
-        //Debug.WriteLine("o: " + oldName + " ,N: " +newName);
-        try
-        {
-            File.Move(oldName, newName);
-        }
-        catch (Exception e)
-        {
-            Debug.WriteLine(e.Message);
-            return false;
-        }
-        return true;
-    }
-
-    /// <summary>
-    /// from https://stackoverflow.com/questions/35804375/how-do-i-save-a-bitmapimage-from-memory-into-a-file-in-wpf-c
-    /// </summary>
-    /// <param name="image"></param>
-    /// <param name="filePath"></param>
-    public static bool Save(ImageSource image, string filePath)
-    {
-        BitmapEncoder encoder = new PngBitmapEncoder();
-        encoder.Frames.Add(BitmapFrame.Create((BitmapSource)image));
-        using var fileStream = new System.IO.FileStream(filePath, System.IO.FileMode.Create);
-        encoder.Save(fileStream);
-        if (File.Exists(filePath))
-        {
-            return true;
-        }
-        return false;
-    }
 }
