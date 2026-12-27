@@ -92,6 +92,7 @@ public partial class MainWindowViewModel
         var parts = new List<string>();
         if (q.Name.Length > 0) parts.Add(q.Name);
         if (q.Duplicates) parts.Add("Duplikaty");
+        if (q.Similar is { } visual) parts.Add($"Podobne do {Path.GetFileName(visual.Path)} (≥ {visual.Minimum}%)");
         if (q.Recursive) parts.Add("Podkatalogi");
         if (q.From != null || q.To != null) parts.Add($"{q.From:dd.MM.yyyy}–{q.To:dd.MM.yyyy}");
         if (q.MinBytes != null || q.MaxBytes != null) parts.Add($"{q.MinBytes / 1024}–{q.MaxBytes / 1024} KiB");

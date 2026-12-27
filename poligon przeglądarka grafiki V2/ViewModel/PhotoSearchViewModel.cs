@@ -15,6 +15,34 @@ public sealed partial class PhotoSearchViewModel : ObservableObject
     [ObservableProperty] private string name = "";
     [ObservableProperty] private bool recursive;
     [ObservableProperty] private bool duplicates;
+    /// <summary>Ścieżka pozostaje niezależna od zaznaczenia po odświeżeniu galerii.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ReferenceName), nameof(HasReference))]
+    private string? referencePath;
+    public string? ReferenceName => System.IO.Path.GetFileName(ReferencePath);
+    public bool HasReference => ReferencePath != null;
+    [ObservableProperty] private int similarityThreshold = 80;
+
+    partial void OnDuplicatesChanged(bool value)
+    {
+        if (value) ReferencePath = null;
+    }
+
+    /// <summary>Wyszukiwanie wizualne i grupowanie identycznych plików są odrębnymi trybami.</summary>
+    internal void FindSimilar(string path)
+    {
+        Duplicates = false;
+        ReferencePath = path;
+        Apply();
+    }
+
+    /// <summary>Przywraca zwykłe wyszukiwanie z pozostałymi warunkami formularza.</summary>
+    [RelayCommand]
+    private void RemoveReference()
+    {
+        ReferencePath = null;
+        Apply();
+    }
     [ObservableProperty] private DateTime? from;
     [ObservableProperty] private DateTime? to;
     [ObservableProperty] private string minSize = "";
@@ -42,7 +70,8 @@ public sealed partial class PhotoSearchViewModel : ObservableObject
         {
             var query = new SearchCriteria(Name.Trim(), Recursive, Duplicates, From?.Date, To?.Date,
                 Number(MinSize, 0) * 1024L, Number(MaxSize, 0) * 1024L, Number(MinWidth, 1),
-                Number(MaxWidth, 1), Number(MinHeight, 1), Number(MaxHeight, 1));
+                Number(MaxWidth, 1), Number(MinHeight, 1), Number(MaxHeight, 1),
+                ReferencePath == null ? null : new VisualQuery(ReferencePath, SimilarityThreshold));
             if (query.From > query.To || query.MinBytes > query.MaxBytes ||
                 query.MinWidth > query.MaxWidth || query.MinHeight > query.MaxHeight)
                 throw new ArgumentException("Początek zakresu nie może być większy niż jego koniec.");
@@ -59,6 +88,8 @@ public sealed partial class PhotoSearchViewModel : ObservableObject
         Name = query.Name;
         Recursive = query.Recursive;
         Duplicates = query.Duplicates;
+        ReferencePath = query.Similar?.Path;
+        if (query.Similar != null) SimilarityThreshold = query.Similar.Minimum;
         From = query.From;
         To = query.To;
         MinSize = (query.MinBytes / 1024).ToString() ?? "";
@@ -74,6 +105,7 @@ public sealed partial class PhotoSearchViewModel : ObservableObject
     internal void Reset()
     {
         Active = null;
+        ReferencePath = null;
         Name = MinSize = MaxSize = MinWidth = MaxWidth = MinHeight = MaxHeight = Error = "";
         From = To = null;
         Recursive = Duplicates = false;

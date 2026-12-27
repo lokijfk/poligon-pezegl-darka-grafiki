@@ -149,8 +149,14 @@ public sealed partial class GalleryViewModel : ObservableObject
             if (request != null)
             {
                 var paths = Library?.Paths;
+                bool orient = BrokerIni.GetBroker().AutoRotateExif;
+                var progress = query?.Similar == null ? null : new Progress<(int Done, int Total)>(p =>
+                {
+                    if (!token.IsCancellationRequested && IsSearching)
+                        SearchStatus = $"Porównywanie: {p.Done} / {p.Total}";
+                });
                 var found = query == null && paths == null ? null : await Task.Run(() => PhotoSearch.Find(request.Folder,
-                    request.Filter, query ?? new SearchCriteria(), request.Sort, request.Direction, token, paths), token);
+                    request.Filter, query ?? new SearchCriteria(), request.Sort, request.Direction, token, paths, orient, progress), token);
                 var files = found?.Files ?? await BrokerFile.ReadGalleryAsync(request.Folder, request.Sort,
                     request.Direction, request.Filter, token);
                 token.ThrowIfCancellationRequested();
@@ -158,7 +164,7 @@ public sealed partial class GalleryViewModel : ObservableObject
                 IsSearching = false;
                 galleryFiles = files;
                 FilesToLoad = files.Length;
-                if (found != null) SearchStatus = $"Wyniki: {files.Length}" +
+                if (found != null) SearchStatus = (found.Scores == null ? $"Wyniki: {files.Length}" : $"Podobne: {found.Scores.Count}") +
                     (found.Skipped > 0 ? $" · pominięto: {found.Skipped}" : "");
                 else if (selected?.Path == request.Folder) selected.CountFiles = files.Length;
                 // Tylko standardowa galeria zgłasza żądania następnej strony.
@@ -178,6 +184,7 @@ public sealed partial class GalleryViewModel : ObservableObject
                     {
                         LibraryBadge = Library?.Badge(file.FullName) ?? "",
                         DuplicateGroup = results?.Groups.GetValueOrDefault(file.FullName) ?? 0,
+                        SimilarityBadge = results?.SimilarityBadge(file.FullName) ?? "",
                         AutoRotateExif = autoRotate,
                         Size = file.Length, DateModified = file.LastWriteTime,
                         Icon = icon, Image = placeholder.Value, IsSelected = nextFile == 1,

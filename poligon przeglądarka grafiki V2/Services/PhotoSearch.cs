@@ -8,17 +8,24 @@ namespace poligon_pezeglądarka_grafiki.Services;
 /// <summary>Niezmienne kryteria pojedynczego odczytu. Wymiary dotyczą pikseli zapisanych w pliku.</summary>
 internal sealed record SearchCriteria(string Name = "", bool Recursive = false, bool Duplicates = false,
     DateTime? From = null, DateTime? To = null, long? MinBytes = null, long? MaxBytes = null,
-    int? MinWidth = null, int? MaxWidth = null, int? MinHeight = null, int? MaxHeight = null);
+    int? MinWidth = null, int? MaxWidth = null, int? MinHeight = null, int? MaxHeight = null,
+    VisualQuery? Similar = null);
 
 /// <summary>Pełny wynik przed stronicowaniem i numery grup plików o tej samej zawartości.</summary>
-internal sealed record SearchResult(FileInfo[] Files, Dictionary<string, int> Groups, int Skipped);
+internal sealed record SearchResult(FileInfo[] Files, Dictionary<string, int> Groups, int Skipped,
+    Dictionary<string, int>? Scores = null, string? Original = null)
+{
+    internal string SimilarityBadge(string path) => path == Original ? "Wzorzec" :
+        Scores != null && Scores.TryGetValue(path, out int score) ? $"{score}%" : "";
+}
 
 /// <summary>Przeszukuje katalog bez modyfikowania drzewa, plików i trwałych ustawień.</summary>
 internal static class PhotoSearch
 {
     /// <summary>Pomija nieczytelne elementy i dowiązania katalogów, aby uniknąć cykli.</summary>
     internal static SearchResult Find(string root, BrowsingFilter filter, SearchCriteria query,
-        string sort, string direction, CancellationToken token, string[]? paths = null)
+        string sort, string direction, CancellationToken token, string[]? paths = null, bool autoRotate = true,
+        IProgress<(int Done, int Total)>? progress = null)
     {
         token.ThrowIfCancellationRequested();
         var pending = new Stack<DirectoryInfo>();
@@ -69,6 +76,8 @@ internal static class PhotoSearch
         }
 
         var sorted = BrokerFile.SortGallery(matches, sort, direction, token);
+        if (query.Similar != null)
+            return VisualSimilarity.Rank(sorted, query.Similar, autoRotate, skipped, token, progress);
         var groups = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         if (!query.Duplicates) return new(sorted, groups, skipped);
 

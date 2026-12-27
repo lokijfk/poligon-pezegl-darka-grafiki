@@ -9,53 +9,58 @@
              d:DesignHeight="450" d:DesignWidth="800"
              d:DataContext="{d:DesignInstance vm:MainWindowViewModel}"
              >
-    <Grid x:Name="InfoBlock">
-        <!--Grid.ColumnDefinitions>
-            <ColumnDefinition />
-            <ColumnDefinition />
-        </Grid.ColumnDefinitions-->
-
-        <StackPanel  Orientation="Vertical" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10">
-            <Image Source="/Img/00041-3739771558.jpg" Width="100"  Stretch="UniformToFill">
-                <Image.Clip>                    
-                    <EllipseGeometry Center="50,50" RadiusX="60" RadiusY="60"/>
-                </Image.Clip>
-            </Image>
-            <!-- The Center is at (Width/2, Height/2), RadiusX and RadiusY are Width/2 -->
-
-            <TextBlock>
-                <Hyperlink RequestNavigate="Hyperlink_RequestNavigate" 
-                           NavigateUri="https://www.github.com/lokijfk/poligon-pezegl-darka-grafiki/">
-                    "Poligon przeglądarka grafiki V2" na Githubie by LokiJFK
-                </Hyperlink>
-                           
-            </TextBlock>
-
-            <TextBlock TextWrapping="Wrap" Margin="10" Text="{Binding Wersion}"/>
+    <UserControl.Resources>
+        <Style TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Margin" Value="0,3"/>
+        </Style>
+        <Style x:Key="Topic" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+            <Setter Property="Margin" Value="0,16,0,5"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="17"/>
+        </Style>
+    </UserControl.Resources>
+    <ScrollViewer x:Name="InfoBlock" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="22,16,22,28" MaxWidth="820">
+            <DockPanel>
+                <Ellipse Width="68" Height="68" Margin="0,0,16,0">
+                    <Ellipse.Fill>
+                        <ImageBrush ImageSource="/Img/00041-3739771558.jpg" Stretch="UniformToFill"/>
+                    </Ellipse.Fill>
+                </Ellipse>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock FontSize="21" FontWeight="SemiBold" Text="Poligon · Przeglądarka grafiki V2"/>
+                    <TextBlock><Run Text="Wersja "/><Run x:Name="WelcomeVersion" Text="{Binding Version, Mode=OneWay}"/>  ·  <Hyperlink
+                        RequestNavigate="Hyperlink_RequestNavigate" NavigateUri="https://github.com/lokijfk/poligon-pezegl-darka-grafiki/">LokiJFK na GitHubie</Hyperlink></TextBlock>
+                </StackPanel>
+            </DockPanel>
+            <TextBlock Margin="0,12,0,2">Kliknij <Bold>+</Bold>, aby dodać katalog. Wybierz go w drzewie po lewej i otwórz zdjęcie dwuklikiem. Lupa na pasku narzędzi pokazuje wyszukiwanie i filtry.</TextBlock>
+            <TextBlock Style="{StaticResource Topic}" Text="Znajdź podobne i porównaj"/>
+            <TextBlock x:Name="SimilarHelp"><Bold>Ctrl+Shift+F</Bold>   Zaznacz zdjęcie w galerii i znajdź podobne. Możesz też wybrać „Znajdź podobne” z menu pod prawym przyciskiem myszy.</TextBlock>
+            <TextBlock>Zmień próg podobieństwa i kliknij <Bold>Szukaj</Bold>. Wartość 100% oznacza zgodność wizualną w pomniejszeniu. Identycznych plików szukaj filtrem „Tylko duplikaty”.</TextBlock>
+            <TextBlock><Bold>Ctrl+P</Bold>   Porównaj dwa zdjęcia zaznaczone z Ctrl. Rolka zmienia skalę, a przeciąganie przesuwa obraz. Wyłącz „Synchronizuj widoki”, aby sterować każdym zdjęciem osobno.</TextBlock>
+            <TextBlock><Bold>X</Bold>   Zamień strony w porównaniu.   <Bold>0</Bold>   Dopasuj.   <Bold>1</Bold>   Skala 1:1.   <Bold>Esc</Bold>   Zamknij.</TextBlock>
+            <TextBlock Style="{StaticResource Topic}" Text="Galeria i pliki"/>
+            <TextBlock><Bold>Ctrl + kliknięcie</Bold>   Wybierz kilka zdjęć.   <Bold>Shift + kliknięcie</Bold>   Zaznacz zakres.</TextBlock>
+            <TextBlock><Bold>Ctrl+A</Bold>   Zaznacz wszystkie wczytane zdjęcia lub usuń zaznaczenie.</TextBlock>
+            <TextBlock><Bold>Ctrl+C</Bold>   Kopiuj.   <Bold>Ctrl+X</Bold>   Wytnij.   <Bold>Ctrl+V</Bold>   Wklej do wybranego katalogu.</TextBlock>
+            <TextBlock>Przeciągnij zdjęcia do katalogu, aby je przenieść. Przytrzymaj <Bold>Ctrl</Bold>, aby je skopiować.</TextBlock>
+            <TextBlock><Bold>Delete</Bold>   Przenieś do Kosza.   <Bold>Shift+Delete</Bold>   Usuń trwale.</TextBlock>
+            <TextBlock Style="{StaticResource Topic}" Text="Pełny ekran i pokaz slajdów"/>
+            <TextBlock><Bold>Enter</Bold>   Otwórz zdjęcie.   <Bold>F5</Bold>   Rozpocznij pokaz.   <Bold>Spacja</Bold>   Wstrzymaj lub wznów pokaz.</TextBlock>
+            <TextBlock><Bold>← / →</Bold>   Zmień zdjęcie.   <Bold>I</Bold>   Właściwości i EXIF.   <Bold>M</Bold>   Następny monitor.</TextBlock>
+            <TextBlock><Bold>+ / −</Bold>   Zmień skalę.   <Bold>0</Bold>   Dopasuj.   <Bold>1</Bold>   Skala 1:1.   <Bold>Esc</Bold>   Zamknij podgląd.</TextBlock>
+            <TextBlock>Przesuń wskaźnik do górnej krawędzi, aby zobaczyć pasek. <Bold>Ctrl + rolka</Bold> zmienia skalę. Działanie samej rolki i czas pokazu ustawisz w sekcji „Wygląd”.</TextBlock>
+            <TextBlock Style="{StaticResource Topic}" Text="Edytor"/>
+            <TextBlock><Bold>Ctrl+Z</Bold>   Cofnij.   <Bold>Ctrl+Y</Bold>   Ponów.   <Bold>Ctrl+S</Bold>   Zapisz.   <Bold>Ctrl+Shift+S</Bold>   Zapisz jako.</TextBlock>
+            <TextBlock Style="{StaticResource Topic}" Text="O programie"/>
+            <TextBlock>Obsługa PNG, JPEG, BMP, GIF, TIFF i WebP zależy od dekoderów dostępnych w Windows.</TextBlock>
 
             <TextBlock TextWrapping="Wrap" Text="Witaj w Poligon przeglądarka grafiki V2! To prosta aplikacja stworzona w WPF, która umożliwia przeglądanie i zarządzanie Twoimi obrazami w wygodny sposób."/>
             <TextBlock TextWrapping="Wrap" Text="Poligon przeglądarka grafiki V2 to darmowa aplikacja open-source, stworzona przez entuzjastę programowania, LokiJFK. Projekt ten jest dostępny na GitHubie, gdzie można znaleźć kod źródłowy, zgłaszać problemy i przyczyniać się do rozwoju aplikacji."/>
             <TextBlock TextWrapping="Wrap" Text="Aplikacja została stworzona w celu nauki i doskonalenia umiejętności programowania w C# oraz WPF. Nie jest przeznaczona do użytku komercyjnego i może zawierać błędy lub niedoskonałości."/>
             <TextBlock TextWrapping="Wrap" Text="Jeśli masz jakiekolwiek sugestie, pytania lub chcesz przyczynić się do rozwoju projektu, zapraszam do kontaktu poprzez GitHub."/>
             <TextBlock TextWrapping="Wrap" Text="Dziękuję za zainteresowanie i życzę miłego korzystania z aplikacji!" />
-        <!--</StackPanel>
-        <StackPanel   Orientation="Vertical" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10">-->
-            <TextBlock Margin="10" TextWrapping="Wrap">
-			<Bold><Italic>Klawiszologia.</Italic></Bold>
-            </TextBlock>
-            <TextBlock  TextWrapping="Wrap" Text="Obsługuje formaty takie jak: PNG, JPEG, BMP, GIF, TIFF, WEBP" />
-            <TextBlock Text="odsługiwane formaty zależne są od systemu" />
-            <TextBlock Text="Drak and Drop:"/>
-            <TextBlock Text="CTRL + LKM - kopiowanie" />
-            <TextBlock Text="LKM - przenoszenie"/>
-            <TextBlock Text="Schowek systemowy:"/>
-            <TextBlock Text="CTRL + V - wklejanie obrazu z schowka"/>
-            <TextBlock Text="CTRL + C - kopiowanie obrazu do schowka"/>
-            <TextBlock TextWrapping="Wrap" Text="CTRL + X - wycinanie obrazu do schowka, obsługiwanie tylko wewnątrz aplikacji"/>
-            <TextBlock Text="Inne:" />
-            <TextBlock TextWrapping="Wrap" Text="CTRL + A - zaznacza/odznacza wszystkie elementy w wybranym katalogu"/>
-
         </StackPanel>
-        
-    </Grid>
+    </ScrollViewer>
 </UserControl>

@@ -152,6 +152,28 @@ Wyszukiwanie niczego nie usuwa.
 Kliknij prawym przyciskiem ścieżkę zaznaczonego zdjęcia na pasku stanu
 i wybierz **Kopiuj**, aby skopiować pełną ścieżkę jako tekst.
 
+### Zdjęcia podobne wizualnie
+
+Zaznacz jedną miniaturę w głównej galerii i naciśnij **Ctrl+Shift+F**.
+Możesz też wybrać **Znajdź podobne** z menu
+kontekstowego albo z panelu **Lupa → Filtry wyszukiwania**. Program porównuje
+zdjęcia w bieżącym katalogu lub zakresie biblioteki, również poza wczytanymi
+stronami. Uwzględnia pozostałe filtry, wykluczenia, opcję podkatalogów i obrót
+według EXIF. Wyszukiwanie podobnych wyłącza tryb **Tylko duplikaty** i odwrotnie.
+
+Jeśli wzorzec spełnia filtry, zobaczysz go na pierwszej pozycji. Kolejne zdjęcia
+są ułożone od najwyższego wyniku. Licznik podobnych pomija sam wzorzec.
+Zmień próg suwakiem (40–100%, domyślnie 80%) i kliknij **Szukaj**.
+Przycisk **×** obok progu usuwa wzorzec i zachowuje pozostałe filtry.
+**Wyczyść** przerywa wyszukiwanie i usuwa wszystkie warunki.
+Do sprawdzenia szczegółów zaznacz wzorzec i wynik, a następnie naciśnij **Ctrl+P**.
+
+Porównanie odbywa się lokalnie na siatce 24 × 24 piksele. Wynik opisuje zgodność
+kolorów i rozkładu jasności. Pomaga znaleźć kopie o zmienionym rozmiarze,
+kompresji lub jasności. Mocne kadrowanie lub zmiana perspektywy mogą obniżyć
+wynik. Algorytm nie rozpoznaje osób ani obiektów. Nawet 100% nie gwarantuje
+identycznej zawartości plików. Do takiej kontroli służy **Tylko duplikaty**.
+
 ## Właściwości zdjęć i EXIF
 
 W galerii zaznacz zdjęcie i kliknij **Właściwości zdjęcia · EXIF** pod miniaturami.

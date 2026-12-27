@@ -83,6 +83,9 @@ public partial class Photo : ObservableObject, IDisposable
     /// <summary>Numer grupy identycznych plików. Zero oznacza zwykły wynik.</summary>
     public int DuplicateGroup { get; init; }
 
+    /// <summary>Oznaczenie wzorca lub procent dopasowania w wynikach wyszukiwania wizualnego.</summary>
+    public string SimilarityBadge { get; init; } = "";
+
     /// <summary>Informuje, że plik zawiera rozpoznany blok EXIF.</summary>
     [ObservableProperty] private bool hasExif;
 

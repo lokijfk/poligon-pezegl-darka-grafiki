@@ -185,6 +185,19 @@ public partial class MainWindowViewModel : ObservableObject
         return Photos.Where(selected.Contains).Select(photo => photo.Path).ToArray();
     }
 
+    /// <summary>Przeszukuje cały bieżący katalog lub bibliotekę na podstawie wybranej miniatury.</summary>
+    [RelayCommand]
+    private void FindSimilar(Photo? photo)
+    {
+        ShowSearchBar = true;
+        if (photo == null)
+        {
+            Search.Error = "Zaznacz zdjęcie wzorcowe.";
+            return;
+        }
+        Search.FindSimilar(photo.Path);
+    }
+
     /// <summary>Porównuje dwa zaznaczone zdjęcia bez zmiany zawartości galerii.</summary>
     [RelayCommand]
     private void Compare()

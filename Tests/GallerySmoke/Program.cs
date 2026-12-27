@@ -299,6 +299,54 @@ internal static class Program
         showInfo.IsChecked = false;
         list.SelectedIndex = 0;
         Check(!details.IsVisible && details.Model.Info == null, "wyłączenie odczytu właściwości");
+        list.SelectedIndex = 7;
+        var similarButton = (System.Windows.Controls.Button)gallery.FindName("FindSimilarButton");
+        var threshold = (System.Windows.Controls.Slider)gallery.FindName("SimilarityThreshold");
+        Check(similarButton.Command == vm.FindSimilarCommand && similarButton.CommandParameter == vm.Photos[7],
+            "wyszukiwanie wizualne korzysta z zaznaczonej miniatury");
+        var shortcut = list.InputBindings.OfType<KeyBinding>().Single(b => b.Key == Key.F &&
+            b.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift));
+        Check(shortcut.Command == vm.FindSimilarCommand && shortcut.CommandParameter == vm.Photos[7],
+            "Ctrl+Shift+F używa zaznaczonego wzorca");
+        var imageMenu = list.ContextMenu!;
+        imageMenu.PlacementTarget = list;
+        imageMenu.IsOpen = true;
+        await window.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        var similarItem = imageMenu.Items.OfType<System.Windows.Controls.MenuItem>()
+            .Single(item => item.Command == vm.FindSimilarCommand);
+        Check(similarItem.IsEnabled && similarItem.CommandParameter == vm.Photos[7], "wzorzec w menu kontekstowym");
+        imageMenu.IsOpen = false;
+        searchToggle.IsChecked = false;
+        similarButton.Command.Execute(similarButton.CommandParameter);
+        await WaitFor(() => vm.Lock == Marker.Unlock);
+        Check(searchBar.IsVisible && threshold.IsVisible && threshold.Value == 80 &&
+            vm.Photos[0].Name == "007.png" && vm.Photos[0].SimilarityBadge == "Wzorzec" &&
+            vm.Photos[1].SimilarityBadge == "100%" && vm.FilesToLoad == 250 &&
+            vm.GalleryState.SearchStatus.Contains("Podobne: 249") && vm.GalleryState.SearchStatus.Contains("pominięto: 1"),
+            "wzorzec przed wynikami, procenty i pominięcie uszkodzonego obrazu");
+        await vm.LoadPartFileList();
+        Check(vm.Photos.Count == 200 && vm.Photos.Last().SimilarityBadge == "100%",
+            "podobieństwo pozostaje na drugiej stronie");
+        threshold.Value = 95;
+        vm.Search.ApplyCommand.Execute(null);
+        await WaitFor(() => vm.Lock == Marker.Unlock);
+        var visualHistory = vm.Shortcuts.Single().Children.First();
+        vm.Search.ClearCommand.Execute(null);
+        await WaitFor(() => vm.Lock == Marker.Unlock);
+        Check(!threshold.IsVisible && vm.FilesToLoad == 251 && vm.Photos.All(p => p.SimilarityBadge == ""),
+            "czyszczenie podobieństwa przywraca katalog");
+        visualHistory.Open!.Execute(null);
+        await WaitFor(() => vm.Lock == Marker.Unlock);
+        Check(vm.Search.ReferenceName == "007.png" && vm.Search.SimilarityThreshold == 95 && vm.FilesToLoad == 250,
+            "historia odtwarza zdjęcie wzorcowe i próg");
+        vm.Search.Name = "009.png";
+        vm.Search.RemoveReferenceCommand.Execute(null);
+        await WaitFor(() => vm.Lock == Marker.End);
+        Check(!vm.Search.HasReference && vm.Photos.Single().Name == "009.png",
+            "usunięcie wzorca zachowuje filtr nazwy");
+        vm.ClearHistoryCommand.Execute(null);
+        vm.Search.ClearCommand.Execute(null);
+        await WaitFor(() => vm.Lock == Marker.Unlock);
         var search = (System.Windows.Controls.TextBox)gallery.FindName("SearchName");
         search.Text = "249.PNG";
         searchToggle.IsChecked = false;
@@ -508,6 +556,16 @@ internal static class Program
         Open(large);
         vm.SelectionChangedCommand.Execute("Welcome");
         await Task.Delay(150);
+        var welcome = (Welcome)vm.SelectedViewModel;
+        await WaitFor(() => welcome.IsLoaded);
+        var welcomeVersion = (System.Windows.Documents.Run)welcome.FindName("WelcomeVersion");
+        var similarHelp = (System.Windows.Controls.TextBlock)welcome.FindName("SimilarHelp");
+        var infoScroll = (System.Windows.Controls.ScrollViewer)welcome.FindName("InfoBlock");
+        Check(welcomeVersion.Text == vm.Version, $"Welcome wyświetla wersję {vm.Version}, odczytano „{welcomeVersion.Text}”");
+        Check(new System.Windows.Documents.TextRange(similarHelp.ContentStart, similarHelp.ContentEnd).Text.Contains("Ctrl+Shift+F"),
+            "Welcome zawiera skrót wyszukiwania");
+        Check(infoScroll.VerticalScrollBarVisibility == System.Windows.Controls.ScrollBarVisibility.Auto,
+            "Welcome pozwala przewijać instrukcje");
         Check(vm.Lock == Marker.End && vm.Photos.Count == 0 && vm.FileLoaded == 0,
             "anulowanie po opuszczeniu galerii");
 
