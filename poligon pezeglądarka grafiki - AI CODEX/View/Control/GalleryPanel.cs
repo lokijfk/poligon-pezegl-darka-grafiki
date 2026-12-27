@@ -24,8 +24,7 @@ public sealed class GalleryPanel : VirtualizingPanel, IScrollInfo
         bounds = new Rect[items.Count];
         for (int i = 0; i < items.Count; i++)
         {
-            var image = ((Photo)items[i]).Image;
-            double aspect = image is { Height: > 0 } ? image.Width / image.Height : 1;
+            double aspect = ((Photo)items[i]).ThumbnailAspect;
             double width = Math.Min(ViewportWidth, Math.Ceiling(aspect * height) + 8);
             if (x > 0 && x + width > ViewportWidth)
             {
@@ -57,6 +56,7 @@ public sealed class GalleryPanel : VirtualizingPanel, IScrollInfo
         while (start < bounds.Length && bounds[start].Bottom < VerticalOffset - height - 88) start++;
         int end = start;
         while (end < bounds.Length && bounds[end].Top <= VerticalOffset + ViewportHeight + height + 88) end++;
+        vm.Thumbnails?.SetViewport(Enumerable.Range(start, end - start).Select(i => (Photo)owner.Items[i]));
         Realize(start, end);
         return size;
     }

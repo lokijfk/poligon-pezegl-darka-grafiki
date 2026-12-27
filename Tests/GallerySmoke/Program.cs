@@ -121,6 +121,15 @@ internal static class Program
         Check(vm.Photos.Count == 251 && vm.Photos[0].Name == "000.png" &&
             vm.Photos[^1].Name == "999.png", "sortowanie całego folderu");
 
+        static bool HasThumbnail(Photo p) => p.Image is BitmapImage { PixelHeight: 200, IsFrozen: true };
+        Check(vm.Photos.Count(HasThumbnail) <= 200, "limit pamięci miniatur");
+        var evicted = vm.Photos.Take(100).First(p => !HasThumbnail(p));
+        double extent = viewer.ExtentHeight;
+        list.ScrollIntoView(evicted);
+        await WaitFor(() => HasThumbnail(evicted));
+        Check(viewer.ExtentHeight == extent && vm.Photos.Count(HasThumbnail) <= 200,
+            "odtworzenie miniatury bez zmiany układu");
+
         list.SelectedIndex = 42;
         list.ScrollIntoView(vm.Photos[42]);
         await WaitFor(() => list.ItemContainerGenerator.ContainerFromIndex(42) != null);

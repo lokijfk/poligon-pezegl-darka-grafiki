@@ -1720,7 +1720,7 @@ public partial class MainWindowViewModel : ObservableObject
             {
                 //Debug.WriteLine("load file: " + imFile.value);
 
-                Photo p = new Photo(path);
+                Photo p = new Photo(path) { Cache = Thumbnails, Ctoken = token };
                 if (pathBacground != "")
                 {
                     //to trzeba zamienić na odbierany image a nie ścieżkę tak żeby go nie robić za każdym razem
@@ -1891,6 +1891,7 @@ public partial class MainWindowViewModel : ObservableObject
     }
 
     private const int PageSize = 100;
+    internal ThumbnailCache? Thumbnails { get; private set; }
     private FileInfo[] galleryFiles = [];
     private int nextFile;
     private int requestedEnd;
@@ -1914,6 +1915,8 @@ public partial class MainWindowViewModel : ObservableObject
         cts = null;
         if (old == null) return;
         old.Cancel();
+        Thumbnails?.Clear();
+        Thumbnails = null;
         _ = DisposeAfterLoadAsync(old, galleryTask);
     }
 
@@ -1933,6 +1936,7 @@ public partial class MainWindowViewModel : ObservableObject
         if (string.IsNullOrWhiteSpace(path) || SelectedView is "Welcome" or "Settings") return;
 
         SelectedTreeItem = path;
+        if (SelectedView == "Gallery") Thumbnails = new ThumbnailCache(_BackImage);
         cts = new CancellationTokenSource();
         Lock = Marker.Lock;
         galleryTask = LoadGalleryAsync(cts.Token, path);
@@ -1983,7 +1987,7 @@ public partial class MainWindowViewModel : ObservableObject
                     {
                         Size = file.Length, DateModified = file.LastWriteTime,
                         Icon = _BlinkIcom, Image = _BackImage, IsSelected = nextFile == 1,
-                        Ctoken = token
+                        Ctoken = token, Cache = Thumbnails
                     };
                     page.Add(photo);
                 }

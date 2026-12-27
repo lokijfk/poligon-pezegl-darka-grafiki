@@ -65,8 +65,14 @@ public partial class Photo : ObservableObject, IDisposable
     
     private static readonly SemaphoreSlim DecodeSlots = new(4);
     private int loadVersion;
+    internal ThumbnailCache? Cache { get; set; }
+    internal bool WasEvicted { get; set; }
+    internal double ThumbnailAspect { get; private set; } = 1;
 
-    public async Task Load(CancellationToken token = default)
+    public Task Load(CancellationToken token = default) => DecodeAsync(token, false);
+    internal Task RestoreAsync() => DecodeAsync(Ctoken, true);
+
+    private async Task DecodeAsync(CancellationToken token, bool restoring)
     {
         if (token == default) token = Ctoken;
         string path = Path;
@@ -77,6 +83,11 @@ public partial class Photo : ObservableObject, IDisposable
             BitmapImage thumbnail;
             try
             {
+                if (restoring && Cache?.IsVisible(this) != true)
+                {
+                    WasEvicted = true;
+                    return;
+                }
                 thumbnail = await Task.Run(() =>
                 {
                     using var stream = new FileStream(path, FileMode.Open, FileAccess.Read,
@@ -96,8 +107,11 @@ public partial class Photo : ObservableObject, IDisposable
                 DecodeSlots.Release();
             }
 
-            if (!token.IsCancellationRequested && version == loadVersion && Path == path)
-                Image = thumbnail;
+            if (token.IsCancellationRequested || version != loadVersion || Path != path) return;
+            ThumbnailAspect = thumbnail.Width / thumbnail.Height;
+            WasEvicted = false;
+            if (Cache != null) Cache.Store(this, thumbnail);
+            else Image = thumbnail;
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or

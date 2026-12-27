@@ -77,6 +77,13 @@ internal static class GalleryBenchmark
         if (!list.IsVisible || viewer.ScrollableHeight <= 0 || vm.Photos.Count != 100 || vm.FileLoaded != 100)
             throw new Exception("Nieprawidłowa pierwsza strona");
         Console.WriteLine($"Pierwsze 100: {clock.ElapsedMilliseconds-start} ms, RAM {Memory()} MiB");
+        static bool Ready(Photo p) => p.Image is BitmapImage { PixelHeight: 200, IsFrozen: true };
+        void CheckPage(int end)
+        {
+            for (int i = end - 100; i < end; i++)
+                if (!Ready(vm.Photos[i])) throw new Exception($"Nie załadowano {vm.Photos[i].Name}");
+        }
+        CheckPage(100);
         var times = new List<long>();
         for (int expected = 200; expected <= Count; expected += 100)
         {
@@ -89,6 +96,7 @@ internal static class GalleryBenchmark
                 throw new TimeoutException($"Przy {expected}: {vm.FileLoaded} {vm.Lock}, {viewer.VerticalOffset}/{viewer.ScrollableHeight}");
             }
             times.Add(clock.ElapsedMilliseconds - t);
+            CheckPage(expected);
             if (vm.Photos.Count != expected || vm.FileLoaded != expected || list.Items.Count != expected)
                 throw new Exception($"Oczekiwano {expected}, wczytano {vm.Photos.Count}");
             if (expected == 200 || expected % 1000 == 0)
@@ -97,14 +105,18 @@ internal static class GalleryBenchmark
         heartbeat.Stop();
         times.Sort();
         Console.WriteLine($"Mediana {times[49]} ms, p95 {times[94]} ms, maksimum {times[^1]} ms");
+        int retained = vm.Photos.Count(Ready);
+        Console.WriteLine($"Miniatury w pamięci: {retained}");
         if (vm.Lock != Marker.End || vm.Photos.DistinctBy(p => p.Path).Count() != Count ||
-            vm.Photos.Any(p => p.Image is not BitmapImage { PixelHeight: 200, IsFrozen: true }))
+            retained > 200 || Ready(vm.Photos[0]))
             throw new Exception("Błąd weryfikacji miniatur");
         foreach (int i in new[] { Count - 1, 0, Count / 2 })
         {
+            long jump = clock.ElapsedMilliseconds;
             list.ScrollIntoView(vm.Photos[i]);
             await WaitAsync(() => list.ItemContainerGenerator.ContainerFromIndex(i) is ListBoxItem item &&
-                item.IsVisible && item.ActualHeight > 0 && item.DataContext == vm.Photos[i]);
+                item.IsVisible && item.ActualHeight > 0 && item.DataContext == vm.Photos[i] && Ready(vm.Photos[i]));
+            Console.WriteLine($"Skok do {i}: {clock.ElapsedMilliseconds-jump} ms");
         }
         Console.WriteLine("OK koniec, początek i środek galerii");
         long change = clock.ElapsedMilliseconds;
