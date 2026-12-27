@@ -1968,8 +1968,7 @@ public partial class MainWindowViewModel : ObservableObject
                 FilesToLoad = files.Length;
                 if (SelectedItem?.Path == folder) SelectedItem.CountFiles = files.Length;
                 // Tylko standardowa galeria zgłasza żądania następnej strony.
-                requestedEnd = SelectedView == "Gallery" && files.Length > 2 * PageSize
-                    ? PageSize : files.Length;
+                requestedEnd = SelectedView == "Gallery" ? Math.Min(PageSize, files.Length) : files.Length;
             }
 
             while (nextFile < requestedEnd)
@@ -1983,13 +1982,14 @@ public partial class MainWindowViewModel : ObservableObject
                     var photo = new Photo(file.FullName)
                     {
                         Size = file.Length, DateModified = file.LastWriteTime,
-                        Icon = _BlinkIcom, Image = _BackImage, IsSelected = Photos.Count == 0,
+                        Icon = _BlinkIcom, Image = _BackImage, IsSelected = nextFile == 1,
                         Ctoken = token
                     };
                     page.Add(photo);
-                    Photos.Add(photo);
                 }
 
+                // Panel wylicza szerokości także niewidocznych zdjęć. Udostępniaj
+                // całą stronę dopiero wtedy, kiedy znane są proporcje miniatur.
                 foreach (var group in page.Chunk(4))
                 {
                     token.ThrowIfCancellationRequested();
@@ -1997,6 +1997,7 @@ public partial class MainWindowViewModel : ObservableObject
                     token.ThrowIfCancellationRequested();
                     FileLoaded = Math.Min(FilesToLoad, FileLoaded + group.Length);
                 }
+                foreach (var photo in page) Photos.Add(photo);
                 await System.Windows.Threading.Dispatcher.Yield(DispatcherPriority.Background);
             }
         }

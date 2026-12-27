@@ -25,7 +25,7 @@
     <Grid>        
         <ListBox x:Name="Lista" 
                  VirtualizingStackPanel.IsVirtualizing="True"
-                 VirtualizingStackPanel.VirtualizationMode="Recycling" 
+                 ScrollViewer.CanContentScroll="True"
                  ItemsSource="{Binding Photos}"                  
                  ext:ListBoxBehavior.ScrollToTopOnItemsSourceChange="True"
                  ext:ListBoxBehavior.SelectItemOnMouseUp="True"
@@ -118,7 +118,7 @@
             </ListBox.InputBindings>
             <ListBox.ItemsPanel>
                 <ItemsPanelTemplate>
-                    <WrapPanel IsItemsHost="True" />
+                    <local:GalleryPanel IsItemsHost="True" />
                 </ItemsPanelTemplate>
             </ListBox.ItemsPanel>
             <ListBox.ItemTemplate>

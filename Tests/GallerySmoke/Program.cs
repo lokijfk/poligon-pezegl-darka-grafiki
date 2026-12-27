@@ -26,9 +26,14 @@ internal static class Program
                 PixelFormats.Bgr24, null, new byte[6], 6)));
             using (var stream = File.Create(file)) encoder.Save(stream);
             File.WriteAllText(Path.Combine(small, "tekst.txt"), "test");
-            for (int i = 0; i < 250; i++)
-                File.Copy(file, Path.Combine(large, $"{i:D3}.png"));
-            File.WriteAllText(Path.Combine(large, "999.png"), "uszkodzony");
+            bool benchmark = Environment.GetEnvironmentVariable("POLIGON_BENCHMARK") == "10000";
+            if (benchmark) GalleryBenchmark.Prepare(large);
+            else
+            {
+                for (int i = 0; i < 250; i++)
+                    File.Copy(file, Path.Combine(large, $"{i:D3}.png"));
+                File.WriteAllText(Path.Combine(large, "999.png"), "uszkodzony");
+            }
             File.WriteAllText(typeof(App).Assembly.GetName().Name + ".ini",
                 $"[Interface]\nVisibleFilesInTree=True\n[Folders]\nPathFolderTree={small};{large}\n");
 
@@ -38,7 +43,9 @@ internal static class Program
             {
                 try
                 {
-                    await RunAsync((MainWindowViewModel)app.MainWindow.DataContext);
+                    var vm = (MainWindowViewModel)app.MainWindow.DataContext;
+                    if (benchmark) await GalleryBenchmark.RunAsync(vm);
+                    else await RunAsync(vm);
                     app.Shutdown(0);
                 }
                 catch (Exception ex)
@@ -102,9 +109,31 @@ internal static class Program
 
         vm.SortAD(vm.MenuSort.Single(item => item.Name == "Rosnąco"));
         await WaitFor(() => vm.Lock == Marker.Unlock);
-        await vm.LoadPartFileList(true);
+        var gallery = (FrameworkElement)vm.SelectedViewModel;
+        var list = (System.Windows.Controls.ListBox)gallery.FindName("Lista");
+        var viewer = GalleryBenchmark.FindScroll(list)!;
+        viewer.ScrollToEnd();
+        await WaitFor(() => vm.FileLoaded >= 200 && vm.Lock != Marker.Lock);
+        Check(vm.Photos.Count == 200 && viewer.VerticalOffset < viewer.ScrollableHeight,
+            "skok na koniec dodaje tylko jedną stronę");
+        viewer.ScrollToEnd();
+        await WaitFor(() => vm.Lock == Marker.End);
         Check(vm.Photos.Count == 251 && vm.Photos[0].Name == "000.png" &&
             vm.Photos[^1].Name == "999.png", "sortowanie całego folderu");
+
+        list.SelectedIndex = 42;
+        list.ScrollIntoView(vm.Photos[42]);
+        await WaitFor(() => list.ItemContainerGenerator.ContainerFromIndex(42) != null);
+        viewer.ScrollToEnd();
+        await WaitFor(() => list.ItemContainerGenerator.ContainerFromIndex(250) != null);
+        Check(list.ItemContainerGenerator.ContainerFromIndex(42) == null && list.SelectedIndex == 42,
+            "zaznaczenie poza ekranem");
+        list.ScrollIntoView(vm.Photos[42]);
+        await WaitFor(() => list.ItemContainerGenerator.ContainerFromIndex(42) != null);
+        vm.Photos.RemoveAt(42);
+        list.UpdateLayout();
+        Check(list.ItemContainerGenerator.ContainerFromIndex(42) is FrameworkElement element &&
+            element.DataContext == vm.Photos[42], "powrót i usunięcie elementu w środku strony");
 
         Open(large);
         vm.SelectionChangedCommand.Execute("Welcome");

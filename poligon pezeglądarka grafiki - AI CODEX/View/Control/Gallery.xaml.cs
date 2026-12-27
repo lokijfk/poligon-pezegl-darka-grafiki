@@ -555,8 +555,13 @@ public partial class Gallery : UserControl
     {
         if (DataContext is not MainWindowViewModel vm || vm.Lock == Marker.End) return;
         double range = e.ExtentHeight - e.ViewportHeight;
-        if (range <= 0 || e.VerticalOffset <= 0) return;
+        if (range <= 0 || e.VerticalChange <= 0) return;
         double progress = e.VerticalOffset / range;
-        if (progress >= 0.75) await vm.LoadPartFileList(progress > 0.85);
+        if (progress < 0.75) return;
+        // ScrollToEnd używa nieskończonego przesunięcia. Zachowaj bieżącą pozycję
+        // zamiast przeskakiwać na koniec po dołożeniu następnej strony.
+        if (e.OriginalSource is ScrollViewer viewer && progress >= 0.999)
+            viewer.ScrollToVerticalOffset(e.VerticalOffset);
+        if (vm.Lock == Marker.Unlock) await vm.LoadPartFileList();
     }
 }
