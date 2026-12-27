@@ -8,7 +8,7 @@ namespace poligon_pezeglądarka_grafiki.View.ext;
 
 public static class ListBoxItemExtensions
 {
-    public static TextBox GetTexBox(this ListBoxItem listBoxItem, System.Windows.Point position)
+    public static TextBox? GetTexBox(this ListBoxItem listBoxItem, System.Windows.Point position)
     {
         //kliknięty element wizualny
         if (listBoxItem == null)
@@ -16,7 +16,7 @@ public static class ListBoxItemExtensions
             //Debug.WriteLine("GetTexBox - listBoxItem is null");
             return null;
         }
-        DependencyObject item = null;
+        DependencyObject? item = null;
         try
         {
             HitTestResult itemHit = VisualTreeHelper.HitTest(listBoxItem, position);
@@ -43,7 +43,7 @@ public static class ListBoxItemExtensions
         //return null;
     }
 
-    public static TextBlock GetTexBlock(this ListBoxItem listBoxItem, System.Windows.Point position)
+    public static TextBlock? GetTexBlock(this ListBoxItem listBoxItem, System.Windows.Point position)
     {
         //kliknięty element wizualny
         Debug.WriteLine("GetTexBlock - test kliknięcia");

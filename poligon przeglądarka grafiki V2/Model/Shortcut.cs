@@ -8,8 +8,8 @@ namespace poligon_pezeglądarka_grafiki.Model;
 public class Shortcut
 {
 
-    private static Type m_type = Type.GetTypeFromProgID("WScript.Shell");
-    private static object m_shell = Activator.CreateInstance(m_type);
+    private static readonly Type m_type = Type.GetTypeFromProgID("WScript.Shell") ?? throw new PlatformNotSupportedException("Brak WScript.Shell.");
+    private static readonly object m_shell = Activator.CreateInstance(m_type) ?? throw new InvalidOperationException("Nie uruchomiono WScript.Shell.");
 
     [ComImport, TypeLibType((short)0x1040), Guid("F935DC23-1CF0-11D0-ADB9-00C04FD58A0B")]
     private interface IWshShortcut
@@ -40,7 +40,8 @@ public class Shortcut
 
     public static void Create(string fileName, string targetPath, string arguments, string workingDirectory, string description, string hotkey, string iconPath)
     {
-        IWshShortcut shortcut = (IWshShortcut)m_type.InvokeMember("CreateShortcut", System.Reflection.BindingFlags.InvokeMethod, null, m_shell, new object[] { fileName });
+        var shortcut = m_type.InvokeMember("CreateShortcut", System.Reflection.BindingFlags.InvokeMethod, null, m_shell, new object[] { fileName })
+            as IWshShortcut ?? throw new InvalidOperationException("Nie utworzono skrótu.");
         shortcut.Description = description;
         shortcut.Hotkey = hotkey;//jak to zmienić??
         shortcut.TargetPath = targetPath;

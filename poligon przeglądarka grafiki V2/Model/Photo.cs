@@ -26,13 +26,13 @@ public partial class Photo : ObservableObject, IDisposable
     private string _Name;// powinno być bez rozszeżenia skoro osobno jest Extension ??
 
     [ObservableProperty]
-    private ImageSource image;
+    private ImageSource? image;
 
     [ObservableProperty]
     private bool isSelected = false;
     //from filesIO
     public string Extension { get; set; } = string.Empty;
-    public ImageSource Icon { get; set; }
+    public ImageSource? Icon { get; set; }
     public long Size { get; set; }//tu dać normalną wartość
     //public long RealSize { get; set; }// a tu zostawiamy long do obliczeń
     public CancellationToken Ctoken { get; set; }

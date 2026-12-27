@@ -38,19 +38,9 @@ static internal class PhotoHelper
         return Comment;
     }
 
-    public static BitmapSource CreateEmtpyBitmapSource()
-    {
-        try
-        {
-            return BitmapImage.Create(16, 16, 96, 96, PixelFormats.Indexed1,
-                        new BitmapPalette([Colors.Transparent]), new byte[32], 2);
-        }
-        catch (Exception e)
-        {
-            Debug.WriteLine(e);
-        }
-        return null;
-    }
+    public static BitmapSource CreateEmtpyBitmapSource() =>
+        BitmapSource.Create(16, 16, 96, 96, PixelFormats.Indexed1,
+            new BitmapPalette([Colors.Transparent]), new byte[32], 2);
 
     /// <summary>
     /// zwraca przeroczystą bitmapę o wymarach 16x16
@@ -83,7 +73,7 @@ static internal class PhotoHelper
         return bitmapImage;
     }
 
-    public static BitmapFrame CreateResizedImage(ImageSource source, int width, int height, int margin)
+    public static BitmapFrame? CreateResizedImage(ImageSource source, int width, int height, int margin)
     {
         try
         {

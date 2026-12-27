@@ -25,7 +25,7 @@ internal class BrokerFile
             GetProjectName;
 
     public static string GetProjectName
-        => Assembly.GetExecutingAssembly().GetName().Name.ToString();
+        => Assembly.GetExecutingAssembly().GetName().Name ?? throw new InvalidOperationException("Brak nazwy aplikacji.");
 
     /// <summary>
     /// podaje ścieżki do plików w wybranym katalogu zgodnie z kryterium i kierunkiem wyszukiwania oraz z podanymi poaszeżeniami

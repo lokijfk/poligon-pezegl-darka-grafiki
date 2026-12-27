@@ -22,7 +22,7 @@ namespace poligon_pezeglądarka_grafiki.View
             //CanwasToEdit.HorizontalAlignment = HorizontalAlignment.Center;
         }
 
-        public bool isSaved => (DataContext as ViewModel.EditWindowViewModel).IsSaved;
+        public bool isSaved => DataContext is ViewModel.EditWindowViewModel { IsSaved: true };
 
         #region Window
 

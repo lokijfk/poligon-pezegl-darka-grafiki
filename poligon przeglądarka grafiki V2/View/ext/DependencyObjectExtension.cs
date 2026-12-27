@@ -23,7 +23,7 @@ public static class DependencyObjectExtension
     /// </summary>
     /// <param name="item"></param>
     /// <returns></returns>
-    public static TreeViewItem GetTreeViewItem(this DependencyObject item)
+    public static TreeViewItem? GetTreeViewItem(this DependencyObject item)
     {
         //DependencyObject item = block;
         while (item != null && !(item is TreeViewItem))
@@ -70,7 +70,7 @@ public static class DependencyObjectExtension
     }
     */
 
-    public static TextBlock GetSisTextBlock(this DependencyObject item)
+    public static TextBlock? GetSisTextBlock(this DependencyObject item)
     {
         //DependencyObject item = block;
         /*
@@ -113,17 +113,17 @@ public static class DependencyObjectExtension
     /// parametru typu. Jeśli zostanie znaleziony element niezgodny, 
     ///zwracane jest odwołanie null.</returns> 
     /// source:  http://www.hardcodet.net/2009/06/finding-elements-in-wpf-tree-both-ways
-    public static T TryFindParent<T>(this DependencyObject child)
+    public static T? TryFindParent<T>(this DependencyObject child)
         where T : DependencyObject
     {
         //pobierz element nadrzędny
-        DependencyObject parentObject = GetParentObject(child);
+        var parentObject = GetParentObject(child);
 
         //dotarliśmy do końca drzewa 
         if (parentObject == null) return null;
 
         //sprawdza, czy obiekt nadrzędny pasuje do typu, którego szukamy 
-        T parent = parentObject as T;
+        var parent = parentObject as T;
         if (parent != null)
         {
             return parent;
@@ -145,23 +145,23 @@ public static class DependencyObjectExtension
     /// <returns>Element nadrzędny przesłanego elementu, jeśli jest dostępny. W przeciwnym razie 
     /// null.</returns> 
     /// source:  http://www.hardcodet.net/2009/06/finding-elements-in-wpf-tree-both-ways
-    public static DependencyObject GetParentObject(this DependencyObject child)
+    public static DependencyObject? GetParentObject(this DependencyObject child)
     {
         if (child == null) return null;
 
         //obsługa elementów zawartości oddzielnie 
-        ContentElement contentElement = child as ContentElement;
+        var contentElement = child as ContentElement;
         if (contentElement != null)
         {
             DependencyObject parent = ContentOperations.GetParent(contentElement);
             if (parent != null) return parent;
 
-            FrameworkContentElement fce = contentElement as FrameworkContentElement;
+            var fce = contentElement as FrameworkContentElement;
             return fce != null ? fce.Parent : null;
         }
 
         //spróbuj również wyszukać rodzica w elementach frameworka (takich jak DockPanel itp.)
-        FrameworkElement frameworkElement = child as FrameworkElement;
+        var frameworkElement = child as FrameworkElement;
         if (frameworkElement != null)
         {
             DependencyObject parent = frameworkElement.Parent;
@@ -189,10 +189,8 @@ public static class DependencyObjectExtension
             foreach (DependencyObject child in childs)
             {
                 //Analizuj, czy elementy potomne pasują do żądanego typu
-                if (child != null && child is T)
-                {
-                    yield return (T)child;
-                }
+                if (child == null) continue;
+                if (child is T match) yield return match;
 
                 //rekursywne drzewo 
                 foreach (T descendant in FindChildren<T>(child))
@@ -247,10 +245,10 @@ public static class DependencyObjectExtension
     /// testów trafień.</param> 
     /// <param name="point">Pozycja, która ma zostać oceniona w źródle.</param> 
     /// source:  http://www.hardcodet.net/2009/06/finding-elements-in-wpf-tree-both-ways
-    public static T TryFindFromPoint<T>(UIElement reference, Point point)
+    public static T? TryFindFromPoint<T>(UIElement reference, Point point)
         where T : DependencyObject
     {
-        DependencyObject element = reference.InputHitTest(point) as DependencyObject;
+        var element = reference.InputHitTest(point) as DependencyObject;
 
         if (element == null) return null;
         else if (element is T) return (T)element;

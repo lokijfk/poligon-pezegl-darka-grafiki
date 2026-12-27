@@ -1,4 +1,5 @@
 using poligon_pezeglądarka_grafiki.View.Control;
+using poligon_pezeglądarka_grafiki.View.ext;
 using System.IO;
 using System.Reflection;
 using System.Windows;
@@ -97,6 +98,22 @@ internal static class Program
             "dozwolone operacje przeciągania");
         var clipboard = new poligon_pezeglądarka_grafiki.Services.ImageClipboard();
         string source = Directory.GetFiles(small.Path, "*.png").Single();
+        var editor = new EditWindowViewModel(source);
+        editor.RotateRightCommand.Execute(null);
+        editor.FlipHorizontalCommand.Execute(null);
+        editor.ToGrayScaleCommand.Execute(null);
+        Check(editor.Image is BitmapSource { PixelWidth: 1, PixelHeight: 2 } transformed &&
+            transformed.Format == PixelFormats.Gray32Float, "obrót, odbicie i skala szarości");
+        var empty = new EditWindowViewModel(Path.Combine(small.Path, "brak.png"));
+        empty.RotateLeftCommand.Execute(null);
+        empty.ToGrayScaleCommand.Execute(null);
+        Check(empty.Image == null && !empty.IsSaved, "brak pliku w edytorze");
+
+        var panel = new System.Windows.Controls.Grid();
+        Check(panel.FindTextBox() == null, "brak pola zmiany nazwy");
+        var input = new System.Windows.Controls.TextBox();
+        panel.Children.Add(new System.Windows.Controls.Border { Child = input });
+        Check(panel.FindTextBox() == input, "zagnieżdżone pole zmiany nazwy");
         var cut = clipboard.Prepare([source], true);
         var external = new DataObject(DataFormats.FileDrop, new[] { source });
         Check(clipboard.Read(cut, [".png"]).Move && !clipboard.Read(external, [".png"]).Move,

@@ -35,7 +35,7 @@ public static class ListBoxBehavior
         return (bool)element.GetValue(SelectItemOnMouseUpProperty);
     }
 
-    private static Photo element = null;
+    private static Photo? element;
 
     private static void onSelectItemOnMouseUpChange(
         DependencyObject d, DependencyPropertyChangedEventArgs e)
@@ -188,7 +188,7 @@ public static class ListBoxBehavior
         if ((sender is ItemsControl itemsControl))
         {       
             //ItemsControl itemsControl = sender as ItemsControl;
-            EventHandler eventHandler = null;
+            EventHandler? eventHandler = null;
             Debug.WriteLine("ItemsSourceChanged triggered");//to działa
             eventHandler = new EventHandler(delegate
             {
@@ -197,7 +197,7 @@ public static class ListBoxBehavior
                     ScrollViewer scrollViewer = GetVisualChild<ScrollViewer>(itemsControl) as ScrollViewer;
                     if (scrollViewer == null) Debug.WriteLine("scrollViewer is null");
                     else Debug.WriteLine("scrollViewer is NOT null");
-                    scrollViewer.ScrollToTop();
+                    scrollViewer?.ScrollToTop();
                     itemsControl.ItemContainerGenerator.StatusChanged -= eventHandler;
                 }
             });
@@ -207,7 +207,7 @@ public static class ListBoxBehavior
 
     static T GetVisualChild<T>(DependencyObject parent) where T : Visual
     {
-        T child = default(T);
+        T? child = null;
         int numVisuals = VisualTreeHelper.GetChildrenCount(parent);
         for (int i = 0; i < numVisuals; i++)
         {
@@ -270,9 +270,9 @@ public static class ListBoxBehavior
         }
     }
 
-    static void ItemsSourceChanged(object sender, EventArgs e)
+    static void ItemsSourceChanged(object? sender, EventArgs e)
     {
-        var itemsControl = sender as ItemsControl;
+        if (sender is not ItemsControl itemsControl) return;
         DoScrollToTop(itemsControl);
 
         if (itemsControl.ItemsSource is INotifyCollectionChanged collection)
@@ -285,14 +285,14 @@ public static class ListBoxBehavior
     {
         if (itemsControl.Items.Count < 10)
         {
-            EventHandler eventHandler = null;
+            EventHandler? eventHandler = null;
             eventHandler =
                 delegate
                 {
                     if (itemsControl.ItemContainerGenerator.Status == GeneratorStatus.ContainersGenerated)
                     {
                         var scrollViewer = xGetVisualChild<ScrollViewer>(itemsControl);
-                        scrollViewer.ScrollToTop();
+                        scrollViewer?.ScrollToTop();
                         itemsControl.ItemContainerGenerator.StatusChanged -= eventHandler;
                     }
                 };
@@ -300,9 +300,9 @@ public static class ListBoxBehavior
         }
     }
 
-    static T xGetVisualChild<T>(DependencyObject parent) where T : Visual
+    static T? xGetVisualChild<T>(DependencyObject parent) where T : Visual
     {
-        T child = default(T);
+        T? child = null;
         int numVisuals = VisualTreeHelper.GetChildrenCount(parent);
         for (var i = 0; i < numVisuals; i++)
         {

@@ -43,21 +43,21 @@ public partial class Gallery : UserControl
         //Debug.WriteLine(" ok - key down text box");    
         if (e.Key == Key.Enter)
         {
-            TextBox textBox = sender as TextBox;
+            if (sender is not TextBox { DataContext: Photo model } textBox) return;
             textBox.Visibility = System.Windows.Visibility.Collapsed;
-            TextBlock lb = textBox.GetSisTextBlock();//GetChildrenTBO(textBox.GetParentAsGrid());
+            if (textBox.GetSisTextBlock() is not TextBlock lb) return;
             lb.Visibility = System.Windows.Visibility.Visible;
             edit = false;
-            if ((textBox.DataContext as Photo).Name != textBox.Text)
-                (DataContext as MainWindowViewModel)?.Files.RenameFile(textBox.DataContext as Photo, textBox.Text);
+            if (model.Name != textBox.Text)
+                (DataContext as MainWindowViewModel)?.Files.RenameFile(model, textBox.Text);
             e.Handled = true;
 
         }
         else if (e.Key == Key.Escape)
         {
-            TextBox textBox = sender as TextBox;
+            if (sender is not TextBox { DataContext: Photo model } textBox) return;
             textBox.Visibility = System.Windows.Visibility.Collapsed;
-            TextBlock lb = textBox.GetSisTextBlock();//GetChildrenTBO(textBox.GetParentAsGrid());
+            if (textBox.GetSisTextBlock() is not TextBlock lb) return;
             lb.Visibility = System.Windows.Visibility.Visible;
             edit = false;
             e.Handled = true;
@@ -71,13 +71,13 @@ public partial class Gallery : UserControl
 
     private void TextBox_LostFocus(object sender, RoutedEventArgs e)
     {
-        TextBox textBox = sender as TextBox;
+        if (sender is not TextBox { DataContext: Photo model } textBox) return;
         if (textBox.Visibility == Visibility.Visible)//tu zamiast edit sprawdzać czy jest widoczny zamiasr edit, edit wywalić
         {
             textBox.Visibility = System.Windows.Visibility.Collapsed;
-            TextBlock lb = textBox.GetSisTextBlock();
+            if (textBox.GetSisTextBlock() is not TextBlock lb) return;
             lb.Visibility = System.Windows.Visibility.Visible;
-            textBox.Text = (textBox.DataContext as Photo).Name; // reset nazwy do oryginalnej, jeżeli nie zmieniono
+            textBox.Text = model.Name; // reset nazwy do oryginalnej, jeżeli nie zmieniono
             edit = false;
         }
     }
@@ -89,7 +89,7 @@ public partial class Gallery : UserControl
         if (textBox != null)
         {
             //Debug.WriteLine("if TextBoxActivate - textBox != null");
-            TextBlock textBlock = textBox.GetSisTextBlock();
+            if (textBox.GetSisTextBlock() is not TextBlock textBlock) return;
             if (textBlock != null)
             {
                 //Debug.WriteLine("TextBoxActivate - textBlock != null");
@@ -128,7 +128,7 @@ public partial class Gallery : UserControl
         if (selectedItem != null)
         {
             edit = true;
-            TextBox textBox = (selectedItem as DependencyObject).GetCHildTextBox() as TextBox;
+            var textBox = selectedItem.FindTextBox();
             selectedItem = null;
             if (textBox != null) TextBoxActivate(textBox);
         }
@@ -158,8 +158,7 @@ public partial class Gallery : UserControl
                     }
                     else if (e.OriginalSource.GetType().Name == "TextBlock")
                     {
-                        TextBox textBox = (TextBox)listitem.GetCHildTextBox();
-                        if (textBox != null)
+                        if (listitem.FindTextBox() is TextBox textBox)
                             TextBoxActivate(textBox);
                     }
                     //Debug.WriteLine("orginal source: " + e.OriginalSource.GetType().Name);

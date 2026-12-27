@@ -12,9 +12,9 @@ public partial class SimpleDialog : UserControl
         InitializeComponent();
     }
 
-    public string WindowName { get; private set; }
-    public string Hint { get; private set; }
-    public string ReturnName { get; set; }
+    public string WindowName { get; private set; } = string.Empty;
+    public string Hint { get; private set; } = string.Empty;
+    public string ReturnName { get; set; } = string.Empty;
 
 
 }

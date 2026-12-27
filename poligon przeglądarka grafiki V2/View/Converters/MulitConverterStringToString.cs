@@ -10,7 +10,7 @@ public class MulitConverterStringToString : IMultiValueConverter
     public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
     {
         string name;
-        if ((values.Length == 3) && (values[2].ToString().ToLower() == "true"))
+        if ((values.Length == 3) && (bool.TryParse(values[2]?.ToString(), out bool visible) && visible))
         {
             //Debug.WriteLine("3: " + values[2].ToString());
             if (values[1] != null && values[1].ToString() != "")

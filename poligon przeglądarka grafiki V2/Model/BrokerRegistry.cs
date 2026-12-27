@@ -9,7 +9,7 @@ internal class BrokerRegistry
 
     public static bool RegistryValueExists(string hive_HKLM_or_HKCU, string registryRoot, string valueName)
     {
-        RegistryKey root;
+        RegistryKey? root;
         switch (hive_HKLM_or_HKCU.ToUpper())
         {
             case "HKLM":
@@ -48,7 +48,7 @@ internal class BrokerRegistry
 
     public static object? RegistryGetValue(string hive_HKLM_or_HKCU, string registryRoot, string valueName)
     {
-        RegistryKey root;
+        RegistryKey? root;
         switch (hive_HKLM_or_HKCU.ToUpper())
         {
             case "HKLM":
@@ -67,7 +67,7 @@ internal class BrokerRegistry
 
     public static void RegistrySetValue(string hive_HKLM_or_HKCU, string registryRoot, string valueName, object value, RegistryValueKind valueKind)
     {
-        RegistryKey root;
+        RegistryKey? root;
         switch (hive_HKLM_or_HKCU.ToUpper())
         {
             case "HKLM":

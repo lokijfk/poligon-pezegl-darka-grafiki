@@ -15,7 +15,7 @@ public static class ListBoxExtensions
     /// <param name="listBox"></param>
     /// <param name="position"></param>
     /// <returns></returns>
-    public static ListBoxItem GetListBoxItem(this ListBox listBox, System.Windows.Point position)
+    public static ListBoxItem? GetListBoxItem(this ListBox listBox, System.Windows.Point position)
     {
         // tu jest problem jak jest urzywany suwak z boku to szaleje
         try
@@ -47,14 +47,14 @@ public static class ListBoxExtensions
 
     #region Test ScrollViewer
 
-    public static ScrollViewer GetScrollViewer(this ListBox listBox)
+    public static ScrollViewer? GetScrollViewer(this ListBox listBox)
     {
         return xGetVisualChild<ScrollViewer>(listBox);
     }
 
-    private static T xGetVisualChild<T>(DependencyObject parent) where T : Visual
+    private static T? xGetVisualChild<T>(DependencyObject parent) where T : Visual
     {
-        T child = default(T);
+        T? child = null;
         int numVisuals = VisualTreeHelper.GetChildrenCount(parent);
         for (var i = 0; i < numVisuals; i++)
         {

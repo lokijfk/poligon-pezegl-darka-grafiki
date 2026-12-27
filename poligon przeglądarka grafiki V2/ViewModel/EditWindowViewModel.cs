@@ -25,12 +25,12 @@ public partial class EditWindowViewModel : ObservableObject
     /// obraz publiczny
     /// </summary>
     [ObservableProperty]
-    private ImageSource _Image = null;
+    private ImageSource? _Image;
 
     /// <summary>
     /// obraz roboczy
     /// </summary>
-    private ImageSource destImage = null;
+    private BitmapSource? destImage;
     [ObservableProperty]
     double myWidth;
     [ObservableProperty]
@@ -38,7 +38,7 @@ public partial class EditWindowViewModel : ObservableObject
 
     [ObservableProperty]
     private bool isSaved = false;
-    private string path;
+    private string path = string.Empty;
 
     #region konstruktory
 
@@ -46,8 +46,6 @@ public partial class EditWindowViewModel : ObservableObject
     {
         if ((path != null) && (File.Exists(path)))
         {
-            Image = null;
-            destImage = null;
             this.path = path;
             LoadImageX(path);
         }
@@ -92,7 +90,8 @@ public partial class EditWindowViewModel : ObservableObject
     {
         try
         {
-            SafeFiles.Save((BitmapSource)destImage, filename);
+            if (destImage == null) return;
+            SafeFiles.Save(destImage, filename);
             path = filename;
             IsSaved = true;
         }
@@ -139,30 +138,24 @@ public partial class EditWindowViewModel : ObservableObject
         Image = destImage;
     }
 
-    private BitmapSource RotateImage(double angle)
+    private BitmapSource? RotateImage(double angle)
     {
          return TransformImage(true, angle, false);  
     }
 
-    private BitmapSource FlipImage(bool horizontal)
+    private BitmapSource? FlipImage(bool horizontal)
     {
         return TransformImage(false, 0, horizontal); 
     }
 
-    private BitmapSource TransformImage(bool action,double angle, bool horizontal)
+    private BitmapSource? TransformImage(bool action,double angle, bool horizontal)
     {
         try
         {
             TransformedBitmap transformBmp = new TransformedBitmap();
             transformBmp.BeginInit();
-            try
-            {
-                transformBmp.Source = (BitmapSource)destImage;
-            }
-            catch (System.InvalidCastException ex)
-            {
-                transformBmp.Source = (TransformedBitmap)destImage;
-            }
+            if (destImage == null) return null;
+            transformBmp.Source = destImage;
             if (action)
             {
 
@@ -178,7 +171,7 @@ public partial class EditWindowViewModel : ObservableObject
         catch (Exception ex)
         {
             Debug.WriteLine(ex);
-            return null;
+            return destImage;
         }
     }
 
@@ -202,11 +195,12 @@ public partial class EditWindowViewModel : ObservableObject
         Image = destImage;
     }
 
-    private BitmapSource TransformToGrayScale()
+    private BitmapSource? TransformToGrayScale()
     {
+        if (destImage == null) return null;
         FormatConvertedBitmap newFormatedBitmapSource = new FormatConvertedBitmap();
         newFormatedBitmapSource.BeginInit();
-        newFormatedBitmapSource.Source = (BitmapSource)destImage;
+        newFormatedBitmapSource.Source = destImage;
         newFormatedBitmapSource.DestinationFormat = PixelFormats.Gray32Float;
         //newFormatedBitmapSource.DestinationFormat = PixelFormats.
         newFormatedBitmapSource.EndInit();

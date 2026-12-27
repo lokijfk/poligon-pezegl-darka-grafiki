@@ -31,7 +31,7 @@ public partial class ViewWindowViewModel : ObservableObject
     //czy to jest potrzebne??
     private List<string> ImagePaths = [];
 
-    public ObservableCollection<Photo> Photos;
+    public ObservableCollection<Photo> Photos = [];
 
     public int currentImageIndex = 0;
     public ViewWindowViewModel()

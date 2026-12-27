@@ -71,7 +71,7 @@ public partial class TreeModel : ObservableObject
 
     #endregion methods
     // to jest jakieś rozwiązanie nie najlepsze ale innego chwilowo nie mam
-    public TreeModel? GetSelectedItem(TreeModel nodes = null)
+    public TreeModel? GetSelectedItem(TreeModel? nodes = null)
     {
         //nie jest tu wykożystywane
         if (nodes == null) nodes = this;

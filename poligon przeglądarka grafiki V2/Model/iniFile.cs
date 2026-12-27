@@ -434,7 +434,7 @@ internal class IniFile //: IDisposable
             if(!File.Exists(path))
             {
                 // katalog nie istnieje, trzeba go utworzyć
-                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                if (Path.GetDirectoryName(path) is { Length: > 0 } directory) Directory.CreateDirectory(directory);
             }
 
             //a gdzie tu zrobić sprawdzenie czy katalog istnieje i jeśli nie to go utworzyć??

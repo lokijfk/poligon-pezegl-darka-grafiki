@@ -19,7 +19,7 @@ public partial class FileCom : ObservableObject
     public string Path { get; set; } = string.Empty;
     //public string Name { get; set; } = string.Empty;
     public string Extension { get; set; } = string.Empty;
-    public ImageSource Icon { get; set; }    
+    public ImageSource? Icon { get; set; }
     public string Size { get; set; } = string.Empty;
     public string RealSize { get; set; } = string.Empty;
     public string File { get; set; } = string.Empty;
@@ -158,14 +158,7 @@ public partial class FileCom : ObservableObject
                         return Task.FromResult(BitmapFrame.Create(
                             fileStream, BitmapCreateOptions.None, BitmapCacheOption.OnLoad));
                     }
-                    catch (FileFormatException ex)
-                    {
-                        errored = true;
-                        return Task.FromResult(BitmapFrame.Create(
-                            new Uri(maska), BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.None));
-
-                    }
-                    catch (Exception ex)
+                    catch (Exception)
                     {
                         errored = true;
                         return Task.FromResult(BitmapFrame.Create(

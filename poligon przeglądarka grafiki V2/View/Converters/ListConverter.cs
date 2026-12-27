@@ -8,7 +8,7 @@ namespace poligon_pezeglądarka_grafiki.View.Converters;
 internal class ListConverter : IValueConverter
 {
 
-    public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
+    public object? Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
     {
         if (value is ListBox list)
         {

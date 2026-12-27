@@ -30,7 +30,7 @@ internal class BrokerIni //: IBrokerIni
     string PathToIco = Path.Combine(env, @"img\73042biohazard_109537(1).ico");
     */
     private readonly IniFile iniFile;
-    private static BrokerIni brokerini;
+    private static BrokerIni? brokerini;
 
     #region HEAD
 
@@ -294,11 +294,20 @@ internal class BrokerIni //: IBrokerIni
 
     public Brush DropCollor
     {
-        #pragma warning disable CS8603 // Możliwe zwrócenie odwołania o wartości null.
-        get => GetStringValue(GetCurrentMethod(), "Color") == string.Empty ?
-            (Brush)new BrushConverter().ConvertFrom("#459cfc") : 
-            (Brush)new BrushConverter().ConvertFrom(GetStringValue(GetCurrentMethod(), "Color"));
-        #pragma warning restore CS8603 // Możliwe zwrócenie odwołania o wartości null.
+        get
+        {
+            string color = GetStringValue(GetCurrentMethod(), "Color");
+            if (!string.IsNullOrWhiteSpace(color))
+            {
+                try
+                {
+                    if (new BrushConverter().ConvertFrom(color) is Brush brush) return brush;
+                }
+                catch (FormatException) { }
+                catch (NotSupportedException) { }
+            }
+            return new SolidColorBrush(Color.FromRgb(0x45, 0x9c, 0xfc));
+        }
         set => SetStringValue(GetCurrentMethod(), value.ToString(), "Color");            
     }
 

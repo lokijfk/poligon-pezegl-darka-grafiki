@@ -42,7 +42,7 @@ public partial class MainWindow : Window
      */
     #region Zmienne prywatne
     private TreeViewItem? menuSelectedItem = null;
-    private System.Windows.Media.Brush temp = null;
+    private System.Windows.Media.Brush? temp;
 
     //protected override void OnContentRendered(EventArgs e)
     //{
@@ -172,7 +172,7 @@ public partial class MainWindow : Window
         {
             if (textBox != null)
             {
-                TextBlock textBlock = textBox.GetSisTextBlock();                
+                if (textBox.GetSisTextBlock() is not TextBlock textBlock) return;
                 if (menuSelectedItem == null) menuSelectedItem = textBlock.GetTreeViewItem();
                 if ((menuSelectedItem != null) && (textBlock != null))
                 {
@@ -199,24 +199,24 @@ public partial class MainWindow : Window
 
     private void TextBox_KeyDown(object sender, KeyEventArgs e)
     {
-        TextBox textBox = sender as TextBox;
+        if (sender is not TextBox { DataContext: TreeModel model } textBox) return;
         if (e.Key == Key.Enter)
         {
             // ma odbierać info z MainWindowViewModel i jak jest błąd to go wyświetlić w oknie
             // jeżeli zwróci true to ok a okno wyświetlać po stonie MainWindowViewModel
 
-            if ((textBox.DataContext as TreeModel).Name != textBox.Text)
+            if (model.Name != textBox.Text)
             {
                 //Debug.WriteLine(" ok - key down text box - enter - rename folder: " + textBox.Text);
-                (DataContext as MainWindowViewModel)?.Files.RenameFolder(textBox.DataContext as TreeModel, textBox.Text);
+                (DataContext as MainWindowViewModel)?.Files.RenameFolder(model, textBox.Text);
             }
 
-            //TextBlock lb = textBox.GetSisTextBlock();            
+            //if (textBox.GetSisTextBlock() is not TextBlock lb) return;
         }
         if ((e.Key == Key.Escape) || (e.Key == Key.Enter))
         {
             textBox.Visibility = System.Windows.Visibility.Collapsed;
-            TextBlock lb = textBox.GetSisTextBlock();
+            if (textBox.GetSisTextBlock() is not TextBlock lb) return;
             lb.Visibility = System.Windows.Visibility.Visible;
             //Debug.WriteLine("tree model: " + (routed.SelectedItem as TreeModel).Name);// nie ma zaznaczenia
         }
@@ -224,13 +224,13 @@ public partial class MainWindow : Window
 
     private void TextBox_LostFocus(object sender, RoutedEventArgs e)
     {
-        TextBox textBox = sender as TextBox;
+        if (sender is not TextBox { DataContext: TreeModel model } textBox) return;
         if (textBox.Visibility == Visibility.Visible)//tu zamiast edit sprawdzać czy jest widoczny zamiasr edit, edit wywalić
         {
             textBox.Visibility = System.Windows.Visibility.Collapsed;
-            TextBlock lb = textBox.GetSisTextBlock();
+            if (textBox.GetSisTextBlock() is not TextBlock lb) return;
             lb.Visibility = System.Windows.Visibility.Visible;
-            textBox.Text = (textBox.DataContext as TreeModel).Name; // reset nazwy do oryginalnej, jeżeli nie zmieniono
+            textBox.Text = model.Name; // reset nazwy do oryginalnej, jeżeli nie zmieniono
         }
     }
 
@@ -309,7 +309,7 @@ public partial class MainWindow : Window
         {
             string path = ofd.FolderName;
             //Debug.WriteLine (path);
-            _ = (DataContext as MainWindowViewModel).AddRootFolderToTree(path);
+            (DataContext as MainWindowViewModel)?.AddRootFolderToTree(path);
         }
     }
     #endregion widoki
@@ -364,7 +364,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private void TreeExpand(object sender, EventArgs e)
+    private void TreeExpand(object? sender, EventArgs e)
     {
         if (treeViewItemToEx != null && dispatcherTimer != null)
         {
@@ -416,7 +416,7 @@ public partial class MainWindow : Window
                 TimerTest = false;
                 if (sender is TreeView treeView)
                 {   
-                    TreeViewItem item = treeView.GetItem(e.GetPosition(treeView));
+                    var item = treeView.GetItem(e.GetPosition(treeView));
                     TreeModel? dc = treeView.SelectedItem as TreeModel;
                     string[] paths;
                     if ((dc != null) && (item != null))
@@ -471,7 +471,7 @@ public partial class MainWindow : Window
     /// </summary>
     /// <param name="sender"></param>
     /// <param name="e"></param>
-    private void mouseDownX(object sender, EventArgs e) 
+    private void mouseDownX(object? sender, EventArgs e)
     {
         StopTimer();
     }
@@ -513,7 +513,7 @@ public partial class MainWindow : Window
     {
     //#pragma warning disable CS8602 // Wyłuskanie odwołania, które może mieć wartość null.
         
-        if (menuSelectedItem.DataContext is TreeModel TM)
+        if (menuSelectedItem?.DataContext is TreeModel TM)
         {
             var newItem = ((MainWindowViewModel)this.DataContext).Files.AddFolder(TM);
             if (newItem == null) return;
@@ -534,16 +534,16 @@ public partial class MainWindow : Window
     }
 
 
-    private void TickEvent(object sender, EventArgs e, TreeModel newItem)
+    private void TickEvent(object? sender, EventArgs e, TreeModel newItem)
     {
         if (dispatcherTimer != null)
         {            
             dispatcherTimer.Stop();
             dispatcherTimer = null;            
         }
-        if (menuSelectedItem.ItemContainerGenerator.ContainerFromItem(newItem) is TreeViewItem tvi)
+        if (menuSelectedItem?.ItemContainerGenerator.ContainerFromItem(newItem) is TreeViewItem tvi)
         {                            
-            if (tvi.GetCHildTextBox() is TextBox textBox)TextBoxActivate(textBox);
+            if (tvi.FindTextBox() is TextBox textBox)TextBoxActivate(textBox);
         }
     }
     
@@ -551,7 +551,7 @@ public partial class MainWindow : Window
     {
         if (menuSelectedItem != null)
         {
-            var t = menuSelectedItem.GetCHildTextBox();
+            var t = menuSelectedItem.FindTextBox();
             if (t is TextBox x) TextBoxActivate(x);
             menuSelectedItem = null;
         }
