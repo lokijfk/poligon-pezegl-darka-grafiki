@@ -1,0 +1,115 @@
+using System.IO;
+using System.Reflection;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using poligon_pezeglądarka_grafiki;
+using poligon_pezeglądarka_grafiki.Model;
+using poligon_pezeglądarka_grafiki.ViewModel;
+
+internal static class Program
+{
+    [STAThread]
+    static int Main()
+    {
+        Assembly.SetEntryAssembly(typeof(App).Assembly);
+        string previous = Environment.CurrentDirectory;
+        var root = Directory.CreateTempSubdirectory("PoligonGallery-");
+        try
+        {
+            Environment.CurrentDirectory = root.FullName;
+            string small = root.CreateSubdirectory("mały").FullName;
+            string large = root.CreateSubdirectory("duży").FullName;
+            string file = Path.Combine(small, "zdjęcie.PNG");
+            var encoder = new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(BitmapSource.Create(2, 1, 96, 96,
+                PixelFormats.Bgr24, null, new byte[6], 6)));
+            using (var stream = File.Create(file)) encoder.Save(stream);
+            File.WriteAllText(Path.Combine(small, "tekst.txt"), "test");
+            for (int i = 0; i < 250; i++)
+                File.Copy(file, Path.Combine(large, $"{i:D3}.png"));
+            File.WriteAllText(Path.Combine(large, "999.png"), "uszkodzony");
+            File.WriteAllText(typeof(App).Assembly.GetName().Name + ".ini",
+                $"[Interface]\nVisibleFilesInTree=True\n[Folders]\nPathFolderTree={small};{large}\n");
+
+            var app = new App();
+            app.InitializeComponent();
+            app.Startup += async (_, _) =>
+            {
+                try
+                {
+                    await RunAsync((MainWindowViewModel)app.MainWindow.DataContext);
+                    app.Shutdown(0);
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine(ex);
+                    app.Shutdown(1);
+                }
+            };
+            return app.Run();
+        }
+        finally
+        {
+            Environment.CurrentDirectory = previous;
+            root.Delete(true);
+        }
+    }
+
+    static async Task WaitFor(Func<bool> ready)
+    {
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        while (!ready()) await Task.Delay(20, limit.Token);
+    }
+
+    static void Check(bool success, string scenario)
+    {
+        if (!success) throw new Exception(scenario);
+        Console.WriteLine("OK " + scenario);
+    }
+
+    static async Task RunAsync(MainWindowViewModel vm)
+    {
+        await WaitFor(() => vm.Tree?.Count == 2);
+        var small = vm.Tree![0];
+        var large = vm.Tree[1];
+        Check(small.CountFiles == 1 && large.CountFiles == 251, "liczniki i filtrowanie");
+        void Open(TreeModel folder) => vm.TreeModelLBMClickCommand.Execute(folder);
+        Open(large);
+        await WaitFor(() => vm.Lock == Marker.Unlock);
+        Check(vm.SelectedView == "Gallery" && vm.Photos.Count == 100 && vm.FileLoaded == 100,
+            "pierwsza strona z uszkodzonym obrazem");
+        var page = vm.LoadPartFileList();
+        var repeat = vm.LoadPartFileList();
+        await Task.WhenAll(page, repeat);
+        Check(vm.Photos.Count == 200 && vm.Photos.DistinctBy(p => p.Path).Count() == 200,
+            "równoczesne żądania strony");
+        var old = vm.LoadPartFileList(true);
+        for (int i = 0; i < 10; i++) { Open(small); Open(large); }
+        Open(small);
+        await old;
+        await WaitFor(() => vm.Lock == Marker.End);
+        Check(vm.FileLoaded == 1 && vm.FilesToLoad == 1 && vm.Photos.Count == 1 &&
+            Path.GetDirectoryName(vm.Photos[0].Path) == small.Path &&
+            vm.Photos[0].Image is BitmapImage { IsFrozen: true, PixelHeight: 200 },
+            "zmiana folderu podczas ładowania");
+        vm.SelectionChangedCommand.Execute("Settings");
+        Open(large);
+        await WaitFor(() => vm.Lock == Marker.Unlock);
+        await vm.LoadPartFileList(true);
+        Check(vm.Lock == Marker.End && vm.Photos.Count == 251 && vm.FileLoaded == 251 &&
+            vm.Photos.DistinctBy(p => p.Path).Count() == 251, "ostatnia strona i powrót z ustawień");
+
+        vm.SortAD(vm.MenuSort.Single(item => item.Name == "Rosnąco"));
+        await WaitFor(() => vm.Lock == Marker.Unlock);
+        await vm.LoadPartFileList(true);
+        Check(vm.Photos.Count == 251 && vm.Photos[0].Name == "000.png" &&
+            vm.Photos[^1].Name == "999.png", "sortowanie całego folderu");
+
+        Open(large);
+        vm.SelectionChangedCommand.Execute("Welcome");
+        await Task.Delay(150);
+        Check(vm.Lock == Marker.End && vm.Photos.Count == 0 && vm.FileLoaded == 0,
+            "anulowanie po opuszczeniu galerii");
+    }
+}

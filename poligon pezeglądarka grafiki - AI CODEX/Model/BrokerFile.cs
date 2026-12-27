@@ -137,56 +137,30 @@ internal class BrokerFile
         return Directory.EnumerateFiles(folder);
     }
 
-    public static async Task<IEnumerable<string>> IGetFilesAsync(string folder, string kryterium, string kierunek, string[] patternArray)
+    public static Task<FileInfo[]> ReadGalleryAsync(string folder, string sort, string direction,
+        string[] extensions, CancellationToken token) => Task.Run(() =>
     {
-        //może zrobić lustrzaną metodę ale jako astnc task<IEnumerable<string>> żeby nie blokować wątku UI przy dużych katalogach??
-        //string[] files = [];
-        if (kierunek == "Rosnąco")
+        var allowed = new HashSet<string>(extensions, StringComparer.OrdinalIgnoreCase);
+        var files = new List<FileInfo>();
+        foreach (var file in new DirectoryInfo(folder).EnumerateFiles())
         {
-            if (kryterium == "Nazwa")
-            {
-                /*
-                return files = Directory.GetFiles(folder).Where(f => patternArray.Contains(
-                    new FileInfo(f).Extension.ToLower())).OrderBy(f => new FileInfo(f).Name).ToArray();
-                */
-                return Directory.EnumerateFiles(folder).Where(f => patternArray.Contains(
-                    new FileInfo(f).Extension.ToLower())).OrderBy(f => new FileInfo(f).Name);
-                /*
-                return files = Directory.GetFiles(folder).Where(f => patternArray.Contains(
-                    new FileInfo(f).Extension.ToLower())).OrderBy(f => new FileInfo(f).Name).ToArray();*/
-            }
-            else if (kryterium == "Data")
-            {
-                return Directory.EnumerateFiles(folder).Where(f => patternArray.Contains(new FileInfo(f).Extension.ToLower()))
-                    .OrderBy(f => new FileInfo(f).CreationTime);
-            }
-            else if (kryterium == "Wielkość")
-            {
-                return Directory.EnumerateFiles(folder).Where(f => patternArray.Contains(new FileInfo(f).Extension.ToLower()))
-                    .OrderBy(f => new FileInfo(f).Length);
-            }
+            token.ThrowIfCancellationRequested();
+            if (allowed.Contains(file.Extension)) files.Add(file);
         }
-        else
-        {
-            if (kryterium == "Nazwa")
-            {
-                return Directory.EnumerateFiles(folder).Where(f => patternArray.Contains(new FileInfo(f).Extension.ToLower()))
-                    .OrderByDescending(f => new FileInfo(f).Name);
-            }
-            else if (kryterium == "Data")
-            {
-                return Directory.EnumerateFiles(folder).Where(f => patternArray.Contains(new FileInfo(f).Extension.ToLower()))
-                    .OrderByDescending(f => new FileInfo(f).CreationTime);
-            }
-            else if (kryterium == "Wielkość")
-            {
-                return Directory.EnumerateFiles(folder).Where(f => patternArray.Contains(new FileInfo(f).Extension.ToLower()))
-                    .OrderByDescending(f => new FileInfo(f).Length);
-            }
 
-        }
-        return Directory.EnumerateFiles(folder);
-    }
+        bool descending = direction == "Malejąco";
+        IOrderedEnumerable<FileInfo> Order<TKey>(Func<FileInfo, TKey> key) =>
+            descending ? files.OrderByDescending(key) : files.OrderBy(key);
+
+        var sorted = sort switch
+        {
+            "Data" => Order(f => f.LastWriteTime),
+            "Wielkość" => Order(f => f.Length),
+            _ => Order(f => f.Name)
+        };
+        token.ThrowIfCancellationRequested();
+        return sorted.ThenBy(f => f.Name).ToArray();
+    }, token);
 
     public static string GetNewFile(string folder, string[] patternArray)
     {

@@ -551,37 +551,12 @@ public partial class Gallery : UserControl
 
     #endregion DragDrop
 
-    private bool fullSizeLoaded = false;
-    private void Lista_ScrollChanged(object sender, ScrollChangedEventArgs e)
+    private async void Lista_ScrollChanged(object sender, ScrollChangedEventArgs e)
     {
-        //trzeba zrobic fullsize jako parametr odczytywany z mv
-        double verticalOffset = e.VerticalOffset;
-        double maxScrollable = e.ExtentHeight - e.ViewportHeight;
-        double scrollPercentage = (verticalOffset / maxScrollable) * 100;
-        int currentScrollPercentage = (int)scrollPercentage;
-        if (currentScrollPercentage >= 75 )
-        {
-            if (DataContext is MainWindowViewModel viewModel && viewModel.Lock != Marker.End && viewModel.Lock != Marker.FullSize && !fullSizeLoaded)
-            {
-                if(currentScrollPercentage >= 75 && currentScrollPercentage <= 85)
-                {
-                    //Debug.WriteLine("Lista_ScrollChanged 75 do 85 - currentScrollPercentage: " + currentScrollPercentage);
-                    _=viewModel.LoadPartFileList();
-                
-                }else if (currentScrollPercentage > 85 && sender is ListBox listBox)
-                {
-                    //to jest do zmiany, trzeba wywoływać asynchronicznie i nie blokować interfejsu, a teraz to blokuje
-                    // trzeba zrobić kolejkę zadań i wywoływać je w tle, a nie blokować interfejsu
-                    //ScrollToEnd(listBox.GetScrollViewer(), viewModel);
-                    //Debug.WriteLine("Lista_ScrollChanged 85+ - currentScrollPercentage: " + currentScrollPercentage);
-                    _ = viewModel.LoadPartFileList(true);
-                    
-                }
-            }
-
-        }
-
+        if (DataContext is not MainWindowViewModel vm || vm.Lock == Marker.End) return;
+        double range = e.ExtentHeight - e.ViewportHeight;
+        if (range <= 0 || e.VerticalOffset <= 0) return;
+        double progress = e.VerticalOffset / range;
+        if (progress >= 0.75) await vm.LoadPartFileList(progress > 0.85);
     }
-
-
 }

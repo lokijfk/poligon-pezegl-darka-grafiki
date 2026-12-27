@@ -63,106 +63,49 @@ public partial class Photo : ObservableObject, IDisposable
         Extension = System.IO.Path.GetExtension(path);
     }
     
-    /// <summary>
-    /// asynchroniczne łądowanie obrazów do postaci miniatury
-    /// w formacie BitmapFrame do zmiennej Image
-    /// jak na razie tylko tutaj działa poprawnie
-    /// </summary>
-    /// <param name="token">tokem do anulowania ładowania 
-    /// urzywany przy łądowaniu większej ilości obrazów</param>
-    /// <param name="x">umożliwia pominięcie sprawdzania tokena, 
-    /// jednak nalezy go utworzyć</param>
-    /// <returns></returns>
-    public async Task Load(CancellationToken token = default(CancellationToken), bool x = true)
+    private static readonly SemaphoreSlim DecodeSlots = new(4);
+    private int loadVersion;
+
+    public async Task Load(CancellationToken token = default)
     {
-        /*
-         * Jeśli aplikacja WPF zacznie zwalniać przy podejściu GPU przez narzut pamięci,
-         * zamień kod na ekstremalnie szybki odpowiednik CPU:
-        // Wymaga NuGeta: NetVips i NetVips.Native
-        using NetVips;
-
-        Parallel.ForEach(inputPaths, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, path =>
-        {
-            string outputPath = Path.Combine(outputFolder, Path.GetFileName(path));
-            // Wykorzystuje libvips: ładuje tylko fragmenty, niezwykle szybkie skalowanie CPU
-            using var image = Image.Thumbnail(path, width, height: height, size: Enums.Size.Force);
-            image.WriteToFile(outputPath);
-        });
-        */
-
-
-
-        bool errored = false;
-        if (token.IsCancellationRequested && x)
-        {
-            //Debug.WriteLine("Load cancelled");
-            token.ThrowIfCancellationRequested();
-            return;
-        }
-
-        if (token == default(CancellationToken) && Ctoken != default(CancellationToken))
-        {
-            token = this.Ctoken;
-        }
-        //this.token = token;
+        if (token == default) token = Ctoken;
+        string path = Path;
+        int version = ++loadVersion;
         try
         {
-            Image = await Task.Run(() =>
+            await DecodeSlots.WaitAsync(token);
+            BitmapImage thumbnail;
+            try
             {
-                //string outputPath = System.IO.Path.Combine(outputFolder, System.IO.Path.GetFileName(this.Path));
-                //using var image = NetVips.Image.Thumbnail(this.Path, width, height: height, size: Enums.Size.Force);
-                //image.WriteToFile(outputPath);
-                
-                using (var fileStream = new FileStream(
-                    Path, FileMode.Open, FileAccess.Read))
+                thumbnail = await Task.Run(() =>
                 {
-                    try
-                    {
-                        return Task.FromResult(BitmapFrame.Create(
-                            fileStream, BitmapCreateOptions.None, BitmapCacheOption.OnLoad));
-                    }
-                    catch (FileFormatException)
-                    {
-                        errored = true;
-                        return Task.FromResult(BitmapFrame.Create(
-                            new Uri(maska), BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.None));
-
-                    }
-                    catch (ArgumentException)
-                    {
-                        errored = true;
-                        return Task.FromResult(BitmapFrame.Create(
-                           new Uri(maska), BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.None));
-                    }
-                    catch (Exception ex)
-                    {
-                        Debug.WriteLine(ex);
-                        return null;
-                    }
-                    
-                }
-            });
-
-            if (errored)
-            {                
-                var UriX = new Uri(Path, UriKind.RelativeOrAbsolute);
-                BitmapImage MyBitmapImage = new();
-                MyBitmapImage.BeginInit();
-                MyBitmapImage.CacheOption = BitmapCacheOption.OnLoad;
-                MyBitmapImage.UriSource = UriX;
-                MyBitmapImage.DecodePixelHeight = 200;                
-                MyBitmapImage.EndInit();  
-                //MyBitmapImage.getQuery()
-                Image = MyBitmapImage;
+                    using var stream = new FileStream(path, FileMode.Open, FileAccess.Read,
+                        FileShare.Read | FileShare.Delete);
+                    var bitmap = new BitmapImage();
+                    bitmap.BeginInit();
+                    bitmap.CacheOption = BitmapCacheOption.OnLoad;
+                    bitmap.DecodePixelHeight = 200;
+                    bitmap.StreamSource = stream;
+                    bitmap.EndInit();
+                    bitmap.Freeze();
+                    return bitmap;
+                }, token);
             }
-            //BitmapMetadata MyMeta = (BitmapMetadata)Image.Frames[0].Metadata;
-            Image = PhotoHelper.CreateResizedImage(Image, (int)((200 / Image.Height) * Image.Width), (int)200, 0);
-            //Debug.WriteLine($"komentarz: {getComment(Path)}");
+            finally
+            {
+                DecodeSlots.Release();
+            }
+
+            if (!token.IsCancellationRequested && version == loadVersion && Path == path)
+                Image = thumbnail;
         }
-        catch (OperationCanceledException ex)
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or
+            NotSupportedException or ArgumentException or FormatException or
+            System.Runtime.InteropServices.COMException or InvalidOperationException)
         {
-            Debug.WriteLine($"zadanie wstrzymane (Task): {ex.Message}");
-            //return null; // Return null if loading fails
+            // Uszkodzony lub usunięty plik nie przerywa ładowania pozostałych miniatur.
+            Debug.WriteLine($"Miniatura {path}: {ex.Message}");
         }
     }
 

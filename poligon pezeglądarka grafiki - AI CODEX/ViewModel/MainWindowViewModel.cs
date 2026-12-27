@@ -58,7 +58,6 @@ public partial class MainWindowViewModel : ObservableObject
     //BrokerIni BrokerIni = App.Services.
     private ImageSource _BlinkIcom { get; set; } = PhotoHelper.CreateEmtpyBitmapSource();
     private ImageSource _BackImage { get; set; } = new BitmapImage(new Uri(@"pack://application:,,,/img/g1.png"));
-    private IEnumerable<string> _imFiles;// = await BrokerFile.IGetFilesAsync(path, Sortowaniekryterium, Sortowaniekierunek, patternArray);
     /// <summary>
     /// kolekcja zawierająca tablicę z osobnymi drzewami katalogów do przeglądu
     /// </summary>
@@ -231,8 +230,6 @@ public partial class MainWindowViewModel : ObservableObject
     private TreeModel? MenuSelectedTreeItem = null;
     //private bool counter = false;
     private CancellationTokenSource? cts = null;
-    private CancellationToken token;
-    private static readonly string[] GalleryView = ["Gallery", "GalleryCan"];
     string[] FileView = ["FDataGrid", "FList"];
     #endregion Private
     #endregion Properties and [observableProperty]       
@@ -453,30 +450,7 @@ public partial class MainWindowViewModel : ObservableObject
 
     public void RefreshGalleryAfterEdit(string PathToPhoto)
     {
-        if (PathToPhoto != string.Empty)
-        {
-            //załadowanie pierwszego?? po co 
-            var photo = Photos.Where(p => p.Path.Equals(PathToPhoto)).First();
-            if (photo != null)
-            {
-                photo.Load(token);
-            }
-
-            var directory = Directory.GetCurrentDirectory().Count();
-            if (directory > Photos.Count)
-            {
-                var path = System.IO.Path.GetDirectoryName(PathToPhoto);
-                if (Directory.Exists(path))
-                {
-                    string newFile = BrokerFile.GetNewFile(path, patternArray);
-                    Photo elem = Photos.FirstOrDefault(p => p.Path == PathToPhoto);
-                    int pos = IndexOf(elem);
-                    //Debug.WriteLine($"index:{pos}");
-                    newPhoto(newFile, pos + 1);  //tu dodawanie elementu do Photos                
-                }
-                //Debug.WriteLine(newFile);//ok
-            }
-        }
+        if (!string.IsNullOrEmpty(PathToPhoto)) ReloadFileList(SelectedItem);
     }
 
 
@@ -787,32 +761,19 @@ public partial class MainWindowViewModel : ObservableObject
     #region toolbar menuitem
 
 
-    public async void SortAD(object DC)
+    public void SortAD(object DC)
     {
         if (DC is MenuRadioButton par)
         {
-            if (cts != null)
-            {
-                cts.Cancel();
-            }
             string grupa = par.Grupa;
             MenuSort.Where(q => q.Grupa == grupa).ToList().ForEach(x => x.IsChecked = false);
             par.IsChecked = true;
 
             string kryterium = MenuSort.Where(q => q.IsChecked && q.Grupa == "kryterium").Select(q => q.Name).ToArray()[0].ToString();
             string kierunek = MenuSort.Where(predicate: q => q.IsChecked && q.Grupa == "kierunek").Select(q => q.Name).ToArray()[0].ToString();
-            //tu dodać jeszcze zapisywanie do ini
-            // Debug.WriteLine($"kryterium: {kryterium} + kierunek: {kierunek}");
-            Sortowanie(kryterium, kierunek, patternArray);
-            //tu dodać wznowienie łądowania miniaturek o ile nie były załadowane wszystkie
-            //Debug.WriteLine($"SortAD - FilesToLoad: {FilesToLoad}, FileLoaded: {FileLoaded}");
-            //if (FileLoaded < FilesToLoad)
-            if(StatusFileLoaded)
-            {
-                cts = new CancellationTokenSource();
-                token = cts.Token;                
-                PhotosLoadImae(token);                
-            }
+            Sortowaniekierunek = kierunek;
+            Sortowaniekryterium = kryterium;
+            ReloadFileList(SelectedItem);
         }
     }
 
@@ -848,10 +809,8 @@ public partial class MainWindowViewModel : ObservableObject
         if (SelectedItem != null)
         {
             int x = GetCountFiles(SelectedItem.Path);
-            //selectedItem.CountFiles = x;
-            FilesToLoad = x;
-            if(StatusFileLoaded) FileLoaded --;
-            else FileLoaded = x;
+            SelectedItem.CountFiles = FilesToLoad = x;
+            FileLoaded = Math.Min(Photos.Count, x);
         }
     }
 
@@ -935,36 +894,10 @@ public partial class MainWindowViewModel : ObservableObject
         SwitchTglButton = SwitchToggleButton;
         SwitchThemeMode();
         ButtonRefresh();
-        //tu upewnić się że katalog wyświetlany jak nie ma dzieci  to nie jest expand
-        BuildTree(Path.GetDirectoryName(path));//to tu wskazuje katalog ostatnio urzyty i tu jest problem
+        string? initialPath = string.IsNullOrEmpty(path) ? SelectedTreePath : Path.GetDirectoryName(path);
         ShowView(SelectedViewWindow);
-        //_iniPath = path;
-        //_initFileList(path);
-        //Debug.WriteLine("SelectedView:" + SelectedView);
-        try
-        {
-
-            
-
-            cts = new CancellationTokenSource();
-            token = cts.Token;
-            if (!string.IsNullOrEmpty(path) && File.Exists(path))
-            {
-                string pathFile = Path.GetDirectoryName(path);
-                //Debug.WriteLine($"ściezka do katalogu: {pathFile}");
-                // LoadFileList(path);
-                FileListLoad(pathFile, token);
-            }
-            else
-            {
-                //Debug.WriteLine("nie znaleziono pliku: " + path);
-                FileListLoad(SelectedTreePath, token);
-            }
-        }
-        catch (Exception ex)
-        {
-            Debug.WriteLine(ex.ToString());
-        }
+        StartGallery(initialPath);
+        _ = BuildTreeAsync(initialPath);
     }
 
     //private void _initFileList(string path)
@@ -1032,58 +965,6 @@ public partial class MainWindowViewModel : ObservableObject
         get =>BrokerIni.Sortowaniekierunek;
         set => SetProperty(BrokerIni.Sortowaniekierunek, value, BrokerIni, static (u,n) => u.Sortowaniekierunek = n);
     }
-    private void Sortowanie(string kryterium, string kierunek, string[] patternArray)
-    {
-        List<Photo> PhotosKopia =[];// = Photos.ToList();
-        
-        if(kierunek == "Rosnąco")
-        {
-            if(kryterium == "Nazwa")
-            {
-                PhotosKopia = [.. Photos.OrderBy(p => p.Name)];
-            }
-            else if(kryterium == "Data")
-            {
-                PhotosKopia = [.. Photos.OrderBy(p => p.DateModified)];
-            }
-            else if(kryterium == "Wielkość")
-            {
-                PhotosKopia = [.. Photos.OrderBy(p => p.Size)];
-            }
-        }
-        else if(kierunek == "Malejąco")
-        {
-            if (kryterium == "Nazwa")
-            {
-                PhotosKopia = [.. Photos.OrderByDescending(p => p.Name)];
-            }
-            else if (kryterium == "Data")
-            {
-                PhotosKopia = [.. Photos.OrderByDescending(p => p.DateModified)];
-            }
-            else if (kryterium == "Wielkość")
-            {
-                PhotosKopia = [.. Photos.OrderByDescending(p => p.Size)];
-            }
-        }
-
-        if (PhotosKopia.Count == Photos.Count)
-        {            
-            //string ViewPath = SelectedTreePath;            
-            //var files = BrokerFile.IGetFiles(ViewPath, kryterium, kierunek, patternArray);  
-            
-            Photos.Clear();// to zmienić, zrobić zastępowanie elementów w Photos, żeby nie było zawieszania się galerii przy dużej ilości plików a nadmiar usuwać po załadowaniu plików, urzyć .Remove
-            //foreach (var file in files)
-            foreach (var file in PhotosKopia)
-            {
-                //Photos.Add(PhotosKopia.First(x => x.Path == file));
-                Photos.Add(file);
-            }        
-            PhotosKopia.Clear();
-            Sortowaniekierunek = kierunek;
-            Sortowaniekryterium = kryterium;
-        }
-    }
     #endregion
        
     public void RenameFile(Photo photo, string newName)
@@ -1104,13 +985,13 @@ public partial class MainWindowViewModel : ObservableObject
         if (treeModel == null) return;
         try
         {
-            cts?.Cancel();
             var node = treeModel.GetSelfFromParent() ?? treeModel;
             string target = SafeFiles.Rename(treeModel.Path, newName, true);
             node.Name = newName;
             node.Path = target;
             node.Children.Clear();
-            node.Addchild(ScanPath(target, "").Children);
+            node.Addchild(ScanFolder(target, patternArray, default).Children);
+            if (node == SelectedItem) ReloadFileList(node);
         }
         catch (Exception ex)
         {
@@ -1194,7 +1075,7 @@ public partial class MainWindowViewModel : ObservableObject
             if (x != string.Empty)// jeżeli się udało to...
             {                
                 treeModel.Children.Clear();
-                treeModel.Addchild(ScanPath(treeModel.Path).Children);
+                treeModel.Addchild(ScanFolder(treeModel.Path, patternArray, default).Children);
                 treeModel.IsExpanded = true;
                 var yuz = treeModel.Children.FirstOrDefault(f => f.Name == x);
                //var index = treeModel.Children.IndexOf(yuz);
@@ -1490,7 +1371,6 @@ public partial class MainWindowViewModel : ObservableObject
         {
             try
             {
-                cts?.Cancel();
                 SafeFiles.TransferDirectory(folder, newDestinyPath, copy);
                 //Tree.Flatten()
 
@@ -1518,7 +1398,7 @@ public partial class MainWindowViewModel : ObservableObject
                     var xuz = TreeFoldr.GetParent();
                     Debug.Assert(xuz != null);
                     TreeDestinyPath.Children.Clear();
-                    TreeDestinyPath.Addchild(ScanPath(TreeDestinyPath.Path, newDestinyPath).Children);
+                    TreeDestinyPath.Addchild(ScanFolder(TreeDestinyPath.Path, patternArray, default).Children);
                     TreeDestinyPath.IsExpanded = true;
                     TreeDestinyPath.IsSelected = true;
                     SelectedItem = TreeDestinyPath;
@@ -1528,7 +1408,7 @@ public partial class MainWindowViewModel : ObservableObject
                         xuz.Children.Clear();
                         xuz.IsExpanded = true;
                         xuz.IsSelected = true;// to powodowało problemy z zaznaczeniem i był zaznaczany i ładowany katalog główny
-                        xuz.Addchild(ScanPath(xuz.Path, "").Children);
+                        xuz.Addchild(ScanFolder(xuz.Path, patternArray, default).Children);
                     }
                 }
             }
@@ -1537,7 +1417,7 @@ public partial class MainWindowViewModel : ObservableObject
                 Log.Write(LogLevel.Error, "MoveFoderToFolder: błąd przenoszenia katalogu: " + ex.Message);
                 MessageBox.Show(ex.Message, "Nie ukończono operacji na folderze");
             }
-            //return selectedItem;
+            if (!copy) ReloadFileList(SelectedItem);
         }
         else if ((Directory.Exists(newDestinyPath))) Log.Write(LogLevel.Warning, "MoveFoderToFolder: katalog już istnieje: " + newDestinyPath);//tu przydało by się okno z zapytaniem czy scalić?? czy anulować??
     }
@@ -1556,10 +1436,6 @@ public partial class MainWindowViewModel : ObservableObject
 
         //urzywane  tylko w module galerii
         //może da sie przerobić jakoś?? do przemyslenia
-        if (cts != null)
-        {            
-            cts.Cancel();            
-        }
         photos.ForEach(photo => { Photos.Remove(photo); });
     }
 
@@ -1983,7 +1859,6 @@ public partial class MainWindowViewModel : ObservableObject
     /// <param name="parameter"></param>
     private void TreeModelLBMClick(TreeModel parameter)
     {       
-        _lock = Marker.Unlock;
         if (parameter == null) return;
 
         SelectedItem = parameter;
@@ -2015,297 +1890,129 @@ public partial class MainWindowViewModel : ObservableObject
             .Count(file => extensions.Contains(Path.GetExtension(file), StringComparer.OrdinalIgnoreCase));
     }
 
-    private void ReloadFileList(TreeModel treeModel)
-    {        
-
-        try
-        {
-            if (CtsReload())
-            {
-                //Debug.WriteLine($"ReloadFileList: CtsReload OK CTS:{cts != null} cts.IsCancellationRequested: {cts.IsCancellationRequested}");
-                //kolejka = 0;
-                if (treeModel != null)
-                {
-                    string path = treeModel.Path;
-                    SelectedTreePath = path;
-                    FileListLoad(path, cts.Token);
-                }
-            }
-            else
-            {
-                //Debug.WriteLine("ReloadFileList: CtsReload failed");//tu trzeba dodać wywołanie ... błędu
-            }
-        }
-        catch (Exception ex)
-        {
-            Debug.WriteLine(ex.Message);
-        }
-    }
-
-    private bool CtsReload()
-    {
-        if (cts != null)
-        {
-            try
-            {
-                cts.Cancel();
-                while (!cts.IsCancellationRequested)
-                {
-                    //Debug.WriteLine("ReloadFileList: still waiting...");
-                    Thread.SpinWait(5000);
-                }
-                cts.Dispose();
-                cts = null;
-                cts = new CancellationTokenSource();
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine(ex.ToString());
-                return false;
-            }
-        }
-        if (cts == null)
-        {
-            cts = new CancellationTokenSource();
-            //Debug.WriteLine($"ReloadFileList - cts sksowano !! CTS:{cts != null} cts.IsCancellationRequested: {cts.IsCancellationRequested}");
-        }
-        //else Debug.WriteLine("ReloadFileList - cts nie zostałskasowany");
-
-        return true;
-    }
-
-
-    /// <summary>
-    /// zwraca ilość plików do załadowania w jednej partii, przy większej ilości plików jest lag przy przełączaniu katalogów
-    /// </summary>
-    private int PartSize { get; set; } = 100;
-    /// <summary>
-    /// zwraca graniczną ilość plików do załadowania w jednej partii, powyżej tej liczby należy włąćzyć stronicowanie
-    /// </summary>
-    private int BPartSize { get; set; } = 200;
-    //private int firstPartSize = 100;
-    /// <summary>
-    /// ilość plików pierwszej partii w katalogu, nie wiem czy to jest jeszcze potrzebne , muszę to przemyśleć
-    /// </summary>
-    private int FirstPartSize { get; set; } = 100;
-
-
-    //private bool _lock = false;// przenieść do zmiennych
-    private Marker _lock = Marker.Unlock;
+    private const int PageSize = 100;
+    private FileInfo[] galleryFiles = [];
+    private int nextFile;
+    private int requestedEnd;
+    private Task galleryTask = Task.CompletedTask;
+    private Marker _lock = Marker.End;
     public Marker Lock
     {
         get => _lock;
-        set
-        {
-            if (_lock != value)
-            {
-                _lock = value;
-                OnPropertyChanged(nameof(Lock));
-            }
-        }
+        private set => SetProperty(ref _lock, value);
     }
-    //private int kolejka = 0;//kolejka wywołań metody LoadPartFileList, żeby nie wywoływać jej w nieskończoność przy przesuwaniu paska przewijania do końca
-    /// <summary>
-    /// chodzi ale są poważne błędy jak się przesunie pasek do końca myszką, koejkuje się wywołanie
-    /// </summary>
+
+    private void ReloadFileList(TreeModel? treeModel)
+    {
+        if (treeModel != null) SelectedTreePath = treeModel.Path;
+        StartGallery(treeModel?.Path ?? SelectedTreePath);
+    }
+
+    private void CancelGallery()
+    {
+        var old = cts;
+        cts = null;
+        if (old == null) return;
+        old.Cancel();
+        _ = DisposeAfterLoadAsync(old, galleryTask);
+    }
+
+    private static async Task DisposeAfterLoadAsync(CancellationTokenSource source, Task load)
+    {
+        try { await load; }
+        finally { source.Dispose(); }
+    }
+
+    private void StartGallery(string? path)
+    {
+        CancelGallery();
+        Lock = Marker.End;
+        nextFile = requestedEnd = FileLoaded = FilesToLoad = 0;
+        galleryFiles = [];
+        Photos.Clear();
+        if (string.IsNullOrWhiteSpace(path) || SelectedView is "Welcome" or "Settings") return;
+
+        SelectedTreeItem = path;
+        cts = new CancellationTokenSource();
+        Lock = Marker.Lock;
+        galleryTask = LoadGalleryAsync(cts.Token, path);
+    }
+
     public async Task<Marker> LoadPartFileList(bool fullsize = false)
     {
-        if(!StatusFileLoaded)
-        {
-            //Debug.WriteLine($"LoadPartFileList: FileLoaded:{FileLoaded}  FilesToLoad:{FilesToLoad}");
-            return Marker.End;
-        }
-        if (_lock == Marker.Lock)
-        {
-            //Debug.WriteLine($"LoadPartFileList: _lock:{_lock}");
-            return Marker.Lock;
-        }
-        token = new CancellationTokenSource().Token;
-        string View = SelectedView.Split('.').Last();
-        if (GalleryView.Contains(View) && !token.IsCancellationRequested)
-        {
-            //Debug.WriteLine($"LoadPartFileList: FileLoaded:{FileLoaded}  FilesToLoad:{FilesToLoad}  PartSize:{PartSize}");
-            if (fullsize)
-            {
-                _lock = Marker.FullSize;
-                (int start, int end) = await FileLostLoadEX(token, FilesToLoad - Photos.Count);//to pliki w katalogu 
-                PhotosLoadImae(token, FilesToLoad - FileLoaded, start, end);                
-            }
-            else
-            {
-                (int start, int end) = await FileLostLoadEX(token, PartSize);
-                PhotosLoadImae(token, PartSize, start, end);
-            }
+        if (cts == null || cts.IsCancellationRequested)
+            return Lock;
 
+        // Ponowne żądanie w trakcie ładowania czeka na tę samą stronę.
+        if (fullsize) requestedEnd = galleryFiles.Length;
+        if (Lock == Marker.Unlock && nextFile < galleryFiles.Length)
+        {
+            if (!fullsize) requestedEnd = Math.Min(nextFile + PageSize, galleryFiles.Length);
+            Lock = Marker.Lock;
+            galleryTask = LoadGalleryAsync(cts.Token);
         }
-
-        return _lock;
+        await galleryTask;
+        return Lock;
     }
 
-
-    /// <summary>
-    /// ładuje kolekcje FilesList i Photos według podanej ścieżki
-    /// dodać znacznik określający czy Photos jest potrzebne
-    /// PRZEBUDOWAĆ - przy 2000 plików jest lag trzeba wywoływać to w osobnym wątku i z możliwością przerwania
-    /// </summary>
-    /// <param name="path"></param>
-    /// <param name="token"></param>
-    private async void FileListLoad(string path, CancellationToken token)
+    private async Task LoadGalleryAsync(CancellationToken token, string? folder = null)
     {
-        Photos.Clear();
-        if (Directory.Exists(path))
+        try
         {
-            SelectedTreeItem = path;     
-            string View = SelectedView.Split('.').Last();
-            FilesToLoad = GetCountFiles(path);
-            if (SelectedItem?.Path == path) SelectedItem.CountFiles = FilesToLoad;
-            FileLoaded = 0;
-            
-                                             //przyśpiesza przełączanie sięmiędzy katalogami
-            //await FileLostLoadEX(token);// ładuje wszystkie pliki,
-            //przy większej ilości mamy lag przy przełączaniu się miezy katalogami
-            if (GalleryView.Contains(View) && !token.IsCancellationRequested)
+            if (folder != null)
             {
-                _imFiles = await BrokerFile.IGetFilesAsync(path, Sortowaniekryterium, Sortowaniekierunek, patternArray);
-                //if(_imFiles == null || _imFiles.Count() == 0)
-                //{
-                //    Debug.WriteLine($"FileListLoad: brak plików w katalogu: {path}");
-                //    return;
-                //}
-                if(_imFiles.Count() <= BPartSize) FirstPartSize = 0;
-                else FirstPartSize = PartSize;
-                
-                (int start, int end) = await FileLostLoadEX(token, FirstPartSize);//włączone ograniczenie do 100 pierwszych plików,
-                //Debug.WriteLine("FileListLoad Starting PhotosLoadImae...");
-                //FileLoaded = 0;//teraz jest to wymagane żeby liczyć od początku
-                PhotosLoadImae(token,FirstPartSize, start, end);//ma wbudowane ograniczenie do 100 plików, coś z tym zrobić
+                var files = await BrokerFile.ReadGalleryAsync(folder, Sortowaniekryterium,
+                    Sortowaniekierunek, patternArray, token);
+                token.ThrowIfCancellationRequested();
+                galleryFiles = files;
+                FilesToLoad = files.Length;
+                if (SelectedItem?.Path == folder) SelectedItem.CountFiles = files.Length;
+                // Tylko standardowa galeria zgłasza żądania następnej strony.
+                requestedEnd = SelectedView == "Gallery" && files.Length > 2 * PageSize
+                    ? PageSize : files.Length;
             }
-            //else
-            //{
-            //    Debug.WriteLine($"FileListLoad: nieobsługiwany widok: {View} lub token: {token.IsCancellationRequested}");
-            //}
+
+            while (nextFile < requestedEnd)
+            {
+                token.ThrowIfCancellationRequested();
+                int end = Math.Min(nextFile + PageSize, requestedEnd);
+                var page = new List<Photo>(end - nextFile);
+                while (nextFile < end)
+                {
+                    var file = galleryFiles[nextFile++];
+                    var photo = new Photo(file.FullName)
+                    {
+                        Size = file.Length, DateModified = file.LastWriteTime,
+                        Icon = _BlinkIcom, Image = _BackImage, IsSelected = Photos.Count == 0,
+                        Ctoken = token
+                    };
+                    page.Add(photo);
+                    Photos.Add(photo);
+                }
+
+                foreach (var group in page.Chunk(4))
+                {
+                    token.ThrowIfCancellationRequested();
+                    await Task.WhenAll(group.Select(photo => photo.Load(token)));
+                    token.ThrowIfCancellationRequested();
+                    FileLoaded = Math.Min(FilesToLoad, FileLoaded + group.Length);
+                }
+                await System.Windows.Threading.Dispatcher.Yield(DispatcherPriority.Background);
+            }
         }
-    }
-
-
-    /// <summary>
-    /// ładuje kolekcję Photos plikami według podanej ścieżki (bez obrazów), ograniczenie do count plików
-    /// </summary>
-    /// <param name="token"></param>
-    /// <param name="path"></param>
-    /// <param name="count"></param>
-    /// <returns></returns>
-    private async Task<(int start, int end)> FileLostLoadEX(CancellationToken token, int count = 0)
-    {
-        //Debug.WriteLine($"FileLostLoadEX START: count: {count}");
-        FileInfo finfo;//potrzebne do pobrania rozmiaru pliku i daty modyfikacji       
-        string maska = @"pack://application:,,,/img/g1.png";
-        IEnumerable<string> imFilesLimited;
-            if(count == 0) imFilesLimited = _imFiles;
-            else imFilesLimited = _imFiles.Skip(FileLoaded).Take(count);        
-        if(_lock != Marker.FullSize) _lock = Marker.Lock;
-        //Debug.WriteLine($"FileLostLoadEX: FileLoaded:{FileLoaded}  FilesToLoad:{FilesToLoad}  count:{count}  _lock:{_lock}  Photos.Count:{Photos.Count} imFilesLimited.Count:{imFilesLimited.Count()}");
-        //Debug.WriteLine($"FileLostLoadEX: _lock:{_lock} ");
-        int startIndex = Photos.Count;
-        
-        foreach (var imFile in imFilesLimited)
-        {            
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (Exception ex)
+        {
             if (!token.IsCancellationRequested)
-            {
-                try
-                {
-                    finfo = new FileInfo(imFile);
-                    Photo p = new Photo(imFile);
-                    p.Size = finfo.Length;//BrokerFile.Prdouble(finfo.Length);
-                                          //p.RealSize = finfo.Length;
-                    p.DateModified = finfo.LastWriteTime;
-                    p.Icon = _BlinkIcom;
-                    p.maska = maska;
-                    p.Image = _BackImage;
-                    //obciąża sama ilość rekordów w liście, nawet jak są prawie puste, trzeba to przerobić na ładowanie sukcesywne, w partiach
-                    Photos.Add(p);
-                    if (Photos.IndexOf(p) == 0)
-                    {
-                        p.IsSelected = true;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Debug.WriteLine(ex.Message);
-                }
-            }
-            else
-            {
-                return (startIndex, Photos.Count);
-            }
+                Debug.WriteLine($"Ładowanie galerii {SelectedTreeItem}: {ex}");
         }
-        if (_imFiles.Count() == 0) FileLoaded = 0;
-        if (StatusFileLoaded && _lock !=  Marker.FullSize) _lock = Marker.Unlock;
-        //Debug.WriteLine($"FileLostLoadEX: FileLoaded:{FileLoaded}  FilesToLoad:{FilesToLoad}  count:{count}  Photos.Count:{Photos.Count}");
-        return (startIndex, Photos.Count);
-    }
-
-    private bool StatusFileLoaded
-    {
-        get
+        finally
         {
-            if(FileLoaded < FilesToLoad) return true;
-            else return false;        
+            if (!token.IsCancellationRequested)
+                Lock = nextFile < galleryFiles.Length ? Marker.Unlock : Marker.End;
         }
     }
 
-
-    private async void PhotosLoadImae(CancellationToken token, int count = 100,int startIndex = -1, int endIndex = -1)
-    {
-
-        //tu trzeba dodawać źródło jako parametr
-
-        //przebudować tak żeby był wybór czy wszystkie pliki czy tylko te 100 
-        // jak by się dało to też bym chciałżeby było ładowanie w zakresie od X do Y
-        if (Photos.Count > 0 && !token.IsCancellationRequested)
-        {  
-            try
-            {                   
-                string path = string.Empty;
-                var PhotosPart = Photos.Skip(FileLoaded).Take(count).ToList();//ograniczenie do 100 plików, potem można zwiększyć
-                //Debug.WriteLine($"PhotosLoadImae: FileLoaded:{FileLoaded}  FilesToLoad:{FilesToLoad}  count:{count}  PhotosPart.Count:{PhotosPart.Count} Photos.Count:{Photos.Count}");
-                //int startIndexTemp = 0;//to tylko do komtroli
-                IEnumerable<int> sourceX; 
-                if (startIndex == -1 || endIndex == -1)
-                {
-                    sourceX = Enumerable.Range(FileLoaded, PhotosPart.Count);
-                }
-                else
-                {
-                    sourceX = Enumerable.Range(startIndex, endIndex - startIndex);
-                }
-                    foreach (var i in sourceX)                    
-                    {
-                        if (token.IsCancellationRequested) return;
-                        var photo = Photos[i];
-                        if (photo.Image is BitmapImage BI)
-                        {
-                            path = BI.UriSource.AbsolutePath.ToString();
-                        }                        
-                        if (path == "/img/g1.png")
-                        {
-                            await photo.Load(token);
-                            FileLoaded++; 
-                            //startIndexTemp++;
-                        }
-                        path = string.Empty;
-                    }
-                //Debug.WriteLine($"PhotosLoadImae: FileLoaded:{FileLoaded}  FilesToLoad:{FilesToLoad}  count:{count}  PhotosPart.Count:{PhotosPart.Count} Photos.Count:{Photos.Count} startIndexTemp:{startIndexTemp}");
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"PhotosLoadImae: {ex.ToString()}");
-            }
-        }
-        if (StatusFileLoaded && _lock != Marker.FullSize) _lock = Marker.Unlock;
-        else if (_lock != Marker.FullSize) _lock = Marker.End;
-        //_lock = false;
-    }
 
     /// <summary>
     /// do przebudowania, ma dodawać nowe główne foldery na końcu drzewa
@@ -2314,6 +2021,7 @@ public partial class MainWindowViewModel : ObservableObject
     /// <returns></returns>
     public bool AddRootFolderToTree(string folder)
     {
+        if (string.IsNullOrWhiteSpace(folder)) return false;
         if (TreePath == string.Empty)
         {
             TreePath = folder;
@@ -2322,8 +2030,7 @@ public partial class MainWindowViewModel : ObservableObject
         {
             TreePath += ";" + folder;
         }
-        if (Tree == null) Tree = [];
-        Tree.Add(ScanPath(folder));
+        _ = AddTreeAsync(folder, null, treeLifetime.Token);
         return true;
     }
 
@@ -2346,91 +2053,79 @@ public partial class MainWindowViewModel : ObservableObject
         }
     }
     
-    /// <summary>
-    /// buduje drzewo aplikacji z zapisanych wczesniej ścieżek
-    /// </summary>
-    /// <param name="pathEx">opcjonalna ściezka katalogu do wyśiwtlenia, zastępuje parametr SelectedTreePath</param>
-    private void BuildTree(string pathEx = "")
-    {
+    private readonly CancellationTokenSource treeLifetime = new();
 
-        if ((Tree != null) && (Tree.Count > 0)) Tree.Clear();
-        if (Tree == null) Tree = [];
-        if ((TreePath != string.Empty) && (!string.IsNullOrWhiteSpace(TreePath)))
+    public void StopLoading()
+    {
+        CancelGallery();
+        treeLifetime.Cancel();
+        treeLifetime.Dispose();
+    }
+
+    private async Task BuildTreeAsync(string? initialPath)
+    {
+        var token = treeLifetime.Token;
+        foreach (var root in TreePath.Split(';', StringSplitOptions.RemoveEmptyEntries))
         {
-            var listTreePath = TreePath.Split(";").ToList();
-            foreach (var path in listTreePath)
-            {
-                if (!string.IsNullOrWhiteSpace(path))
-                {
-                    if (!string.IsNullOrWhiteSpace(pathEx))
-                    {                        
-                        Tree.Add(ScanPath(path, pathEx));
-                    }
-                    else
-                    {
-                        Tree.Add(ScanPath(path, SelectedTreePath));
-                    }
-                }
-            }            
+            if (token.IsCancellationRequested) break;
+            await AddTreeAsync(root, initialPath, token);
         }
     }
 
-
-    //dodać sprawdzanie czy dodawany katalog nie jest na liście wykluczeń
-    //dodać metodę scanExpand do zapisywania w pliku ini
-    private TreeModel ScanPath(string path, string select = "")
+    private async Task AddTreeAsync(string path, string? initialPath, CancellationToken token)
     {
-        if (string.IsNullOrWhiteSpace(path)) return null;
-        //Debug.WriteLine("ScanPath: " + path);
-        DirectoryInfo di = new(path);
-        select = select.Trim();
-        TreeModel tree = new() { Path = path, Name = di.Name, CountFiles = GetCountFiles(path) };
-        if (!string.IsNullOrWhiteSpace(select))
+        try
         {
-            //Debug.WriteLine($" Select: {select}, path: {path},SelectedTreePath: {SelectedTreePath} ");
-            //wielkość liter powoduje problem, ale nie tylko tu, gdzieś jeszcze dalej
-            if (select.Contains(path) || (select.ToLower().Contains(path.ToLower())))
+            var extensions = patternArray;
+            var root = await Task.Run(() => ScanFolder(path, extensions, token), token);
+            if (token.IsCancellationRequested || Tree == null ||
+                Tree.Any(item => item.Path.Equals(path, StringComparison.OrdinalIgnoreCase))) return;
+            if (SelectedItem == null && !string.IsNullOrEmpty(initialPath))
             {
-                //Debug.WriteLine($"ScanPath - Select path:{select},path: {path} ");
-                if(select != path)
-                tree.IsExpanded = true;
-                if (select == path)
+                var selected = root.Path.Equals(initialPath, StringComparison.OrdinalIgnoreCase)
+                    ? root : root.GetElementByPath(initialPath);
+                if (selected != null)
                 {
-                    tree.IsSelected = true;
-                    SelectedItem = tree;
-                    //Debug.WriteLine("ScanPath - SelectedItemPath: " + SelectedItemPath);
+                    SelectedItem = selected;
+                    selected.IsSelected = true;
+                    for (var parent = selected.Parent; parent != null; parent = parent.Parent)
+                        parent.IsExpanded = true;
                 }
             }
+            Tree.Add(root);
         }
-        
-        if (!string.IsNullOrWhiteSpace(path))
-        {
-            path = path.Trim();
-        }
-
-        if (!string.IsNullOrEmpty(path))
-        {
-            try
-            {
-                var imDirectories = Directory.EnumerateDirectories(path);
-                foreach (var imDir in imDirectories)
-                {
-                    DirectoryInfo directoryInfo = new(imDir);
-                    if (BrokerFile.AtrDir(imDir))
-                    {
-                        var t1 = ScanPath(imDir, select);
-                        t1.Parent = tree;
-                        tree.AddChild(t1);
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine(ex);
-            }
-        }
-        return tree;
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (Exception ex) { Debug.WriteLine($"Drzewo {path}: {ex}"); }
     }
+
+    private static TreeModel ScanFolder(string path, string[] extensions, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        var directory = new DirectoryInfo(path);
+        var node = new TreeModel { Name = directory.Name, Path = path };
+        try
+        {
+            int count = 0;
+            foreach (var entry in directory.EnumerateFileSystemInfos())
+            {
+                token.ThrowIfCancellationRequested();
+                if (entry is DirectoryInfo sub)
+                {
+                    if (sub.LinkTarget == null && BrokerFile.AtrDir(sub.FullName))
+                        node.AddChild(ScanFolder(sub.FullName, extensions, token));
+                }
+                else if (extensions.Contains(entry.Extension, StringComparer.OrdinalIgnoreCase))
+                    count++;
+            }
+            node.CountFiles = count;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Debug.WriteLine(ex.Message);
+        }
+        return node;
+    }
+
 
     /// <summary>
     /// to będzie wykozystywane w przyszłości do wykluczania katalogów z widoku drzewa

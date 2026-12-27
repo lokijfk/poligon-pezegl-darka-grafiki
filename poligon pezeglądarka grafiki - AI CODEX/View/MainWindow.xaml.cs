@@ -65,6 +65,12 @@ public partial class MainWindow : Window
         InitializeComponent();
     }
 
+    protected override void OnClosed(EventArgs e)
+    {
+        if (DataContext is MainWindowViewModel vm) vm.StopLoading();
+        base.OnClosed(e);
+    }
+
     #region Window
 
     /// <summary>
