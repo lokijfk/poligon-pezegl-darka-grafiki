@@ -13,6 +13,14 @@ public partial class Settings : UserControl
     /// <summary>Inicjuje panel ustawień.</summary>
     public Settings() => InitializeComponent();
 
+    /// <summary>Po rozwinięciu sekcji zamyka pozostałe sekcje tego samego panelu.</summary>
+    private void SectionExpanded(object sender, RoutedEventArgs e)
+    {
+        if (sender != e.OriginalSource) return;
+        foreach (var section in Sections.Children.OfType<Expander>())
+            if (section != sender) section.IsExpanded = false;
+    }
+
     /// <summary>Rejestracja dla bieżącego użytkownika.</summary>
     private readonly ImageAssociations associations = new(Registry.CurrentUser, Registry.ClassesRoot);
 

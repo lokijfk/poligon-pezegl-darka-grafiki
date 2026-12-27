@@ -182,6 +182,16 @@ internal static class Program
         vm.SelectionChangedCommand.Execute("Settings");
         var settings = (FrameworkElement)vm.SelectedViewModel;
         await WaitFor(() => settings.IsLoaded);
+        var sections = ((System.Windows.Controls.StackPanel)settings.FindName("Sections"))
+            .Children.OfType<System.Windows.Controls.Expander>().ToArray();
+        Check(sections.Length == 5 && sections.All(s => !s.IsExpanded), "ustawienia startują zwinięte");
+        foreach (var section in sections)
+        {
+            section.IsExpanded = true;
+            Check(sections.Single(s => s.IsExpanded) == section, $"jedna otwarta sekcja – {section.Header}");
+        }
+        sections.Last().IsExpanded = false;
+        Check(sections.All(s => !s.IsExpanded), "można zamknąć wszystkie sekcje");
         ((System.Windows.Controls.Expander)settings.FindName("AssociationPanel")).IsExpanded = true;
         var boxes = ((System.Windows.Controls.StackPanel)settings.FindName("FormatList"))
             .Children.OfType<System.Windows.Controls.CheckBox>().ToList();
