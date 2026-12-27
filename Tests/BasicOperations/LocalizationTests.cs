@@ -12,7 +12,13 @@ public sealed class LocalizationTests : TemporaryFolder
         Assert.AreEqual(0, texts.Issues.Count, string.Join(", ", texts.Issues));
         var english = texts.Languages.Single(pack => pack.Code == "en-US").Entries;
         Assert.IsTrue(english.Count > 580);
-        Assert.AreEqual(1d, texts.Coverage);
+        foreach (var code in new[] { "en-US", "pl-PL", "uk-UA", "ja-JP" })
+        {
+            texts.Select(code);
+            Assert.AreEqual(code, texts.Selected.Code);
+            CollectionAssert.AreEquivalent(english.Keys.ToArray(), texts.Selected.Entries.Keys.ToArray(), code);
+            Assert.AreEqual(1d, texts.Coverage, code);
+        }
         var template = File.ReadAllLines(Path.Combine(Localization.OfficialFolder, "Template.txt"));
         var keys = new List<string>();
         string group = "";
@@ -30,17 +36,16 @@ public sealed class LocalizationTests : TemporaryFolder
     }
 
     [TestMethod]
-    public void SystemRegionPartialLanguagesAndEnglishFallback()
+    public void SystemRegionAndEnglishFallback()
     {
         var texts = new Localization(Localization.OfficialFolder, null, "pl");
         Assert.AreEqual("Ustawienia", texts["UI.Settings"]);
         texts.Select("ja-JP");
         Assert.AreEqual("設定", texts["UI.Settings"]);
-        Assert.AreEqual("Photo and folder filters", texts["UI.PhotoAndFolderFilters"]);
-        Assert.IsTrue(texts.Coverage is > 0 and < 1);
+        Assert.AreEqual("写真とフォルダーのフィルター", texts["UI.PhotoAndFolderFilters"]);
         texts.Select("uk");
         Assert.AreEqual("Налаштування", texts["UI.Settings"]);
-        Assert.AreEqual("Photo and folder filters", texts["UI.PhotoAndFolderFilters"]);
+        Assert.AreEqual("Фільтри фото й папок", texts["UI.PhotoAndFolderFilters"]);
         texts.Select("no-such-language");
         Assert.AreEqual("en-US", texts.Selected.Code);
         Assert.AreEqual("[UI.Absent]", texts["UI.Absent"]);
@@ -55,6 +60,8 @@ public sealed class LocalizationTests : TemporaryFolder
         Write("Languages/invalid.txt", "broken");
         Write("Languages/custom.txt", "[Language]\nCode=pl-PL\nName=Polski\n[UI]\nSettings=Moje opcje");
         var texts = new Localization(Localization.OfficialFolder, user, "fr-FR");
+        Assert.IsTrue(texts.Coverage is > 0 and < 1);
+        Assert.AreEqual("Photo and folder filters", texts["UI.PhotoAndFolderFilters"]);
         Assert.AreEqual("Écran = 2\nLigne", texts["UI.Settings"]);
         Assert.AreEqual("Close", texts["UI.Close"]);
         Assert.AreEqual("Author: {0}   ·   Translated: {1:P0}", texts["UI.Info"]);
@@ -76,7 +83,9 @@ public sealed class LocalizationTests : TemporaryFolder
         Assert.AreEqual("Wybrano 22 zdjęcia", texts.PhotoCount(22));
         Assert.AreEqual("Wybrano 12 zdjęć", texts.PhotoCount(12));
         texts.Select("uk-UA");
-        Assert.AreEqual("21 photos selected", texts.PhotoCount(21));
+        Assert.AreEqual("Вибрано 21 фото", texts.PhotoCount(21));
+        texts.Select("ja-JP");
+        Assert.AreEqual("写真を21枚選択中", texts.PhotoCount(21));
         texts.Select("en-US");
         Assert.AreEqual("1 photo selected", texts.PhotoCount(1));
     }

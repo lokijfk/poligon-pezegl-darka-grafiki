@@ -22,7 +22,7 @@ Proponowana kolejność prac i podział na wersje.
 
 ## 2.2 – Języki, edytor i formaty
 
-21. Wielojęzyczność z plików TXT w UTF-8. Polski i angielski, częściowy ukraiński i japoński oraz angielskie uzupełnianie braków.
+21. Wielojęzyczność z plików TXT w UTF-8. Polski i angielski oraz automatyczne tłumaczenia testowe na ukraiński i japoński. Brakujące wpisy są wyświetlane po angielsku.
 21a. Histogram i korekcja kolorów.
 22. Wyostrzanie, rozmywanie i redukcja szumów.
 23. Znaki wodne, tekst i proste elementy graficzne.

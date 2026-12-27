@@ -4,15 +4,21 @@ Od wersji V2 program jest pisany przy użyciu Codex.
 
 [Plan rozwoju po wydaniu 2.0.0](PLAN.md)
 
-## Język aplikacji w wersji rozwojowej
+## Język aplikacji od wersji 2.2.0
 
 Wybierz **Ustawienia → Język aplikacji**. Zmiana działa od razu. Program
 zapisuje wybór jako `LanguageCode` w sekcji `[General]` pliku INI.
 Bez zapisanego wyboru sprawdza język interfejsu Windows, a gdy go nie
 rozpoznaje, wybiera angielski.
 
-Polski i angielski są kompletne. Ukraiński i japoński to częściowe
-tłumaczenia testowe. **Brakujące, puste lub nieprawidłowo sformatowane
+Wszystkie cztery słowniki zawierają po 606 wpisów. **Ukraiński i japoński
+to automatycznie wygenerowane tłumaczenia testowe.** Mogą zawierać błędy.
+
+Potrzebujesz innego języka? [Napisz w GitHub Issues](https://github.com/lokijfk/poligon-pezegl-darka-grafiki/issues/new)
+i podaj jego nazwę. Dodam zgłoszone języki w kolejnych wydaniach.
+Te tłumaczenia również będą tworzone automatycznie.
+
+**Brakujące, puste lub nieprawidłowo sformatowane
 wpisy są uzupełniane po angielsku.** W ustawieniach widać autora, procent
 przetłumaczonych wpisów oraz listę braków i problemów do skopiowania.
 
@@ -56,10 +62,10 @@ rozpakuj ręcznie **cały ZIP**. Starszy aktualizator pomija folder języków.
   ręczny wybór kolorów tła, tekstu, paneli i akcentów tam, gdzie pozwalają
   na to kontrolki. Uwzględnić podgląd zmian i przywracanie domyślnej palety.
 
-## Wydanie 2.1.2 dla Windows x64
+## Wydanie 2.2.0 dla Windows x64
 
 1. Zainstaluj [Microsoft .NET Desktop Runtime 10 dla Windows x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0).
-2. Pobierz [Poligon-V2.1.2-win-x64.zip](https://github.com/lokijfk/poligon-pezegl-darka-grafiki/releases/download/v2.1.2/Poligon-V2.1.2-win-x64.zip).
+2. Pobierz [Poligon-V2.2.0-win-x64.zip](https://github.com/lokijfk/poligon-pezegl-darka-grafiki/releases/download/v2.2.0/Poligon-V2.2.0-win-x64.zip).
 3. Rozpakuj całe archiwum do osobnego folderu i uruchom `poligon przeglądarka grafiki V2.exe`.
 
 Możesz korzystać z rozpakowanej aplikacji albo wybrać **Ustawienia → Instalacja

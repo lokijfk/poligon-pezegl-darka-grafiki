@@ -240,15 +240,15 @@ internal static class Program
         foreach (var (code, language, filters) in new[]
         {
             ("en-US", "Application language", "Photo and folder filters"),
-            ("uk-UA", "Мова програми", "Photo and folder filters"),
-            ("ja-JP", "表示言語", "Photo and folder filters"),
+            ("uk-UA", "Мова програми", "Фільтри фото й папок"),
+            ("ja-JP", "表示言語", "写真とフォルダーのフィルター"),
             ("pl-PL", "Język aplikacji", "Filtry zdjęć i katalogów")
         })
         {
             picker.SelectedItem = vm.Preferences.Languages.Single(pack => pack.Code == code);
             await WaitFor(() => Equals(sections.Last().Header, language));
             Check(Equals(sections.First().Header, filters) && new BrokerIni().LanguageCode == code,
-                $"język {code} bez restartu, tekst zastępczy i zapis w INI");
+                $"język {code} bez restartu, tłumaczenie filtrów i zapis w INI");
         }
         sections.Last().IsExpanded = false;
         var badge = (FrameworkElement)window.FindName("UpdateBadge");
