@@ -1,0 +1,111 @@
+<Window x:Class="poligon_pezeglądarka_grafiki.View.LibraryRecoveryWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes"
+        Title="Kopie i naprawa biblioteki" WindowStyle="None" Style="{StaticResource MaterialDesignWindow}"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" ResizeMode="CanResize"
+        Width="970" Height="640" MinWidth="680" MinHeight="480"
+        Background="{DynamicResource MaterialDesign.Brush.Background}"
+        TextElement.Foreground="{DynamicResource MaterialDesign.Brush.Foreground}">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="40" ResizeBorderThickness="{x:Static SystemParameters.WindowResizeBorderThickness}"
+                      GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="Visible"/>
+        <Style x:Key="WhenIdle" TargetType="StackPanel">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding ScanCommand.IsRunning}" Value="True">
+                    <Setter Property="IsEnabled" Value="False"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+    <Border BorderBrush="Indigo" BorderThickness="2" CornerRadius="5">
+        <DockPanel>
+            <DockPanel DockPanel.Dock="Top" Height="40" Margin="14,0,4,0">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" WindowChrome.IsHitTestVisibleInChrome="True">
+                    <Button Style="{StaticResource MaterialDesignTitleBarButtonStyle}" Width="42" Height="32"
+                            ToolTip="Maksymalizuj lub przywróć" Click="ToggleSize">
+                        <md:PackIcon Kind="WindowMaximize" x:Name="SizeIcon"/>
+                    </Button>
+                    <Button Style="{StaticResource MaterialDesignTitleBarButtonStyle}" Width="42" Height="32"
+                            ToolTip="Zamknij (Esc)" IsCancel="True">
+                        <md:PackIcon Kind="Close"/>
+                    </Button>
+                </StackPanel>
+                <TextBlock Text="Kopie i naprawa biblioteki" FontSize="17" VerticalAlignment="Center" FontWeight="SemiBold"/>
+            </DockPanel>
+            <Separator DockPanel.Dock="Top"/>
+            <DockPanel Margin="16,8,16,14">
+                <StackPanel DockPanel.Dock="Top">
+                    <StackPanel Style="{StaticResource WhenIdle}">
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="Zapisz kopię…" Command="{Binding ExportCommand}"/>
+                            <Button Content="Przywróć z kopii…" Command="{Binding ImportCommand}" Margin="10,0"/>
+                        </StackPanel>
+                        <TextBlock TextWrapping="Wrap" Margin="0,8,0,2"
+                                   Text="Kopia zawiera ścieżki, ulubione, oceny, tagi i albumy. Same zdjęcia trzeba zabezpieczyć osobno."/>
+                        <TextBlock Text="{Binding BackupFolder, StringFormat=Folder kopii automatycznych · {0}}" TextWrapping="Wrap" Opacity="0.8"/>
+                        <TextBlock Text="Odnajdź przeniesione zdjęcia" FontWeight="SemiBold" FontSize="16" Margin="0,16,0,6"/>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Left" Content="Wybierz katalog…" Command="{Binding BrowseCommand}"/>
+                            <TextBlock Text="{Binding Folder}" ToolTip="{Binding Folder}" TextTrimming="CharacterEllipsis"
+                                       VerticalAlignment="Center" Margin="12,0"/>
+                        </DockPanel>
+                    </StackPanel>
+                    <DockPanel Margin="0,10">
+                        <Button DockPanel.Dock="Right" Content="Przerwij" Command="{Binding ScanCancelCommand}"
+                                Visibility="{Binding ScanCommand.IsRunning, Converter={StaticResource Visible}}"/>
+                        <TextBlock Text="{Binding Status}" TextWrapping="Wrap" ToolTip="{Binding Status}" MaxHeight="64"/>
+                    </DockPanel>
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right"
+                            Margin="0,12,0,0" Style="{StaticResource WhenIdle}">
+                    <Button Content="Zaznacz pojedyncze dopasowania" Command="{Binding SelectUniqueCommand}"
+                            Style="{StaticResource MaterialDesignFlatButton}" Margin="0,0,12,0"/>
+                    <Button Content="Zapisz powiązania" Command="{Binding RepairCommand}" x:Name="ApplyLinks"/>
+                </StackPanel>
+                <DataGrid ItemsSource="{Binding Rows}" AutoGenerateColumns="False" CanUserAddRows="False"
+                          CanUserDeleteRows="False" CanUserReorderColumns="False" HeadersVisibility="Column"
+                          EnableRowVirtualization="True" RowHeight="56">
+                    <DataGrid.Columns>
+                        <DataGridTemplateColumn Header="Użyj" Width="62">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <CheckBox HorizontalAlignment="Center" IsChecked="{Binding Approved, Mode=TwoWay}"
+                                              AutomationProperties.Name="Zatwierdź powiązanie"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Poprzednia ścieżka" Width="*">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Original}" ToolTip="{Binding Original}" TextWrapping="Wrap"
+                                               TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="6,0"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Nowa ścieżka" Width="1.3*">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <ComboBox ItemsSource="{Binding Candidates}" SelectedItem="{Binding Target, Mode=TwoWay}"
+                                              ToolTip="{Binding Target}" md:HintAssist.Hint="{Binding Hint}" Margin="6,0"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Ręcznie" Width="112">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Button Content="Wskaż…" Style="{StaticResource MaterialDesignFlatButton}"
+                                            Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                            CommandParameter="{Binding}"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
+        </DockPanel>
+    </Border>
+</Window>

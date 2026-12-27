@@ -621,6 +621,11 @@ internal static class Program
         File.Move(Path.Combine(large.Path, Path.GetFileName(source)), source);
         await vm.MenuRefreshCommand.ExecuteAsync(null);
         Check(vm.Tree.Count == 2, "odświeżenie przywraca katalog po dodaniu zdjęcia");
+        var recoveryTest = ExerciseRecoveryAsync(source);
+        vm.Library.RecoveryCommand.Execute(null);
+        await recoveryTest;
+        Check(new PhotoLibrary(((App)Application.Current).LibraryPath).Get(source).Albums.Contains("Wakacje"),
+            "naprawa przypisania do albumu po przeniesieniu poza aplikacją");
         vm.SelectionChangedCommand.Execute("Settings");
         preferences.VisibleStatusBar = false;
         await preferences.SaveAsync(true);
@@ -650,6 +655,36 @@ internal static class Program
         for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
             if (FindVisual<T>(VisualTreeHelper.GetChild(parent, i), name) is { } child) return child;
         return null;
+    }
+
+    static async Task ExerciseRecoveryAsync(string source)
+    {
+        await Task.Yield();
+        await WaitFor(() => Application.Current.Windows.OfType<LibraryRecoveryWindow>().Any());
+        var window = Application.Current.Windows.OfType<LibraryRecoveryWindow>().Single();
+        try
+        {
+            var model = (LibraryRecoveryViewModel)window.DataContext;
+            model.Folder = Path.GetDirectoryName(source)!;
+            await model.ScanCommand.ExecuteAsync(null);
+            await window.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            Check(model.Rows.Length == 1 && model.Rows[0].Target == source && !model.Rows[0].Approved,
+                "okno naprawy proponuje ścieżkę bez automatycznej zmiany");
+            var apply = (System.Windows.Controls.Button)window.FindName("ApplyLinks");
+            Check(window.WindowStyle == WindowStyle.None && apply.Command == model.RepairCommand,
+                "okno naprawy korzysta z własnej belki i polecenia MVVM");
+            model.SelectUniqueCommand.Execute(null);
+            var confirmation = window.Dispatcher.InvokeAsync(() =>
+            {
+                var dialog = Application.Current.Windows.OfType<DecisionWindow>().Single();
+                ((DialogViewModel)dialog.DataContext).AcceptCommand.Execute(null);
+            }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            apply.Command.Execute(null);
+            await confirmation;
+            Check(model.Changed && model.Rows.Length == 0 &&
+                Directory.GetFiles(model.BackupFolder, "*przed-naprawa*").Length == 1, "potwierdzona naprawa tworzy kopię");
+        }
+        finally { window.Close(); }
     }
 
     static async Task ExerciseComparisonAsync(MainWindowViewModel main)

@@ -16,7 +16,7 @@ dotnet publish $project -c Release -o $publish --self-contained false -p:DebugTy
 if ($LASTEXITCODE) { throw 'Błąd kompilacji wydania.' }
 
 $required = @("$name.exe", "$name.dll", "$name.deps.json", "$name.runtimeconfig.json",
-    'Config\default.ini', 'CommunityToolkit.Mvvm.dll', 'GongSolutions.WPF.DragDrop.dll',
+    'Config\default.ini', 'CommunityToolkit.Mvvm.dll',
     'MaterialDesignColors.dll', 'MaterialDesignThemes.Wpf.dll', 'Microsoft.Xaml.Behaviors.dll')
 foreach ($file in $required) {
     if (-not (Test-Path -LiteralPath (Join-Path $publish $file) -PathType Leaf)) { throw "Brak pliku: $file" }

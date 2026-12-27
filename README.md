@@ -117,9 +117,32 @@ W widoku biblioteki działają sortowanie, wyszukiwanie i wykluczenia z ustawie�
 Przycisk **Wróć do katalogu** zamyka widok kolekcji.
 
 Biblioteka jest zapisywana lokalnie w `%LOCALAPPDATA%\Poligon\GrafikaV2\biblioteka.json`.
-Warto objąć ten plik kopią zapasową. Zawiera ścieżki i oznaczenia, bez kopii
-zdjęć. Zmiany nazw i przenoszenie w programie aktualizują ścieżki. Zmiany
-wykonane poza programem mogą zerwać przypisania. Brakujące pliki są pomijane.
+Zmiany nazw i przenoszenie w programie aktualizują ścieżki. Zmiany wykonane
+poza programem mogą zerwać przypisania. Brakujące pliki są pomijane w galerii.
+
+### Kopie zapasowe i odzyskiwanie powiązań
+
+W **Ustawieniach** lub w panelu **Biblioteka** wybierz **Kopie i naprawa biblioteki…**.
+Kopia JSON zawiera pełne ścieżki, ulubione, oceny, tagi i albumy, w tym puste.
+Zdjęcia trzeba zabezpieczyć osobno.
+
+- **Zapisz kopię…** zapisuje nowy plik w wybranym miejscu. Warto przechowywać
+  kopię na innym dysku. Wybierz wolną nazwę pliku.
+- **Przywróć z kopii…** po potwierdzeniu zastępuje bibliotekę stanem z kopii.
+  Można w ten sposób odzyskać również uszkodzoną bibliotekę.
+- W podkatalogu **Kopie** obok biblioteki plik **biblioteka-poprzednia.json**
+  przechowuje stan sprzed ostatniej zwykłej zmiany istniejącej biblioteki.
+  Przed naprawą i przywróceniem program tworzy oddzielne kopie z datą.
+  Jeśli nie uda się zabezpieczyć istniejącego pliku, zmiana jest wstrzymywana.
+
+Po przeniesieniu zdjęć poza programem kliknij **Wybierz katalog…** i wskaż
+nowe miejsce. Program szuka brakujących zdjęć po nazwie z rozszerzeniem
+w katalogu i jego podkatalogach z uwzględnieniem filtrów przeglądania.
+Sprawdź każdą propozycję, bo różne zdjęcia mogą mieć tę samą nazwę.
+W razie kilku dopasowań wybierz ścieżkę z listy. Po zmianie nazwy użyj
+**Wskaż…**. Zaznacz właściwe wiersze i kliknij **Zapisz powiązania**.
+Zmieniają się tylko ścieżki w bibliotece. Program ponownie sprawdza cele
+i odrzuca całą grupę w razie konfliktu z innym oznaczonym zdjęciem.
 
 ## Wyszukiwanie i filtrowanie
 

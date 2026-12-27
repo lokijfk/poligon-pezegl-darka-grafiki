@@ -192,6 +192,7 @@
                     </StackPanel>
                 </Expander>
                 <Separator Margin="0,12"/>
+                <Button Content="Kopie i naprawa biblioteki…" HorizontalAlignment="Left" Command="{Binding Library.RecoveryCommand}"/>
                 <Button Content="Przywróć ustawienia domyślne" HorizontalAlignment="Left" Command="{Binding Preferences.ResetPreferencesCommand}"/>
             </StackPanel>
         </ScrollViewer>

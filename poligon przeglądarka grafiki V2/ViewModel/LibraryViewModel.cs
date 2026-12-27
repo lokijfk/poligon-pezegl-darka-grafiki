@@ -189,6 +189,21 @@ public sealed partial class LibraryViewModel : ObservableObject
         catch (Exception ex) { Message = ex.Message; }
     }
 
+    /// <summary>Po przywróceniu lub naprawie odświeża drzewo, oznaczenia i bieżący zakres.</summary>
+    [RelayCommand]
+    private void Recovery()
+    {
+        var model = new LibraryRecoveryViewModel(store, dialogs, BrokerIni.GetBroker().Filter);
+        new View.LibraryRecoveryWindow { Owner = System.Windows.Application.Current.MainWindow, DataContext = model }.ShowDialog();
+        if (!model.Changed) return;
+        if (CurrentScope is { Kind: "album" } album && !Albums.Contains(album.Value, Names)) Reset();
+        if (!Albums.Contains(Album, Names)) Album = "";
+        foreach (var photo in gallery.Photos) photo.LibraryBadge = Badge(photo.Path);
+        RefreshChoices();
+        Message = "Odświeżono bibliotekę.";
+        if (gallery.IsFiltered) reload();
+    }
+
     /// <summary>Wiąże zapisane oznaczenia z nowymi ścieżkami po operacjach plikowych.</summary>
     internal void Relocate(IEnumerable<(string From, string? To)> changes, bool folder = false)
     {

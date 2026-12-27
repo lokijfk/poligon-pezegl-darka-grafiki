@@ -15,7 +15,7 @@ internal static class InstallationService
     /// <summary>Biblioteki dostarczane z wydaniem. Pomija pozostałości po innych kompilacjach.</summary>
     internal static readonly string[] Dependencies =
     [
-        "CommunityToolkit.Mvvm.dll", "GongSolutions.WPF.DragDrop.dll", "MaterialDesignColors.dll",
+        "CommunityToolkit.Mvvm.dll", "MaterialDesignColors.dll",
         "MaterialDesignThemes.Wpf.dll", "Microsoft.Xaml.Behaviors.dll"
     ];
 
