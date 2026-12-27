@@ -30,6 +30,7 @@
         -->
 
         <ListView Margin="10" Grid.Row="1"  x:Name="Lista" ItemsSource="{Binding Photos}"
+                  SelectedItem="{Binding GalleryState.SelectedPhoto, Mode=OneWayToSource}"
                   MouseDoubleClick="ListBox_MouseDoubleClick">
             <ListView.ContextMenu>
                 <ContextMenu  materialDesign:MenuAssist.MenuItemsPresenterMargin="0" DataContext="{Binding Path=PlacementTarget, RelativeSource={RelativeSource Self}}">

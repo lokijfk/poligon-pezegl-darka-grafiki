@@ -15,6 +15,7 @@
               AutoGenerateColumns="False"
               CanUserAddRows="False"
               HeadersVisibility="All"
+              SelectedItem="{Binding GalleryState.SelectedPhoto, Mode=OneWayToSource}"
               ItemsSource="{Binding Photos}"
             MouseDoubleClick="DataGrid_MouseDoubleClick"
             >

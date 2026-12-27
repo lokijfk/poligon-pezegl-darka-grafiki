@@ -21,6 +21,8 @@ public partial class MainWindowViewModel : ObservableObject
     public FileOperationsViewModel Files { get; }
     /// <summary>Stan ładowania zdjęć dla bieżącego katalogu.</summary>
     public GalleryViewModel GalleryState { get; } = new();
+    /// <summary>Kryteria wyszukiwania w bieżącym katalogu galerii.</summary>
+    public PhotoSearchViewModel Search { get; }
     /// <summary>Model drzewa katalogów.</summary>
     public DirectoryTreeViewModel FolderTree { get; }
     /// <summary>Ustawienia interfejsu i instalacji.</summary>
@@ -80,6 +82,7 @@ public partial class MainWindowViewModel : ObservableObject
         Preferences = new(settings, RefreshPreferencesAsync);
         Shell = new(settings);
         Files = new(FolderTree, GalleryState, settings, ReloadFileList);
+        Search = new(() => StartGallery(GalleryState.SelectedTreeItem));
         GalleryState.PropertyChanged += (_, e) => OnPropertyChanged(e.PropertyName);
         FolderTree.PropertyChanged += (_, e) => OnPropertyChanged(e.PropertyName);
         Initialize(path);
@@ -230,7 +233,9 @@ public partial class MainWindowViewModel : ObservableObject
     {
         GalleryRequest? request = string.IsNullOrWhiteSpace(path) || SelectedView is "Welcome" or "Settings"
             ? null : new(path, settings.Sortowaniekryterium, settings.Sortowaniekierunek, settings.Filter, SelectedView == "Gallery");
-        GalleryState.Start(request, SelectedItem);
+        if (request?.Paged != true || !string.Equals(path, GalleryState.SelectedTreeItem, StringComparison.OrdinalIgnoreCase))
+            Search.Reset();
+        GalleryState.Start(request, SelectedItem, Search.Active);
     }
 
     /// <summary>Dodaje katalog do listy przeglądanych korzeni.</summary>

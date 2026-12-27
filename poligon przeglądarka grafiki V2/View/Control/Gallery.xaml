@@ -24,6 +24,71 @@
     </UserControl.Resources>
 
     <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Margin="8,4,8,2">
+            <DockPanel>
+                <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center">
+                    <Button Content="Szukaj" Command="{Binding Search.ApplyCommand}" Margin="8,0,2,0"/>
+                    <Button Content="Wyczyść" Command="{Binding Search.ClearCommand}" Style="{StaticResource MaterialDesignFlatButton}"
+                            ToolTip="Przerwij wyszukiwanie i pokaż zawartość katalogu"/>
+                </WrapPanel>
+                <TextBox x:Name="SearchName" Text="{Binding Search.Name, UpdateSourceTrigger=PropertyChanged}"
+                         materialDesign:HintAssist.Hint="Szukaj po nazwie pliku" VerticalAlignment="Center">
+                    <TextBox.InputBindings>
+                        <KeyBinding Key="Enter" Command="{Binding Search.ApplyCommand}"/>
+                    </TextBox.InputBindings>
+                </TextBox>
+            </DockPanel>
+            <Expander x:Name="SearchOptions">
+                <Expander.Header>
+                    <WrapPanel>
+                        <TextBlock Text="Filtry wyszukiwania" FontWeight="SemiBold" Margin="0,0,16,0"/>
+                        <TextBlock Text="{Binding GalleryState.SearchStatus}" Margin="0,0,12,0"/>
+                        <TextBlock Text="{Binding Search.Error}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    </WrapPanel>
+                </Expander.Header>
+                <StackPanel Margin="10,0,10,6">
+                    <WrapPanel>
+                        <CheckBox Content="Uwzględnij podkatalogi" IsChecked="{Binding Search.Recursive}" Margin="0,4,24,4"/>
+                        <CheckBox Content="Tylko duplikaty" IsChecked="{Binding Search.Duplicates}" Margin="0,4"
+                                  ToolTip="Pokaż wszystkie pliki o identycznej zawartości wśród wyników, łącznie z pierwszą kopią."/>
+                    </WrapPanel>
+                    <WrapPanel>
+                        <StackPanel Margin="0,6,16,0">
+                            <TextBlock Text="Data modyfikacji" FontWeight="SemiBold"/>
+                            <StackPanel Orientation="Horizontal">
+                                <DatePicker Width="138" SelectedDate="{Binding Search.From}" ToolTip="Od dnia"/>
+                                <TextBlock Text="–" Margin="5,0" VerticalAlignment="Center"/>
+                                <DatePicker Width="138" SelectedDate="{Binding Search.To}" ToolTip="Do dnia włącznie"/>
+                            </StackPanel>
+                        </StackPanel>
+                        <StackPanel Margin="0,6,16,0">
+                            <TextBlock Text="Rozmiar (KiB)" FontWeight="SemiBold"/>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBox Width="74" Text="{Binding Search.MinSize, UpdateSourceTrigger=PropertyChanged}" materialDesign:HintAssist.Hint="Od"/>
+                                <TextBlock Text="–" Margin="5,0" VerticalAlignment="Center"/>
+                                <TextBox Width="74" Text="{Binding Search.MaxSize, UpdateSourceTrigger=PropertyChanged}" materialDesign:HintAssist.Hint="Do"/>
+                            </StackPanel>
+                        </StackPanel>
+                        <StackPanel Margin="0,6,16,0">
+                            <TextBlock Text="Szerokość (px)" FontWeight="SemiBold"/>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBox Width="74" Text="{Binding Search.MinWidth, UpdateSourceTrigger=PropertyChanged}" materialDesign:HintAssist.Hint="Od"/>
+                                <TextBlock Text="–" Margin="5,0" VerticalAlignment="Center"/>
+                                <TextBox Width="74" Text="{Binding Search.MaxWidth, UpdateSourceTrigger=PropertyChanged}" materialDesign:HintAssist.Hint="Do"/>
+                            </StackPanel>
+                        </StackPanel>
+                        <StackPanel Margin="0,6,16,0">
+                            <TextBlock Text="Wysokość (px)" FontWeight="SemiBold"/>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBox Width="74" Text="{Binding Search.MinHeight, UpdateSourceTrigger=PropertyChanged}" materialDesign:HintAssist.Hint="Od"/>
+                                <TextBlock Text="–" Margin="5,0" VerticalAlignment="Center"/>
+                                <TextBox Width="74" Text="{Binding Search.MaxHeight, UpdateSourceTrigger=PropertyChanged}" materialDesign:HintAssist.Hint="Do"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </WrapPanel>
+                </StackPanel>
+            </Expander>
+        </StackPanel>
         <StackPanel DockPanel.Dock="Bottom">
             <ToggleButton x:Name="ShowDetails" Content="ⓘ  Właściwości zdjęcia · EXIF"
                           HorizontalAlignment="Left" Padding="12,4" Margin="4" Width="Auto" Height="Auto"
@@ -52,6 +117,7 @@
         <ListBox x:Name="Lista" 
                  VirtualizingStackPanel.IsVirtualizing="True"
                  ScrollViewer.CanContentScroll="True"
+                 SelectedItem="{Binding GalleryState.SelectedPhoto, Mode=OneWayToSource}"
                  ItemsSource="{Binding Photos}"                  
                  ext:ListBoxBehavior.ScrollToTopOnItemsSourceChange="True"
                  ext:ListBoxBehavior.SelectItemOnMouseUp="True"
@@ -145,6 +211,19 @@
                         <Grid>
                             <Image Source="{Binding Image,Mode=OneWay}"
                                    Height="{Binding DataContext.ThumbnailHeight, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                            <Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="4"
+                                    Background="Indigo" Padding="5,2" CornerRadius="3" IsHitTestVisible="False">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding DuplicateGroup}" Value="0">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <TextBlock Text="{Binding DuplicateGroup, StringFormat='Grupa {0}'}" FontSize="11" Foreground="White"/>
+                            </Border>
                             <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="4"
                                     Background="#DC321056" Padding="4,1" CornerRadius="3" IsHitTestVisible="False"
                                     Visibility="{Binding HasExif, Converter={StaticResource ExifVisible}}">

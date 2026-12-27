@@ -42,6 +42,13 @@ public sealed partial class GalleryViewModel : ObservableObject
     /// <summary>Pamięć miniatur aktywnej galerii stronicowanej.</summary>
     internal ThumbnailCache? Thumbnails { get; private set; }
     /// <summary>Posortowany wykaz plików z chwili otwarcia katalogu.</summary>
+    /// <summary>Aktualne zaznaczenie do pokazania ścieżki w stopce.</summary>
+    [ObservableProperty] private Photo? selectedPhoto;
+    /// <summary>Informacja o liczbie dopasowań i pominiętych elementach.</summary>
+    [ObservableProperty] private string searchStatus = "";
+    private SearchResult? results;
+    internal bool IsFiltered { get; private set; }
+
     private FileInfo[] galleryFiles = [];
     /// <summary>Indeks pierwszego pliku oczekującego na przetworzenie.</summary>
     private int nextFile;
@@ -87,20 +94,25 @@ public sealed partial class GalleryViewModel : ObservableObject
     /// <summary>Kończy poprzednią sesję, resetuje liczniki i opcjonalnie rozpoczyna nowy odczyt.</summary>
     /// <param name="request">Parametry odczytu lub <see langword="null"/> w celu wyczyszczenia galerii.</param>
     /// <param name="selected">Węzeł do aktualizacji licznika plików.</param>
-    internal void Start(GalleryRequest? request, TreeModel? selected)
+    /// <param name="query">Opcjonalne kryteria tymczasowego filtrowania.</param>
+    internal void Start(GalleryRequest? request, TreeModel? selected, SearchCriteria? query = null)
     {
         Cancel();
+        SelectedPhoto = null;
+        results = null;
+        IsFiltered = query != null;
+        SearchStatus = IsFiltered ? "Wyszukiwanie…" : "";
         Lock = Marker.End;
         nextFile = requestedEnd = FileLoaded = FilesToLoad = 0;
         galleryFiles = [];
         Photos.Clear();
+        SelectedTreeItem = request?.Folder ?? string.Empty;
         if (request == null) return;
 
-        SelectedTreeItem = request.Folder;
         if (request.Paged) Thumbnails = new ThumbnailCache(placeholder);
         cts = new CancellationTokenSource();
         Lock = Marker.Lock;
-        galleryTask = LoadGalleryAsync(cts.Token, request, selected);
+        galleryTask = LoadGalleryAsync(cts.Token, request, selected, query);
     }
 
     /// <summary>Zleca następną stronę lub dołącza do trwającego ładowania.</summary>
@@ -124,18 +136,24 @@ public sealed partial class GalleryViewModel : ObservableObject
     }
 
     /// <summary>Odczytuje listę plików i publikuje całe strony po ustaleniu proporcji miniatur.</summary>
-    private async Task LoadGalleryAsync(CancellationToken token, GalleryRequest? request = null, TreeModel? selected = null)
+    private async Task LoadGalleryAsync(CancellationToken token, GalleryRequest? request = null, TreeModel? selected = null,
+        SearchCriteria? query = null)
     {
         try
         {
             if (request != null)
             {
-                var files = await BrokerFile.ReadGalleryAsync(request.Folder, request.Sort,
+                var found = query == null ? null : await Task.Run(() => PhotoSearch.Find(request.Folder,
+                    request.Filter, query, request.Sort, request.Direction, token), token);
+                var files = found?.Files ?? await BrokerFile.ReadGalleryAsync(request.Folder, request.Sort,
                     request.Direction, request.Filter, token);
                 token.ThrowIfCancellationRequested();
+                results = found;
                 galleryFiles = files;
                 FilesToLoad = files.Length;
-                if (selected?.Path == request.Folder) selected.CountFiles = files.Length;
+                if (found != null) SearchStatus = $"Wyniki: {files.Length}" +
+                    (found.Skipped > 0 ? $" · pominięto: {found.Skipped}" : "");
+                else if (selected?.Path == request.Folder) selected.CountFiles = files.Length;
                 // Tylko standardowa galeria zgłasza żądania następnej strony.
                 requestedEnd = request.Paged ? Math.Min(PageSize, files.Length) : files.Length;
             }
@@ -151,6 +169,7 @@ public sealed partial class GalleryViewModel : ObservableObject
                     var file = galleryFiles[nextFile++];
                     var photo = new Photo(file.FullName)
                     {
+                        DuplicateGroup = results?.Groups.GetValueOrDefault(file.FullName) ?? 0,
                         AutoRotateExif = autoRotate,
                         Size = file.Length, DateModified = file.LastWriteTime,
                         Icon = icon, Image = placeholder, IsSelected = nextFile == 1,
@@ -176,7 +195,10 @@ public sealed partial class GalleryViewModel : ObservableObject
         catch (Exception ex)
         {
             if (!token.IsCancellationRequested)
+            {
+                if (IsFiltered) SearchStatus = "Błąd wyszukiwania: " + ex.Message;
                 Debug.WriteLine($"Ładowanie galerii {SelectedTreeItem}: {ex}");
+            }
         }
         finally
         {

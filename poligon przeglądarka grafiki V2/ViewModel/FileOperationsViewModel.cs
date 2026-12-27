@@ -154,7 +154,8 @@ public sealed partial class FileOperationsViewModel : ObservableObject
             node.CountFiles = DirectoryService.CountFiles(folder, filter);
             Prune(node, filter);
         }
-        if (tree.SelectedItem is TreeModel current && changed.Contains(current.Path)) reload(current);
+        if (tree.SelectedItem is TreeModel current && (changed.Contains(current.Path) || gallery.IsFiltered && changed.Count > 0))
+            reload(current);
     }
 
     /// <summary>Odświeża galerię, jeśli przeciągnięty plik zniknął z dysku pod poprzednią ścieżką.</summary>
@@ -164,6 +165,17 @@ public sealed partial class FileOperationsViewModel : ObservableObject
             reload(tree.SelectedItem);
     }
 
+    /// <summary>Kopiuje wyłącznie tekst ścieżki, bez listy plików i znaczników wycięcia.</summary>
+    [RelayCommand(CanExecute = nameof(HasPath))]
+    private void CopyPath(string? path)
+    {
+        if (string.IsNullOrEmpty(path)) return;
+        try { Clipboard.SetText(path); }
+        catch (System.Runtime.InteropServices.ExternalException ex) { Report(ex, "Nie skopiowano ścieżki"); }
+    }
+
+    private static bool HasPath(string? path) => !string.IsNullOrEmpty(path);
+
     /// <summary>Zmienia nazwę pliku i aktualizuje powiązany obiekt zdjęcia.</summary>
     internal void RenameFile(Photo? photo, string newName)
     {
@@ -171,6 +183,7 @@ public sealed partial class FileOperationsViewModel : ObservableObject
         try
         {
             PhotoHelper.Rename(photo, SafeFiles.Rename(photo.Path, newName, false));
+            if (gallery.IsFiltered) { RefreshResults([photo]); return; }
             var filter = settings.Filter;
             if (!filter.AllowsFile(photo.Path) && tree.SelectedItem is TreeModel current)
             {
@@ -210,12 +223,26 @@ public sealed partial class FileOperationsViewModel : ObservableObject
             if (FileOperationService.DeleteImage(photo.Path, permanently)) changed |= gallery.Photos.Remove(photo);
             else dialogs.Show(new("Nie usunięto pliku", photo.Path, error: true));
         }
+        if (changed && gallery.IsFiltered) { RefreshResults(photos); return; }
         if (changed && tree.SelectedItem is TreeModel current)
         {
             current.CountFiles = DirectoryService.CountFiles(current.Path, settings.Filter);
             gallery.UpdateCount(current.CountFiles);
             Prune(current, settings.Filter);
         }
+    }
+
+    /// <summary>Wyniki mogą pochodzić z różnych gałęzi drzewa. Przelicza źródła i ponawia zapytanie.</summary>
+    private void RefreshResults(Photo[] photos)
+    {
+        var filter = settings.Filter;
+        foreach (var path in photos.Select(p => Path.GetDirectoryName(p.Path)).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (path == null || tree.Find(path) is not TreeModel node) continue;
+            node.CountFiles = DirectoryService.CountFiles(path, filter);
+            Prune(node, filter);
+        }
+        reload(tree.SelectedItem);
     }
 
     /// <summary>Tworzy podkatalog i dodaje odpowiadający mu węzeł.</summary>

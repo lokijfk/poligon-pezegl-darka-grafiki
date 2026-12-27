@@ -30,6 +30,28 @@ Wyświetlenie obrazu wymaga obsługi danego formatu przez dekoder w systemie.
   wykluczenia, wygląd, widok i sortowanie. Zachowuje listę przeglądanych
   katalogów, rozmiar i położenie okna oraz informacje o instalacji.
 
+## Wyszukiwanie i filtrowanie
+
+W galerii wpisz fragment nazwy pliku i naciśnij **Enter** lub kliknij **Szukaj**.
+Wielkość liter nie ma znaczenia. **Filtry wyszukiwania** pozwalają zawęzić
+wyniki według daty modyfikacji pliku, rozmiaru w KiB (1 KiB = 1024 bajty)
+oraz szerokości i wysokości w pikselach przed obrotem EXIF. Granice zakresów
+są włączne. Puste pole pomija dany warunek. Wszystkie podane warunki muszą
+być spełnione.
+
+**Uwzględnij podkatalogi** rozszerza wyszukiwanie na widoczne podkatalogi
+z zachowaniem wykluczeń. Program pomija dowiązania katalogów. Przeszukuje
+cały zakres przed podziałem na strony. **Wyczyść** przerywa wyszukiwanie
+i przywraca widok katalogu. Zmiana katalogu lub wyjście z galerii resetuje filtry.
+
+**Tylko duplikaty** grupuje pliki o takim samym rozmiarze i skrócie SHA-256
+wśród wyników spełniających pozostałe warunki. Wszystkie kopie mają ten sam
+numer grupy. Zmiana metadanych lub kompresji może zmienić wynik porównania.
+Wyszukiwanie niczego nie usuwa.
+
+Kliknij prawym przyciskiem ścieżkę zaznaczonego zdjęcia na pasku stanu
+i wybierz **Kopiuj**, aby skopiować pełną ścieżkę jako tekst.
+
 ## Właściwości zdjęć i EXIF
 
 W galerii zaznacz zdjęcie i kliknij **Właściwości zdjęcia · EXIF** pod miniaturami.

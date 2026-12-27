@@ -77,6 +77,9 @@ public partial class Photo : ObservableObject, IDisposable
     }
     
     /// <summary>Numer odczytu zabezpieczający przed nadpisaniem nowszej miniatury starszym wynikiem.</summary>
+    /// <summary>Numer grupy identycznych plików. Zero oznacza zwykły wynik.</summary>
+    public int DuplicateGroup { get; init; }
+
     /// <summary>Informuje, że plik zawiera rozpoznany blok EXIF.</summary>
     [ObservableProperty] private bool hasExif;
 

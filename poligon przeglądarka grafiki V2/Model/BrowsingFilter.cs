@@ -20,14 +20,20 @@ internal sealed class BrowsingFilter
         string[]? excludedFiles = null, bool hideEmpty = false)
     {
         this.extensions = new(extensions, StringComparer.OrdinalIgnoreCase);
-        files = new(excludedFiles ?? [], StringComparer.OrdinalIgnoreCase);
+        files = new((excludedFiles ?? []).Select(NormalizePath), StringComparer.OrdinalIgnoreCase);
         folders = (excludedFolders ?? []).Select(WithSeparator).ToArray();
         HideEmpty = hideEmpty;
     }
 
+    /// <summary>Traktuje oba separatory katalogów Windows tak samo w ścieżkach z INI i z dysku.</summary>
+    private static string NormalizePath(string path) => path.Replace(Path.AltDirectorySeparatorChar, Path.DirectorySeparatorChar);
+
     /// <summary>Ujednolica koniec ścieżki, również dla katalogu głównego dysku.</summary>
-    private static string WithSeparator(string path) =>
-        Path.EndsInDirectorySeparator(path) ? path : path + Path.DirectorySeparatorChar;
+    private static string WithSeparator(string path)
+    {
+        path = NormalizePath(path);
+        return Path.EndsInDirectorySeparator(path) ? path : path + Path.DirectorySeparatorChar;
+    }
 
     /// <summary>Sprawdza katalog wraz ze wszystkimi jego przodkami.</summary>
     internal bool AllowsFolder(string path)
@@ -37,7 +43,7 @@ internal sealed class BrowsingFilter
     }
 
     /// <summary>Sprawdza plik w katalogu, który przeszedł już kontrolę wykluczeń.</summary>
-    internal bool AllowsFile(string path) => extensions.Contains(Path.GetExtension(path)) && !files.Contains(path);
+    internal bool AllowsFile(string path) => extensions.Contains(Path.GetExtension(path)) && !files.Contains(NormalizePath(path));
 
     /// <summary>Sprawdza, czy węzeł powinien być widoczny po zeskanowaniu dzieci.</summary>
     internal bool Show(TreeModel node) => AllowsFolder(node.Path) &&

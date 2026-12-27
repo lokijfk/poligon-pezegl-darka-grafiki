@@ -148,6 +148,13 @@ internal class BrokerFile
             if (filter.AllowsFile(file.FullName)) files.Add(file);
         }
 
+        return SortGallery(files, sort, direction, token);
+    }, token);
+
+    /// <summary>Sortuje całą listę wyników przed podziałem na strony galerii.</summary>
+    internal static FileInfo[] SortGallery(List<FileInfo> files, string sort, string direction, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
         bool descending = direction == "Malejąco";
         IOrderedEnumerable<FileInfo> Order<TKey>(Func<FileInfo, TKey> key) =>
             descending ? files.OrderByDescending(key) : files.OrderBy(key);
@@ -159,8 +166,8 @@ internal class BrokerFile
             _ => Order(f => f.Name)
         };
         token.ThrowIfCancellationRequested();
-        return sorted.ThenBy(f => f.Name).ToArray();
-    }, token);
+        return sorted.ThenBy(f => f.Name).ThenBy(f => f.FullName).ToArray();
+    }
 
     /// <summary>Wybiera pierwszy pasujący plik z listy uporządkowanej według daty.</summary>
     public static string GetNewFile(string folder, string[] patternArray)

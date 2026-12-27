@@ -224,9 +224,42 @@ internal static class Program
         list.SelectedIndex = 1;
         await WaitFor(() => details.Model.Info?.Status == "Brak EXIF" && details.PhotoPath == vm.Photos[1].Path);
         Check(details.Model.Info!.File.Contains(vm.Photos[1].Name), "zmiana zdjęcia w panelu EXIF");
+        var footer = (System.Windows.Controls.TextBlock)window.FindName("SelectedFilePath");
+        Check(footer.Text == vm.Photos[1].Path, "stopka wybranego pliku zamiast katalogu");
+        var menu = footer.ContextMenu!;
+        menu.PlacementTarget = footer;
+        menu.IsOpen = true;
+        await window.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        var copyPath = (System.Windows.Controls.MenuItem)menu.Items[0];
+        bool validPath = copyPath.Command == vm.Files.CopyPathCommand &&
+            copyPath.CommandParameter as string == vm.Photos[1].Path && copyPath.IsEnabled;
+        menu.IsOpen = false;
+        Check(validPath && !vm.Files.CopyPathCommand.CanExecute(null), "Kopiuj otrzymuje samą ścieżkę zdjęcia");
         showInfo.IsChecked = false;
         list.SelectedIndex = 0;
         Check(!details.IsVisible && details.Model.Info == null, "wyłączenie odczytu właściwości");
+        var search = (System.Windows.Controls.TextBox)gallery.FindName("SearchName");
+        search.Text = "249.PNG";
+        vm.Search.ApplyCommand.Execute(null);
+        await WaitFor(() => vm.Lock == Marker.End);
+        Check(vm.FilesToLoad == 1 && vm.Photos.Single().Name == "249.png" && large.CountFiles == 251,
+            "wyszukiwanie poza pierwszą stroną zachowuje licznik katalogu");
+        search.Text = "brak-wyników";
+        vm.Search.ApplyCommand.Execute(null);
+        await WaitFor(() => vm.Lock == Marker.End);
+        Check(vm.Photos.Count == 0 && string.IsNullOrEmpty(footer.Text), "puste wyniki czyszczą ścieżkę");
+        vm.Search.Name = "";
+        vm.Search.Duplicates = true;
+        vm.Search.ApplyCommand.Execute(null);
+        await WaitFor(() => vm.Lock == Marker.Unlock);
+        Check(vm.FilesToLoad == 250 && vm.Photos.Count == 100 && vm.Photos.All(p => p.DuplicateGroup == 1),
+            "duplikaty ze wszystkich stron bez unikalnego pliku");
+        await vm.LoadPartFileList();
+        Check(vm.Photos.Count == 200 && vm.Photos[^1].DuplicateGroup == 1 && large.CountFiles == 251,
+            "zachowanie grupy duplikatów na kolejnej stronie");
+        vm.Search.ClearCommand.Execute(null);
+        await WaitFor(() => vm.Lock == Marker.Unlock);
+        Check(vm.Photos.Count == 100 && vm.FilesToLoad == 251, "wyczyszczenie filtrów przywraca strony");
         var commands = list.InputBindings.Cast<System.Windows.Input.InputBinding>().Select(binding => binding.Command).ToList();
         Check(commands.Contains(vm.Files.CopyCommand) && commands.Contains(vm.Files.CutCommand) &&
             commands.Contains(vm.Files.RecycleCommand) && commands.Contains(vm.Files.DeletePermanentlyCommand),
