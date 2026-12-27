@@ -4,6 +4,20 @@ namespace BasicOperations;
 public sealed class SettingsTests : TemporaryFolder
 {
     [TestMethod]
+    public void FirstLaunchImportsPreviousSettingsOnlyOnce()
+    {
+        string previous = Write("V1.ini", "[Interface]\nSelectedView=Gallery\n[Folders]\nPathFolderTree=Łódź\n");
+        byte[] before = File.ReadAllBytes(previous);
+        string current = At("V2/app.ini");
+        var settings = BrokerIni.LoadSettings(current, previous);
+        Assert.AreEqual("Gallery", settings.GetValue("Interface", "SelectedView"));
+        Assert.AreEqual("Łódź", settings.GetValue("Folders", "PathFolderTree"));
+        settings.SetValue("Interface", "SelectedView", "GalleryCan");
+        Assert.AreEqual("GalleryCan", BrokerIni.LoadSettings(current, previous).GetValue("Interface", "SelectedView"));
+        CollectionAssert.AreEqual(before, File.ReadAllBytes(previous));
+    }
+
+    [TestMethod]
     public void DefaultsRestoreMissingKeysWithoutOverwritingPreferences()
     {
         string path = Write("user.ini",

@@ -26,7 +26,7 @@ internal class BrokerIni //: IBrokerIni
     //dodać ładowanie default.ini z zasobów programu jak nie ma pliku ini w katalogu aplikacji
     /*
     string env = BrokerFile.GetUserAppDataPath;
-    string PathToExe = Path.Combine(env, "poligon pezeglądarka grafiki - AI CODEX.exe");
+    string PathToExe = Path.Combine(env, "poligon przeglądarka grafiki V2.exe");
     string PathToIco = Path.Combine(env, @"img\73042biohazard_109537(1).ico");
     */
     private readonly IniFile iniFile;
@@ -34,19 +34,31 @@ internal class BrokerIni //: IBrokerIni
 
     #region HEAD
 
-    public static IniFile LoadIni(string inis)
+    public static IniFile LoadIni(string inis, string? previous = null)
     {
         string local = Path.Combine(Directory.GetCurrentDirectory(), inis);
         string path = File.Exists(local) ? local : Path.Combine(BrokerFile.GetUserAppDataPath, inis);
+        return LoadSettings(path, previous);
+    }
+
+    internal static IniFile LoadSettings(string path, string? previous)
+    {
         string defaults = Path.Combine(AppContext.BaseDirectory, "Config", "default.ini");
-        var ini = new IniFile(path);
+        bool firstRun = !File.Exists(path);
+        var ini = new IniFile(firstRun && File.Exists(previous) ? previous : path);
         if (File.Exists(defaults))
             ini.ApplyDefaults(new IniFile(defaults));
-        if (!File.Exists(path)) ini.SaveAs(path);
+        if (firstRun) ini.SaveAs(path);
         return ini;
     }
 
-    public static IniFile LoadIniProject() => LoadIni(BrokerFile.GetProjectName + ".ini");
+    public static IniFile LoadIniProject()
+    {
+        const string oldName = "poligon pezeglądarka grafiki - AI CODEX";
+        string previous = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            oldName, oldName + ".ini");
+        return LoadIni(BrokerFile.GetProjectName + ".ini", previous);
+    }
     private IniFile GetIni()
     {
         if (iniFile == null)

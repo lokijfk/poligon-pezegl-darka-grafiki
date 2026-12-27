@@ -10,6 +10,6 @@
   <ItemGroup>
     <Compile Remove="GallerySmoke/**/*.cs" />
     <Compile Remove="BasicOperations/**/*.cs" />
-    <ProjectReference Include="../poligon pezeglądarka grafiki - AI CODEX/poligon pezeglądarka grafiki - AI CODEX.csproj" />
+    <ProjectReference Include="../poligon przeglądarka grafiki V2/poligon przeglądarka grafiki V2.csproj" />
   </ItemGroup>
 </Project>

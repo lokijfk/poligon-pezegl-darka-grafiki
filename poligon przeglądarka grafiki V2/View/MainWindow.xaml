@@ -14,7 +14,7 @@
         xmlns:ext="clr-namespace:poligon_pezeglądarka_grafiki.View.ext"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance vm:MainWindowViewModel}"
-        Title="Poligon - przeglądarka"
+        Title="poligon przeglądarka grafiki V2"
         d:DesignWidth="600" d:DesignHeight="450"
         MinHeight="450" MinWidth="600"
         Height="{Binding Height, Mode=TwoWay}" Width="{Binding Width, Mode=TwoWay}"

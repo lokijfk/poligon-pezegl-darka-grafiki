@@ -287,7 +287,7 @@ public partial class MainWindowViewModel : ObservableObject
     {
         //Debug.WriteLine("InsatallCanExecuteTest");
         string directoryApp = BrokerFile.GetUserAppDataPath;
-        string[] files = Directory.GetFiles(directoryApp);
+        string[] files = Directory.Exists(directoryApp) ? Directory.GetFiles(directoryApp) : [];
         string sourceDir = Directory.GetCurrentDirectory();
         if (files.Length > 1)
         {
@@ -416,12 +416,12 @@ public partial class MainWindowViewModel : ObservableObject
     private void ShortcutCall()
     {
         string env = BrokerFile.GetUserAppDataPath;
-        string PathToExe = Path.Combine(env, "poligon pezeglądarka grafiki - AI CODEX.exe");
-        string PathToIco = Path.Combine(env, @"poligon pezeglądarka grafiki - AI CODEX.exe");
-        string lnkFileName = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Desktop), "Poligon PG.lnk");
+        string PathToExe = Path.Combine(env, BrokerFile.GetProjectName + ".exe");
+        string PathToIco = PathToExe;
+        string lnkFileName = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Desktop), BrokerFile.GetProjectName + ".lnk");
         if (File.Exists(PathToExe) && File.Exists(PathToIco))
         {
-            Shortcut.Create(lnkFileName, PathToExe, null, env, "Poligon Przeglądarka Grafiki", string.Empty, PathToIco);
+            Shortcut.Create(lnkFileName, PathToExe, null, env, BrokerFile.GetProjectName, string.Empty, PathToIco);
         }
     }
 
@@ -826,12 +826,12 @@ public partial class MainWindowViewModel : ObservableObject
         //    object obj = null;
         //    if (BrokerRegistry.RegistryValueExists("HKCU",
         //    @"Software\Microsoft\Windows\CurrentVersion\ApplicationAssociationToasts",
-        //    @"Applications\poligon pezeglądarka grafiki - AI CODEX.exe_" + ext))
+        //    @"Applications\poligon przeglądarka grafiki V2.exe_" + ext))
         //    {
         //        obj = null;
         //        obj = BrokerRegistry.RegistryGetValue("HKCU",
         //            @"Software\Microsoft\Windows\CurrentVersion\ApplicationAssociationToasts",
-        //            @"Applications\poligon pezeglądarka grafiki - AI CODEX.exe_" + ext);
+        //            @"Applications\poligon przeglądarka grafiki V2.exe_" + ext);
         //        if (obj != null)
         //        {
         //            Debug.WriteLine($"Registry value for extension {ext}: {obj.GetType()}");
@@ -840,23 +840,23 @@ public partial class MainWindowViewModel : ObservableObject
                 
         //    Debug.WriteLine($"Pattern extension: {ext} in register : {BrokerRegistry.RegistryValueExists("HKCU",
         //    @"Software\Microsoft\Windows\CurrentVersion\ApplicationAssociationToasts",
-        //    @"Applications\poligon pezeglądarka grafiki - AI CODEX.exe_"+ext)}");
+        //    @"Applications\poligon przeglądarka grafiki V2.exe_"+ext)}");
         //}
        // Brokerregistry.RegistryGetSubKeyNames("HKCU", @"Software\Microsoft\Windows\CurrentVersion\ApplicationAssociationToasts").ToList().ForEach(static s => Debug.WriteLine($"Registry subkey: {s}"));
        //BrokerRegistry.RegistrySetValue("HKCU",
        //     @"Software\Microsoft\Windows\CurrentVersion\ApplicationAssociationToasts",
-       //     @"Applications\poligon pezeglądarka grafiki - AI CODEX.exe_.png", 0, RegistryValueKind.DWord);
+       //     @"Applications\poligon przeglądarka grafiki V2.exe_.png", 0, RegistryValueKind.DWord);
 
         //Debug.WriteLine($"rejestr: {BrokerRegistry.RegistryValueExists("HKCU", 
         //    @"Software\Microsoft\Windows\CurrentVersion\ApplicationAssociationToasts",
-        //    @"Applications\poligon pezeglądarka grafiki - AI CODEX.exe_.png")}");//działa
+        //    @"Applications\poligon przeglądarka grafiki V2.exe_.png")}");//działa
     }
 
     //na razie zostawiam ale raczej będzie do wyżucenia
     //public DateTime GetBuildDateFromVersion()
     //{
     //    Version version = Assembly.GetExecutingAssembly().GetName().Version;
-    //    // Wersja 1.0.* używa formatu: 
+    //    // Wersja 2.0.* używa formatu:
     //    // Major.Minor.DaysSinceBaseDate.SecondsSinceMidnight/2
     //    DateTime buildDate = new DateTime(2026, 4, 3).AddDays(version.Build).AddSeconds(version.Revision * 2);
     //    return buildDate;
@@ -977,6 +977,7 @@ public partial class MainWindowViewModel : ObservableObject
         catch (Exception ex)
         {
             MessageBox.Show(ex.Message, "Błąd zmiany nazwy pliku");
+            Log.Write(LogLevel.Error, "Nie zmieniono nazwy pliku: " + ex.Message);
         }
     }
 
@@ -996,6 +997,7 @@ public partial class MainWindowViewModel : ObservableObject
         catch (Exception ex)
         {
             MessageBox.Show(ex.Message, "Błąd zmiany nazwy folderu");
+            Log.Write(LogLevel.Error, "Nie zmieniono nazwy folderu: " + ex.Message);
         }
     }
 
@@ -1058,6 +1060,7 @@ public partial class MainWindowViewModel : ObservableObject
         catch (Exception ex)
         {
             MessageBox.Show(ex.Message, "Nie utworzono folderu");
+            Log.Write(LogLevel.Error, "Nie utworzono folderu: " + ex.Message);
         }
         return String.Empty;
     }
@@ -1131,6 +1134,7 @@ public partial class MainWindowViewModel : ObservableObject
         catch (Exception ex)
         {
             MessageBox.Show(ex.Message, "Nie usunięto folderu");
+            Log.Write(LogLevel.Error, "Nie usunięto folderu: " + ex.Message);
         }
         return false;
     }

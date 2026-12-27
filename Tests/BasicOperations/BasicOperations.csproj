@@ -11,6 +11,6 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.13.0" />
     <PackageReference Include="MSTest.TestAdapter" Version="3.8.3" />
     <PackageReference Include="MSTest.TestFramework" Version="3.8.3" />
-    <ProjectReference Include="../../poligon pezeglądarka grafiki - AI CODEX/poligon pezeglądarka grafiki - AI CODEX.csproj" />
+    <ProjectReference Include="../../poligon przeglądarka grafiki V2/poligon przeglądarka grafiki V2.csproj" />
   </ItemGroup>
 </Project>

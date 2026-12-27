@@ -8,8 +8,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <ApplicationIcon>img\73042biohazard_109537(1).ico</ApplicationIcon>
-	  <AssemblyVersion>1.0.*</AssemblyVersion>
-	  <FileVersion>1.0.*</FileVersion>
+    <Version>2.0.0-beta</Version>
+    <AssemblyVersion>2.0.*</AssemblyVersion>
+    <FileVersion>2.0.0.0</FileVersion>
 	  <Deterministic>false</Deterministic>
   </PropertyGroup>
 
