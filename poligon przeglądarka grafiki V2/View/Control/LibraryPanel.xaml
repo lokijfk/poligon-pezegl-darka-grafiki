@@ -43,11 +43,11 @@
                     </StackPanel>
                     <WrapPanel>
                         <Button Content="Ulubione" Command="{Binding ShowCommand}" CommandParameter="favorites"/>
-                        <ComboBox SelectedIndex="{Binding MinimumIndex}" Width="69" Margin="5,0" ToolTip="Minimalna ocena">
-                            <ComboBoxItem>≥ 1 ★</ComboBoxItem>
-                            <ComboBoxItem>≥ 2 ★</ComboBoxItem>
-                            <ComboBoxItem>≥ 3 ★</ComboBoxItem>
-                            <ComboBoxItem>≥ 4 ★</ComboBoxItem>
+                        <ComboBox SelectedIndex="{Binding RatingIndex}" Width="69" Margin="5,0" ToolTip="Dokładna ocena">
+                            <ComboBoxItem>1 ★</ComboBoxItem>
+                            <ComboBoxItem>2 ★</ComboBoxItem>
+                            <ComboBoxItem>3 ★</ComboBoxItem>
+                            <ComboBoxItem>4 ★</ComboBoxItem>
                             <ComboBoxItem>5 ★</ComboBoxItem>
                         </ComboBox>
                         <Button Content="Pokaż" Command="{Binding ShowCommand}" CommandParameter="rating" ToolTip="Pokaż według oceny"/>

@@ -17,7 +17,6 @@
     <UserControl.Resources>
         <ResourceDictionary>
             <BooleanToVisibilityConverter x:Key="ExifVisible"/>
-            <converters:WidthConverter x:Key="WidthConverter" />
             <converters:BooleanToVisibilityConverter x:Key="VisiblityConverter" />
             <converters:ListConverter x:Key="ListConverter" />
         </ResourceDictionary>
@@ -251,7 +250,7 @@
                 <DataTemplate>
                     <StackPanel x:Name="SP" Orientation="Vertical" >
                         <Grid>
-                            <Image Source="{Binding Image,Mode=OneWay}"
+                            <Image x:Name="Thumbnail" HorizontalAlignment="Center" Source="{Binding Image,Mode=OneWay}"
                                    Height="{Binding DataContext.ThumbnailHeight, RelativeSource={RelativeSource AncestorType=Window}}"/>
                             <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="4"
                                     Background="#DC321056" Padding="5,2" CornerRadius="3" IsHitTestVisible="False">
@@ -285,26 +284,13 @@
                                 <TextBlock Text="EXIF" Foreground="White" FontSize="10" FontWeight="SemiBold"/>
                             </Border>
                         </Grid>
-                        <Grid Width="{Binding Image.Width,Converter={StaticResource WidthConverter}}"
+                        <Grid Style="{StaticResource ThumbnailCaptionArea}"
                               Visibility="{Binding RelativeSource={RelativeSource Mode=FindAncestor, 
                                                         AncestorType={x:Type Window}}, Path=DataContext.Writings,
                                         Converter={StaticResource BooleanToVisibilityConverter}}"
                               >
-                        <!--Grid Width="{Binding RelativeSource={RelativeSource Mode=FindAncestor, 
-                                                        AncestorType={x:Type StackPanel}} }"-->
-                            <TextBlock               
-                            Text="{Binding Name}" Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
-                                Width="{Binding Image.Width,Converter={StaticResource WidthConverter}}"
-                                TextAlignment="Center">
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="TextWrapping" Value="Wrap" />               
-                                    </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
-                            <TextBox Text="{Binding Name,Mode=OneWay}" 
-                                     Width="{Binding Image.Width,Converter={StaticResource WidthConverter}}" 
-                                     Visibility="Hidden">                                      
+                            <TextBlock x:Name="FileCaption" Text="{Binding Name}" Style="{StaticResource ThumbnailCaption}"/>
+                            <TextBox Text="{Binding Name,Mode=OneWay}" Visibility="Collapsed">
                                 <TextBox.Style>
                                     <Style TargetType="TextBox">
                                         <Setter Property="TextWrapping" Value="Wrap" />

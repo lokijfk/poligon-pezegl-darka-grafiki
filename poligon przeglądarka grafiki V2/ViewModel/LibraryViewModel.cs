@@ -6,7 +6,7 @@ using poligon_pezeglądarka_grafiki.Services;
 namespace poligon_pezeglądarka_grafiki.ViewModel;
 
 /// <summary>Zakres biblioteki niezależny od późniejszych zmian pól formularza.</summary>
-internal sealed record LibraryScope(string Kind, string Value = "", int Minimum = 0);
+internal sealed record LibraryScope(string Kind, string Value = "", int Rating = 0);
 
 /// <summary>Organizacja zaznaczonych zdjęć i widoki łączące pliki z wielu katalogów.</summary>
 public sealed partial class LibraryViewModel : ObservableObject
@@ -19,7 +19,7 @@ public sealed partial class LibraryViewModel : ObservableObject
     private Func<PhotoLabels, bool>? matches;
     internal LibraryScope? CurrentScope { get; private set; }
     internal int FavoriteCount => store.FavoriteCount;
-    internal int HighestRating => store.HighestRating;
+    internal IEnumerable<int> UsedRatings => store.UsedRatings;
     internal event Action? ChoicesChanged;
     private static readonly StringComparer Names = StringComparer.OrdinalIgnoreCase;
 
@@ -45,7 +45,7 @@ public sealed partial class LibraryViewModel : ObservableObject
     [ObservableProperty] private string newAlbum = "";
     [ObservableProperty] private string message = "";
     [ObservableProperty] private string title = "";
-    [ObservableProperty] private int minimumIndex;
+    [ObservableProperty] private int ratingIndex;
     /// <summary>Lista nazw dostępnych w edytowalnym polu tagów.</summary>
     public string[] Tags => store.Tags.ToArray();
     /// <summary>Lista albumów obejmuje także puste albumy.</summary>
@@ -100,7 +100,7 @@ public sealed partial class LibraryViewModel : ObservableObject
     [RelayCommand]
     private void Show(string kind)
     {
-        if (SelectScope(new(kind, kind == "album" ? Album : Tag, MinimumIndex + 1))) reload();
+        if (SelectScope(new(kind, kind == "album" ? Album : Tag, RatingIndex + 1))) reload();
     }
 
     /// <summary>Ustawia zakres przed wspólnym odczytem biblioteki i kryteriów wyszukiwania.</summary>
@@ -113,9 +113,10 @@ public sealed partial class LibraryViewModel : ObservableObject
             {
                 case "favorites": Scope("Ulubione", p => p.Favorite, new(kind)); break;
                 case "rating":
-                    int min = choice.Minimum;
-                    MinimumIndex = min - 1;
-                    Scope($"Ocena od {min} ★", p => p.Rating >= min, new(kind, Minimum: min));
+                    int rating = choice.Rating;
+                    if (rating is < 1 or > 5) throw new ArgumentException("Wybierz ocenę od 1 do 5.");
+                    RatingIndex = rating - 1;
+                    Scope($"Ocena: {rating} ★", p => p.Rating == rating, new(kind, Rating: rating));
                     break;
                 case "tag":
                     var t = PhotoLibrary.Label(choice.Value);

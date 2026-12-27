@@ -41,15 +41,37 @@ internal class BrokerIni //: IBrokerIni
     }
 
     /// <summary>Przy pierwszym uruchomieniu uwzględnia poprzednią konfigurację i uzupełnia brakujące wartości domyślne.</summary>
-    internal static IniFile LoadSettings(string path, string? previous)
+    internal static IniFile LoadSettings(string path, string? previous, Func<bool>? darkPreference = null)
     {
         string defaults = Path.Combine(AppContext.BaseDirectory, "Config", "default.ini");
         bool firstRun = !File.Exists(path);
         var ini = new IniFile(firstRun && File.Exists(previous) ? previous : path);
-        if (File.Exists(defaults))
-            ini.ApplyDefaults(new IniFile(defaults));
+        if (!bool.TryParse(ini.GetValue("Interface", nameof(SwitchToggleButton)), out _))
+        {
+            // Wybór systemowy rozstrzygamy przed zapisem nowego pliku, bez zmieniania importowanego INI.
+            bool dark = darkPreference?.Invoke() ?? WindowsDarkMode();
+            ini.ReadOnly = true;
+            ini.SetValue("Interface", nameof(SwitchToggleButton), dark.ToString());
+            ini.ReadOnly = false;
+        }
+        if (File.Exists(defaults)) ini.ApplyDefaults(new IniFile(defaults));
         if (firstRun) ini.SaveAs(path);
         return ini;
+    }
+
+    /// <summary>Odczytuje motyw aplikacji bieżącego użytkownika. Przy braku ustawienia używa kremowego.</summary>
+    private static bool WindowsDarkMode()
+    {
+        try
+        {
+            return Microsoft.Win32.Registry.GetValue(
+                @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
+                "AppsUseLightTheme", null) is 0;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            return false;
+        }
     }
 
     /// <summary>Dobiera plik INI do nazwy programu i uwzględnia poprzednią wersję.</summary>
@@ -140,6 +162,13 @@ internal class BrokerIni //: IBrokerIni
         set => SetBoolValue(GetCurrentMethod(), value, "Interface");
     }
 
+    /// <summary>Skraca długie podpisy do jednego wiersza pod miniaturą.</summary>
+    public bool SingleLineCaptions
+    {
+        get => bool.TryParse(GetStringValue(nameof(SingleLineCaptions), "Interface"), out bool enabled) && enabled;
+        set => SetBoolValue(nameof(SingleLineCaptions), value, "Interface");
+    }
+
     /// <summary>Czas prezentacji zdjęcia po zakończeniu odczytu.</summary>
     public int SlideSeconds
     {
@@ -153,6 +182,13 @@ internal class BrokerIni //: IBrokerIni
     {
         get => bool.TryParse(GetStringValue(nameof(RepeatSlides), "Interface"), out bool repeat) && repeat;
         set => SetBoolValue(nameof(RepeatSlides), value, "Interface");
+    }
+
+    /// <summary>Rolka zmienia zdjęcia na pełnym ekranie, a z Ctrl reguluje skalę.</summary>
+    public bool WheelChangesPhoto
+    {
+        get => bool.TryParse(GetStringValue(nameof(WheelChangesPhoto), "Interface"), out bool enabled) && enabled;
+        set => SetBoolValue(nameof(WheelChangesPhoto), value, "Interface");
     }
 
     /// <summary>Procent dostępnej szerokości i wysokości przy dopasowaniu zdjęcia do ekranu.</summary>
@@ -215,7 +251,8 @@ internal class BrokerIni //: IBrokerIni
     {
         string path = Path.Combine(AppContext.BaseDirectory, "Config", "default.ini");
         if (!File.Exists(path)) throw new FileNotFoundException("Brak pliku Config/default.ini.");
-        var defaults = new IniFile(path);
+        var defaults = new IniFile(path) { ReadOnly = true };
+        defaults.SetValue("Interface", nameof(SwitchToggleButton), WindowsDarkMode().ToString());
         iniFile.Update(copy =>
         {
             foreach (string section in new[] { "Interface", "Sortowanie", "Color" })
@@ -294,7 +331,7 @@ internal class BrokerIni //: IBrokerIni
     /// <summary>Stan przełącznika ciemnego motywu.</summary>
     public bool SwitchToggleButton
     {
-        get => GetBoolValue(GetCurrentMethod(), "Interface");
+        get => bool.TryParse(GetStringValue(nameof(SwitchToggleButton), "Interface"), out bool dark) ? dark : WindowsDarkMode();
         set => SetBoolValue(GetCurrentMethod(), value, "Interface");
     }
 

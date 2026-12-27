@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
              xmlns:local="clr-namespace:poligon_pezeglądarka_grafiki"
+             xmlns:converters="clr-namespace:poligon_pezeglądarka_grafiki.View.Converters"
              Startup="Application_Startup">
     <Application.Resources>
         <ResourceDictionary>
@@ -14,6 +15,27 @@
                 <ResourceDictionary Source="style/MaterialDesignThemes.Overrides.xaml" />
 
             </ResourceDictionary.MergedDictionaries>
+            <converters:WidthConverter x:Key="WidthConverter"/>
+            <Style x:Key="ThumbnailCaptionArea" TargetType="Grid">
+                <Setter Property="Width" Value="{Binding Image.Width, Converter={StaticResource WidthConverter}, FallbackValue=200}"/>
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding DataContext.Preferences.SingleLineCaptions, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
+                        <Setter Property="Width" Value="{Binding ActualWidth, ElementName=Thumbnail}"/>
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+            <Style x:Key="ThumbnailCaption" TargetType="TextBlock">
+                <Setter Property="TextAlignment" Value="Center"/>
+                <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Foreground}"/>
+                <Setter Property="TextWrapping" Value="Wrap"/>
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding DataContext.Preferences.SingleLineCaptions, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
+                        <Setter Property="TextWrapping" Value="NoWrap"/>
+                        <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                        <Setter Property="ToolTip" Value="{Binding Name}"/>
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

@@ -24,7 +24,7 @@ internal static class Program
             Environment.CurrentDirectory = root.FullName;
             string small = root.CreateSubdirectory("mały").FullName;
             string large = root.CreateSubdirectory("duży").FullName;
-            string file = Path.Combine(small, "zdjęcie.PNG");
+            string file = Path.Combine(small, "zdjęcie z bardzo długą nazwą do sprawdzenia szerokości podpisów.PNG");
             var encoder = new PngBitmapEncoder();
             encoder.Frames.Add(BitmapFrame.Create(BitmapSource.Create(2, 1, 96, 96,
                 PixelFormats.Bgr24, null, new byte[6], 6)));
@@ -93,8 +93,19 @@ internal static class Program
             window.GetBindingExpression(FrameworkElement.WidthProperty)?.ResolvedSource == vm.Shell,
             "powiązania stanu i rozmiaru okna");
         bool theme = vm.Shell.DarkMode;
+        var navigationPanel = (System.Windows.Controls.DockPanel)window.FindName("NavigationPanel");
         vm.Shell.DarkMode = !theme;
         Check(BrokerIni.GetBroker().SwitchToggleButton != theme, "zapis zmiany motywu");
+        vm.Shell.DarkMode = false;
+        await window.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        Check(((SolidColorBrush)window.Background).Color == Color.FromRgb(246, 239, 222),
+            "kremowe tło okna w jasnym motywie");
+        Check(navigationPanel.Background is SolidColorBrush sidebarBrush && sidebarBrush.Color == Color.FromRgb(237, 227, 207),
+            "panel drzewa ma ciemniejszy odcień kremu");
+        vm.Shell.DarkMode = true;
+        await window.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        Check(((SolidColorBrush)window.Background).Color.R < 100, "powrót z kremowego do ciemnego motywu");
+        Check(navigationPanel.Background == null, "ciemny motyw usuwa kremowe tło drzewa");
         vm.Shell.DarkMode = theme;
         Check(GalleryDragDrop.ChooseEffect(DragDropEffects.Copy, false) == DragDropEffects.Copy &&
             GalleryDragDrop.ChooseEffect(DragDropEffects.Move, true) == DragDropEffects.None &&
@@ -181,6 +192,31 @@ internal static class Program
             Path.GetDirectoryName(vm.Photos[0].Path) == small.Path &&
             vm.Photos[0].Image is BitmapImage { IsFrozen: true, PixelHeight: 200 },
             "zmiana folderu podczas ładowania");
+        foreach (var mode in new[] { "GalleryCan", "Gallery" })
+        {
+            vm.SelectionChangedCommand.Execute(mode);
+            await WaitFor(() => vm.Lock == Marker.End && vm.Photos.Count == 1);
+            var view = (FrameworkElement)vm.SelectedViewModel;
+            var items = (System.Windows.Controls.ListBox)view.FindName("Lista");
+            await WaitFor(() => items.ItemContainerGenerator.ContainerFromIndex(0) != null);
+            var tile = items.ItemContainerGenerator.ContainerFromIndex(0);
+            var caption = FindVisual<System.Windows.Controls.TextBlock>(tile, "FileCaption")!;
+            var image = FindVisual<System.Windows.Controls.Image>(tile, "Thumbnail")!;
+            await WaitFor(() => caption.ActualHeight > 0 && image.ActualWidth > 0);
+            double wrapped = caption.ActualHeight;
+            double originalWidth = image.ActualWidth;
+            Check(caption.TextWrapping == TextWrapping.Wrap, mode + " domyślnie zawija nazwy");
+            vm.Preferences.SingleLineCaptions = true;
+            vm.ThumbnailHeight = 120;
+            await window.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            Check(Math.Abs(caption.ActualWidth - image.ActualWidth) < 1 && image.ActualWidth > 0 && image.ActualWidth < originalWidth,
+                $"{mode} podpis {caption.ActualWidth:F1}, miniatura {image.ActualWidth:F1} × {image.ActualHeight:F1} po zmianie rozmiaru");
+            Check(caption.TextWrapping == TextWrapping.NoWrap && caption.TextTrimming == TextTrimming.CharacterEllipsis &&
+                caption.ActualHeight < wrapped && caption.ToolTip as string == Path.GetFileName(source) &&
+                new BrokerIni().SingleLineCaptions, mode + " jeden wiersz, wielokropek, pełna nazwa i zapis INI");
+            vm.ThumbnailHeight = 200;
+            vm.Preferences.SingleLineCaptions = false;
+        }
         vm.SelectionChangedCommand.Execute("Settings");
         var settings = (FrameworkElement)vm.SelectedViewModel;
         await WaitFor(() => settings.IsLoaded);
@@ -325,6 +361,11 @@ internal static class Program
         Check(vm.Shortcuts.Single() == history, "usunięcie ostatniego serca ukrywa pustą bibliotekę");
         heart.Command.Execute(heart.CommandParameter);
         lib.MarkCommand.Execute("4");
+        list.SelectedIndex = 1;
+        lib.MarkCommand.Execute("5");
+        var ratings = vm.Shortcuts.First().Children.Single(x => x.Label == "Oceny").Children;
+        Check(ratings.Select(x => x.Label).SequenceEqual(["4 ★", "5 ★"]), "drzewo ukrywa nieużywane oceny");
+        list.SelectedIndex = 0;
         ((System.Windows.Controls.ComboBox)libraryPanel.FindName("TagInput")).Text = "Góry";
         lib.MarkCommand.Execute("tag+");
         ((System.Windows.Controls.ComboBox)libraryPanel.FindName("AlbumInput")).Text = "Wakacje";
@@ -352,7 +393,7 @@ internal static class Program
         var libraryNode = (System.Windows.Controls.TreeViewItem)shortcutTree.ItemContainerGenerator.ContainerFromIndex(0);
         Check(libraryNode.IsExpanded && libraryNode.Items.Count == 4, "rozwinięta biblioteka w panelu drzewa");
         var favoriteNode = (System.Windows.Controls.TreeViewItem)libraryNode.ItemContainerGenerator.ContainerFromIndex(0);
-        var favoriteButton = FindOpenButton(favoriteNode);
+        var favoriteButton = FindVisual<System.Windows.Controls.Button>(favoriteNode, "OpenLink");
         Check(favoriteButton is { IsVisible: true } && favoriteButton.Command == links.First().Open,
             "widoczny przycisk ulubionych połączony z poleceniem");
         favoriteButton!.Command.Execute(null);
@@ -372,11 +413,18 @@ internal static class Program
             "czyszczenie historii zachowuje bibliotekę i bieżące wyniki");
         foreach (var filter in new[] { "favorites", "rating", "tag" })
         {
-            lib.MinimumIndex = 3;
+            lib.RatingIndex = 3;
             lib.ShowCommand.Execute(filter);
             await WaitFor(() => vm.Lock == Marker.End);
             Check(vm.Photos.Single().Name == "000.png", "filtr biblioteki " + filter);
         }
+        ratings.Last().Open!.Execute(null);
+        await WaitFor(() => vm.Lock == Marker.End);
+        Check(vm.Photos.Single().Name == "001.png", "grupa 5 ★ zawiera tylko zdjęcie z pięcioma gwiazdkami");
+        list.SelectedIndex = 0;
+        lib.MarkCommand.Execute("0");
+        await WaitFor(() => vm.Lock == Marker.End);
+        Check(vm.Photos.Count == 0 && ratings.Single().Label == "4 ★", "usunięcie ostatniej oceny ukrywa jej grupę");
         lib.ShowCommand.Execute("album");
         await WaitFor(() => vm.Lock == Marker.End);
         list.SelectedIndex = 0;
@@ -512,6 +560,7 @@ internal static class Program
         Check(preferences.FullscreenFitPercent == 95, "domyślne dopasowanie po resecie");
         Check(preferences.AutoRotateExif, "domyślna orientacja EXIF po resecie");
         Check(preferences.SlideSeconds == 5 && !preferences.RepeatSlides, "domyślne ustawienia pokazu");
+        Check(!preferences.WheelChangesPhoto, "reset przywraca skalowanie rolką");
         Check(!preferences.CheckOnStartup, "reset wyglądu nie włącza ponownie połączeń z GitHubem");
         Check(preferences.VisibleStatusBar && !preferences.HideEmpty && vm.Tree.Count == 2 &&
             vm.Tree[0].Children.Count == 1 && preferences.ExtensionText.Contains(".jpg") &&
@@ -528,11 +577,11 @@ internal static class Program
             "zamykanie okna usuwa historię i zachowuje bibliotekę");
     }
 
-    static System.Windows.Controls.Button? FindOpenButton(DependencyObject parent)
+    static T? FindVisual<T>(DependencyObject parent, string name) where T : FrameworkElement
     {
-        if (parent is System.Windows.Controls.Button { Name: "OpenLink" } button) return button;
+        if (parent is T element && element.Name == name) return element;
         for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
-            if (FindOpenButton(VisualTreeHelper.GetChild(parent, i)) is { } child) return child;
+            if (FindVisual<T>(VisualTreeHelper.GetChild(parent, i), name) is { } child) return child;
         return null;
     }
 
@@ -632,6 +681,19 @@ internal static class Program
                 "pełny ekran 1:1 uwzględnia skalowanie DPI");
             window.ZoomAt(new Point(1, 1), 2);
             Check(window.Zoom == 2, "powiększenie obrazu");
+            var cursor = new Point(1, 1);
+            await window.HandleWheelAsync(120, false, cursor);
+            Check(Math.Abs(window.Zoom - 2.4) < 0.001 && preview.Index == 73, "domyślnie rolka powiększa");
+            vm.Preferences.WheelChangesPhoto = true;
+            Check(new BrokerIni().WheelChangesPhoto, "zapis ustawienia rolki");
+            await window.HandleWheelAsync(-120, true, cursor);
+            Check(Math.Abs(window.Zoom - 2) < 0.001 && preview.Index == 73, "Ctrl i rolka pomniejszają bez zmiany zdjęcia");
+            await window.HandleWheelAsync(60, false, cursor);
+            Check(preview.Index == 73, "częściowy obrót rolki czeka na pełny skok");
+            await window.HandleWheelAsync(60, false, cursor);
+            Check(preview.Index == 72, "rolka w górę pokazuje poprzednie zdjęcie");
+            await window.HandleWheelAsync(-120, false, cursor);
+            Check(preview.Index == 73, "rolka w dół pokazuje następne zdjęcie");
             Press(Key.D0);
             Press(Key.I);
             var details = (PhotoDetails)window.FindName("DetailsPanel");

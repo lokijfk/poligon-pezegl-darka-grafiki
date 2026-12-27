@@ -19,14 +19,14 @@ public sealed class GalleryPanel : VirtualizingPanel, IScrollInfo
     private int first;
     /// <summary>Wysokość używana do wyliczenia układu.</summary>
     private double height;
-    /// <summary>Określa, czy zarezerwować miejsce na podpisy.</summary>
-    private bool captions;
+    /// <summary>Wysokość zarezerwowana na podpis w bieżącym trybie.</summary>
+    private double captionHeight;
 
     /// <summary>Wyznacza pozycje na podstawie proporcji zdjęć i szerokości widoku.</summary>
     private void LayoutItems(ItemCollection items)
     {
         double x = 0, y = 0;
-        double row = height + (captions ? 88 : 8);
+        double row = height + captionHeight + 8;
         bounds = new Rect[items.Count];
         for (int i = 0; i < items.Count; i++)
         {
@@ -49,12 +49,13 @@ public sealed class GalleryPanel : VirtualizingPanel, IScrollInfo
         var owner = ItemsControl.GetItemsOwner(this);
         if (owner?.DataContext is not MainWindowViewModel vm ||
             !double.IsFinite(size.Width) || !double.IsFinite(size.Height)) return new Size();
+        double nextCaptionHeight = !vm.Writings ? 0 : vm.Preferences.SingleLineCaptions ? 28 : 80;
         bool layout = bounds.Length != owner.Items.Count || ViewportWidth != size.Width ||
-            height != vm.ThumbnailHeight || captions != vm.Writings || owner.Items.Count <= 100;
+            height != vm.ThumbnailHeight || captionHeight != nextCaptionHeight || owner.Items.Count <= 100;
         ViewportWidth = size.Width;
         ViewportHeight = size.Height;
         height = Math.Max(1, vm.ThumbnailHeight);
-        captions = vm.Writings;
+        captionHeight = nextCaptionHeight;
         if (layout) LayoutItems(owner.Items);
         VerticalOffset = Clamp(VerticalOffset);
         ScrollOwner?.InvalidateScrollInfo();

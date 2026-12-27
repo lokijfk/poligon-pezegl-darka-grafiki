@@ -153,10 +153,29 @@ public partial class ViewWindow : Window
         Canvas.SetTop(Picture, origin.Y);
     }
 
-    /// <summary>Zmienia skalę kółkiem myszy.</summary>
-    private void Wheel(object sender, MouseWheelEventArgs e)
+    /// <summary>Sumuje częściowe kroki rolki precyzyjnej do pełnego skoku.</summary>
+    private int wheelRemainder;
+
+    private async void Wheel(object sender, MouseWheelEventArgs e)
     {
-        ZoomAt(e.GetPosition(Surface), Math.Pow(1.2, e.Delta / 120.0));
+        e.Handled = true;
+        await HandleWheelAsync(e.Delta, Keyboard.Modifiers.HasFlag(ModifierKeys.Control), e.GetPosition(Surface));
+    }
+
+    /// <summary>Rolka w dół przechodzi do następnego zdjęcia. Ctrl zawsze skaluje względem kursora.</summary>
+    internal async Task HandleWheelAsync(int delta, bool control, Point cursor)
+    {
+        if (control || !BrokerIni.GetBroker().WheelChangesPhoto)
+        {
+            wheelRemainder = 0;
+            ZoomAt(cursor, Math.Pow(1.2, delta / 120.0));
+            return;
+        }
+        if (Math.Sign(delta) != Math.Sign(wheelRemainder)) wheelRemainder = 0;
+        wheelRemainder += delta;
+        int steps = wheelRemainder / 120;
+        wheelRemainder %= 120;
+        if (steps != 0) await Viewer.MoveAsync(-steps);
     }
 
     /// <summary>Rozpoczyna przesuwanie lub przełącza dopasowanie i rozmiar rzeczywisty.</summary>

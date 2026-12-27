@@ -19,7 +19,7 @@ public sealed partial class WindowViewModel : ObservableObject
         this.settings = settings;
         if (State == WindowState.Minimized) State = WindowState.Normal;
         darkMode = settings.SwitchToggleButton;
-        ApplyTheme();
+        ApplyTheme(darkMode);
         RefreshButtons();
     }
 
@@ -34,17 +34,25 @@ public sealed partial class WindowViewModel : ObservableObject
     partial void OnDarkModeChanged(bool value)
     {
         settings.SwitchToggleButton = value;
-        ApplyTheme();
+        ApplyTheme(value);
     }
 
     /// <summary>Ustawia kolory i jasność motywu Material Design.</summary>
-    private void ApplyTheme()
+    internal static void ApplyTheme(bool dark)
     {
         var palette = new PaletteHelper();
         var theme = palette.GetTheme();
-        theme.SetPrimaryColor(DarkMode ? Colors.Blue : Colors.Red);
-        theme.SetSecondaryColor(DarkMode ? Colors.Violet : Colors.Yellow);
-        theme.SetBaseTheme(DarkMode ? BaseTheme.Dark : BaseTheme.Light);
+        theme.SetBaseTheme(dark ? BaseTheme.Dark : BaseTheme.Light);
+        theme.SetPrimaryColor(dark ? Colors.Blue : Color.FromRgb(89, 55, 124));
+        theme.SetSecondaryColor(dark ? Colors.Violet : Color.FromRgb(142, 80, 31));
+        if (!dark)
+        {
+            theme.Background = Color.FromRgb(246, 239, 222);
+            theme.Foreground = Color.FromRgb(50, 42, 35);
+            theme.Cards.Background = Color.FromRgb(255, 249, 235);
+            theme.StatusBars.Background = theme.ToolBars.Background = Color.FromRgb(230, 218, 196);
+            theme.GridSplitters.Background = theme.Separators.Background = Color.FromRgb(181, 164, 139);
+        }
         palette.SetTheme(theme);
     }
 

@@ -237,7 +237,16 @@
                                 <ColumnDefinition  Width="*"/>
                             </Grid.ColumnDefinitions>
                             
-                        <DockPanel MinWidth="220">
+                        <DockPanel x:Name="NavigationPanel" MinWidth="220">
+                            <DockPanel.Style>
+                                <Style TargetType="DockPanel">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Shell.DarkMode}" Value="False">
+                                            <Setter Property="Background" Value="#EDE3CF"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </DockPanel.Style>
                             <TreeView x:Name="ShortcutTree" DockPanel.Dock="Top" ItemsSource="{Binding Shortcuts}"
                                       MaxHeight="210" BorderThickness="0" Padding="0" Background="Transparent"
                                       ScrollViewer.HorizontalScrollBarVisibility="Disabled">
@@ -294,7 +303,7 @@
                                     </Style>
                                 </TextBlock.Style>
                             </TextBlock>
-                            <TreeView  x:Name="TreeViewX" MinWidth="220" ItemsSource="{Binding Tree}"
+                            <TreeView x:Name="TreeViewX" MinWidth="220" ItemsSource="{Binding Tree}" Background="Transparent"
                                             ScrollViewer.CanContentScroll="True"                      
                                             
                                            AllowDrop="True"  Drop="TreeView_Drop"
@@ -378,6 +387,9 @@
                                                             AncestorType={x:Type TreeViewItem}}, Path=IsSelected}" Value="false">
                                                             <Setter Property="Foreground" Value="Yellow" />
                                                         </DataTrigger>
+                                                        <DataTrigger Binding="{Binding DataContext.Shell.DarkMode, RelativeSource={RelativeSource AncestorType=Window}}" Value="False">
+                                                            <Setter Property="Foreground" Value="#925919"/>
+                                                        </DataTrigger>
                                                         <DataTrigger Binding="{Binding  RelativeSource={RelativeSource Mode=FindAncestor,
                                                             AncestorType={x:Type TreeViewItem}}, Path=IsExpanded,Mode=OneWay}" Value="true">
                                                             <Setter Property="Kind" Value="FolderOpen" />
@@ -455,7 +467,7 @@
                                 
                         </Grid>
                         </materialDesign:DialogHost>
-                        <StatusBar Grid.Row="2" Background="{DynamicResource MaterialDesignToolBarBackground}"
+                        <StatusBar Grid.Row="2"
                                    Visibility="{Binding Preferences.VisibleStatusBar, Converter={StaticResource BooleanToVisibilityConverter}}"
                                      >
                             <StatusBarItem >

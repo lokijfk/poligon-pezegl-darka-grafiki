@@ -119,6 +119,8 @@ public sealed partial class SettingsViewModel : ObservableObject
             OnPropertyChanged(nameof(VisibleStatusBar));
             OnPropertyChanged(nameof(VisibleFilesInTree));
             OnPropertyChanged(nameof(FullscreenFitPercent));
+            OnPropertyChanged(nameof(WheelChangesPhoto));
+            OnPropertyChanged(nameof(SingleLineCaptions));
             OnPropertyChanged(nameof(SlideSeconds));
             OnPropertyChanged(nameof(RepeatSlides));
             OnPropertyChanged(nameof(AutoRotateExif));
@@ -169,11 +171,25 @@ public sealed partial class SettingsViewModel : ObservableObject
         set => SetProperty(settings.VisibleStatusBar, value, settings, static (u, n) => u.VisibleStatusBar = n);
     }
 
+    /// <summary>Przełącza działanie rolki w pełnoekranowym podglądzie zdjęć.</summary>
+    public bool WheelChangesPhoto
+    {
+        get => settings.WheelChangesPhoto;
+        set => SetProperty(settings.WheelChangesPhoto, value, settings, static (s, n) => s.WheelChangesPhoto = n);
+    }
+
     /// <summary>Rozmiar zdjęcia w trybie dopasowania, niezależny od skali 1:1.</summary>
     public int FullscreenFitPercent
     {
         get => settings.FullscreenFitPercent;
         set => SetProperty(settings.FullscreenFitPercent, value, settings, static (s, n) => s.FullscreenFitPercent = n);
+    }
+
+    /// <summary>Wyświetlanie nazw z wielokropkiem zamiast zawijania.</summary>
+    public bool SingleLineCaptions
+    {
+        get => settings.SingleLineCaptions;
+        set => SetProperty(settings.SingleLineCaptions, value, settings, static (s, n) => s.SingleLineCaptions = n);
     }
 
     /// <summary>Liczba sekund na obejrzenie jednego zdjęcia.</summary>

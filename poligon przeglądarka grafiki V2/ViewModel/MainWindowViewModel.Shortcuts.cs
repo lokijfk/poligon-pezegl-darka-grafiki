@@ -46,7 +46,7 @@ public partial class MainWindowViewModel
         if (count > 0) items.Add(Link($"♥  Ulubione ({count})", new("favorites")));
         Fill(albums, Library.Albums.Select(a => Link(a, new("album", a))));
         Fill(tags, Library.Tags.Select(t => Link(t, new("tag", t))));
-        Fill(ratings, Enumerable.Range(1, Library.HighestRating).Select(n => Link($"Od {n} ★", new("rating", Minimum: n))));
+        Fill(ratings, Library.UsedRatings.Select(n => Link($"{n} ★", new("rating", Rating: n))));
         if (items.Count == 0) Shortcuts.Remove(libraryRoot);
         else if (!Shortcuts.Contains(libraryRoot)) Shortcuts.Insert(0, libraryRoot);
 

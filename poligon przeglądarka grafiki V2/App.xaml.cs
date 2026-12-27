@@ -49,7 +49,9 @@ public partial class App : Application
     /// <summary>Wybiera okno startowe zależnie od argumentów wywołania.</summary>
     private async void Application_Startup(object sender, StartupEventArgs e)
     {
-        Window window = e.Args.Length > 0 && File.Exists(e.Args[0])
+        bool standalone = e.Args.Length > 0 && File.Exists(e.Args[0]);
+        if (standalone) WindowViewModel.ApplyTheme(BrokerIni.GetBroker().SwitchToggleButton);
+        Window window = standalone
             ? new ViewWindow { DataContext = new ViewWindowViewModel(e.Args[0]) }
             : new MainWindow { DataContext = new MainWindowViewModel() };
         window.Show();

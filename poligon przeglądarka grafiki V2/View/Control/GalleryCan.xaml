@@ -17,7 +17,6 @@
              >
     <UserControl.Resources>
         <ResourceDictionary>
-            <converters:WidthConverter x:Key="WidthConverter" />
             <converters:BooleanToVisibilityConverter x:Key="VisiblityConverter" />
             <converters:ListConverter x:Key="ListConverter" />
         </ResourceDictionary>
@@ -138,29 +137,16 @@
                         <!-- trzeba też dopracować wysokość całego ListBoxa, ale tu są potrzeben obliczenia -->
                         <!-- myślę ze to by się przydało zrobić jako zachowani bo nie wiem czy BC to przejdzie -->
                         <StackPanel x:Name="SP" Orientation="Vertical" >
-                            <Image Source="{Binding Image,Mode=OneWay}" 
+                            <Image x:Name="Thumbnail" HorizontalAlignment="Center" Source="{Binding Image,Mode=OneWay}"
                                Height="{Binding RelativeSource={RelativeSource Mode=FindAncestor, 
                                                         AncestorType={x:Type Window}}, Path=DataContext.ThumbnailHeight}"/>
-                            <Grid Width="{Binding Image.Width,Converter={StaticResource WidthConverter}}"
+                            <Grid Style="{StaticResource ThumbnailCaptionArea}"
                               Visibility="{Binding RelativeSource={RelativeSource Mode=FindAncestor, 
                                                         AncestorType={x:Type Window}}, Path=DataContext.Writings,
                                         Converter={StaticResource BooleanToVisibilityConverter}}"
                               >
-                                <!--Grid Width="{Binding RelativeSource={RelativeSource Mode=FindAncestor, 
-                                                        AncestorType={x:Type StackPanel}} }"-->
-                                <TextBlock               
-                            Text="{Binding Name}" Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
-                                Width="{Binding Image.Width,Converter={StaticResource WidthConverter}}"
-                                TextAlignment="Center">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock">
-                                            <Setter Property="TextWrapping" Value="Wrap" />
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                                <TextBox Text="{Binding Name,Mode=OneWay}" 
-                                     Width="{Binding Image.Width,Converter={StaticResource WidthConverter}}" 
-                                     Visibility="Hidden">
+                                <TextBlock x:Name="FileCaption" Text="{Binding Name}" Style="{StaticResource ThumbnailCaption}"/>
+                                <TextBox Text="{Binding Name,Mode=OneWay}" Visibility="Collapsed">
                                     <TextBox.Style>
                                         <Style TargetType="TextBox">
                                             <Setter Property="TextWrapping" Value="Wrap" />

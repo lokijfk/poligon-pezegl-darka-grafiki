@@ -3,6 +3,19 @@ namespace BasicOperations;
 [TestClass]
 public sealed class SettingsTests : TemporaryFolder
 {
+    [DataTestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void FirstStartUsesWindowsThemeAndKeepsLaterChoice(bool dark)
+    {
+        string path = At("profile.ini");
+        var ini = BrokerIni.LoadSettings(path, null, () => dark);
+        Assert.AreEqual(dark, new IniFile(path).GetBoolValue("Interface", "SwitchToggleButton"));
+        ini.SetValue("Interface", "SwitchToggleButton", (!dark).ToString());
+        var next = BrokerIni.LoadSettings(path, null, () => throw new AssertFailedException("Nadpisanie wyboru użytkownika"));
+        Assert.AreEqual(!dark, next.GetBoolValue("Interface", "SwitchToggleButton"));
+    }
+
     [TestMethod]
     public void FirstLaunchImportsPreviousSettingsOnlyOnce()
     {

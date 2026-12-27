@@ -4,6 +4,12 @@ Od wersji V2 program jest pisany przy użyciu Codex.
 
 [Plan rozwoju po wydaniu 2.0.0](PLAN.md)
 
+### Motywy – do zrobienia w przyszłości
+
+- [ ] Sprawdzić, które kolory motywów można bezpiecznie zmieniać, i umożliwić
+  ręczny wybór kolorów tła, tekstu, paneli i akcentów tam, gdzie pozwalają
+  na to kontrolki. Uwzględnić podgląd zmian i przywracanie domyślnej palety.
+
 ## Wydanie 2.0.0 dla Windows x64
 
 1. Zainstaluj [Microsoft .NET Desktop Runtime 10 dla Windows x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0).
@@ -52,6 +58,20 @@ ustawienia z profilu. Kopia programu nie jest kopią biblioteki zdjęć.
 
 ## Ustawienia przeglądania
 
+Przy pierwszym uruchomieniu bez zapisanej preferencji program odczytuje motyw
+aplikacji Windows. Dla trybu jasnego lub przy braku ustawienia używa kremowej
+palety. W **Ustawienia → Wygląd** przełącznik **Ciemny motyw** zapisuje własny
+wybór. Przywrócenie ustawień domyślnych ponownie odczytuje motyw Windows.
+
+Opcja **Na pełnym ekranie zmieniaj zdjęcia rolką myszy** w tej samej sekcji
+przełącza rolkę na nawigację. Obrót w dół pokazuje następne zdjęcie, a w górę
+poprzednie. Z przytrzymanym **Ctrl** rolka zawsze zmienia skalę wokół kursora.
+
+W **Ustawienia → Wygląd** włącz **Nazwy plików pod miniaturami w jednym wierszu**,
+aby skracać podpisy do szerokości miniatury. Wielokropek oznacza, że część nazwy
+jest ukryta. Po najechaniu na podpis zobaczysz pełną nazwę. Domyślnie długie
+nazwy zawijają się do kolejnych wierszy.
+
 W panelu **Ustawienia → Filtry zdjęć i katalogów** wpisz rozszerzenia, np.
 `jpg, jpeg, png`. Wielkość liter i kropka przed rozszerzeniem są opcjonalne.
 Wyświetlenie obrazu wymaga obsługi danego formatu przez dekoder w systemie.
@@ -71,7 +91,7 @@ Wyświetlenie obrazu wymaga obsługi danego formatu przez dekoder w systemie.
 ## Biblioteka zdjęć
 
 Nad drzewem katalogów pojawia się **Biblioteka**, gdy dodasz pierwsze oznaczenie
-lub utworzysz album. Kliknij **♥ Ulubione**, nazwę albumu, tag lub próg oceny,
+lub utworzysz album. Kliknij **♥ Ulubione**, nazwę albumu, tag lub ocenę,
 aby otworzyć galerię z pasującymi zdjęciami. Puste grupy są ukryte.
 Po usunięciu ostatniego serca znika skrót do ulubionych. Wirtualne gałęzie
 nie zmieniają układu katalogów ani położenia zdjęć.
@@ -81,8 +101,9 @@ w panelu dodaje zaznaczone zdjęcia do ulubionych. Jeśli wszystkie zaznaczone
 są już ulubione, ponowne kliknięcie usuwa je z ulubionych. Kliknij jedną
 z pięciu gwiazdek, aby ustawić ocenę, albo **×**, aby ją wyczyścić.
 
-- **Ulubione** wyświetla wszystkie ulubione zdjęcia. Wybierz minimalną
-  ocenę i kliknij **Pokaż**, aby przeglądać zdjęcia od tej oceny wzwyż.
+- **Ulubione** wyświetla wszystkie ulubione zdjęcia. Wybierz ocenę i kliknij
+  **Pokaż**, aby zobaczyć zdjęcia z dokładnie taką liczbą gwiazdek.
+  Drzewo pokazuje tylko używane oceny. Zdjęcie z 5 ★ trafia wyłącznie do grupy 5 ★.
 - **Tagi** pozwalają wpisać lub wybrać tag, przypisać go do zaznaczenia,
   odpiąć albo wyświetlić oznaczone nim zdjęcia.
 - **Albumy wirtualne** mogą łączyć zdjęcia z różnych katalogów. Wpisz nazwę
@@ -184,7 +205,8 @@ strzałkę raz. Po zamknięciu podglądu galeria zaznacza ostatnio oglądane zdj
 | Sterowanie | Działanie |
 |---|---|
 | ← / → | Poprzednie lub następne zdjęcie |
-| Kółko myszy | Zmiana skali wokół kursora |
+| Kółko myszy | Domyślnie zmiana skali, opcjonalnie zmiana zdjęcia |
+| Ctrl + kółko myszy | Zmiana skali wokół kursora |
 | + / − | Zmiana skali względem środka widoku |
 | Przeciąganie lewym przyciskiem | Przesuwanie powiększonego zdjęcia |
 | 0 / 1 | Dopasowanie do ekranu / jeden piksel zdjęcia na piksel ekranu |
