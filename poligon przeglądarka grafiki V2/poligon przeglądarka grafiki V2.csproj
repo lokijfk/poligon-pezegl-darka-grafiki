@@ -8,16 +8,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <ApplicationIcon>img\73042biohazard_109537(1).ico</ApplicationIcon>
-    <Version>2.1.1</Version>
+    <Version>2.1.2</Version>
     <Deterministic>true</Deterministic>
   </PropertyGroup>
-
-  <!-- Tylko dla starszego aktualizatora. Program nie odwołuje się do tej biblioteki. -->
-  <ItemGroup Condition="'$(LegacyUpdateZip)' == 'true' and '$(Version)' == '2.1.1'">
-    <PackageDownload Include="gong-wpf-dragdrop" Version="[4.0.0]" />
-    <Content Include="$(NuGetPackageRoot)gong-wpf-dragdrop\4.0.0\lib\net8.0-windows7.0\GongSolutions.WPF.DragDrop.dll"
-             Link="GongSolutions.WPF.DragDrop.dll" CopyToPublishDirectory="PreserveNewest" />
-  </ItemGroup>
 
   <ItemGroup>
     <None Remove="Config\default.ini" />

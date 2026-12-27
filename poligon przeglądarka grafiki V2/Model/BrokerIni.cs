@@ -148,6 +148,13 @@ internal class BrokerIni //: IBrokerIni
         set => SetBoolValue(nameof(AutoRotateExif), value, "Interface");
     }
 
+    /// <summary>Pokazuje przycisk właściwości także w starszych konfiguracjach bez tego wpisu.</summary>
+    public bool ShowExifButton
+    {
+        get => !bool.TryParse(GetStringValue(nameof(ShowExifButton), "Interface"), out bool visible) || visible;
+        set => SetBoolValue(nameof(ShowExifButton), value, "Interface");
+    }
+
     /// <summary>Widoczność paska narzędzi.</summary>
     public bool VisibleToolBar
     {

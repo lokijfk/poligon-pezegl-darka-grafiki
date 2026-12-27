@@ -67,6 +67,28 @@ public sealed class PngAiTests
     }
 
     [TestMethod]
+    public void SeparateNegativeAndIndentedLabel()
+    {
+        var png = Read(Chunk("iTXt", "prompt", "las"), Chunk("iTXt", "negative_prompt", "mgła"));
+        Assert.AreEqual("mgła", png.Negative?.Text);
+        Assert.AreEqual("las", png.Items.First().Text);
+        var parameters = Read(Chunk("iTXt", "parameters", "las\r  Negative prompt : mgła\rśnieg\rSteps: 14"));
+        Assert.AreEqual("mgła\nśnieg", parameters.Negative?.Text);
+    }
+
+    [TestMethod]
+    public void ComfyIndirectNegativeAndCycle()
+    {
+        var png = Read(Chunk("iTXt", "prompt", """
+            {"1":{"class_type":"KSampler","inputs":{"positive":["1",0],"negative":["2",0]}},
+             "2":{"inputs":{"conditioning":["3",0]}},
+             "3":{"inputs":{"text":["4",0]}},
+             "4":{"inputs":{"value":"mgła"}}}
+            """));
+        Assert.AreEqual("mgła", png.Negative?.Text);
+    }
+
+    [TestMethod]
     public void MissingOrUnrelatedText()
     {
         Assert.AreEqual("Brak danych AI", Read().Status);

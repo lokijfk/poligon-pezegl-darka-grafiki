@@ -41,7 +41,9 @@ internal static class PngText
             ReadOnlySpan<byte> body = data;
             string key = Encoding.Latin1.GetString(Take(ref body));
             if (key.Length is < 1 or > 79) throw new InvalidDataException();
-            if (key.ToLowerInvariant() is not ("parameters" or "prompt" or "workflow")) continue;
+            if (key.ToLowerInvariant() is "negative prompt" or "negative_prompt" or "negativeprompt")
+                key = "negative";
+            if (key.ToLowerInvariant() is not ("parameters" or "prompt" or "workflow" or "negative")) continue;
             bool international = type.SequenceEqual("iTXt"u8);
             bool compressed = type.SequenceEqual("zTXt"u8);
             if (international)

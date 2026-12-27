@@ -158,6 +158,7 @@ public partial class ViewWindow : Window
 
     private async void Wheel(object sender, MouseWheelEventArgs e)
     {
+        if (DetailsPanel.IsMouseOver) return;
         e.Handled = true;
         await HandleWheelAsync(e.Delta, Keyboard.Modifiers.HasFlag(ModifierKeys.Control), e.GetPosition(Surface));
     }

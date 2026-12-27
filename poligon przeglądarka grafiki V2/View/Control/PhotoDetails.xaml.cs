@@ -26,8 +26,32 @@ public partial class PhotoDetails : UserControl
     {
         InitializeComponent();
         ContentPanel.DataContext = Model;
+        Loaded += (_, _) =>
+        {
+            if (Window.GetWindow(this) is not Window window) return;
+            window.SizeChanged += WindowResized;
+            host = window;
+            LimitPreview();
+        };
+        Unloaded += (_, _) =>
+        {
+            if (host != null) host.SizeChanged -= WindowResized;
+            host = null;
+        };
         IsVisibleChanged += (_, _) => Refresh();
     }
+
+    private Window? host;
+    private void WindowResized(object sender, SizeChangedEventArgs e) => LimitPreview();
+
+    /// <summary>Pozostawia miejsce na pasek wyboru pola i nagłówek zdjęcia.</summary>
+    private void LimitPreview() => AiPreview.MaxHeight = Math.Max(100, (host?.ActualHeight ?? 600) * 0.52);
+
+    private void ResizePreview(object sender, System.Windows.Controls.Primitives.DragDeltaEventArgs e) =>
+        AiPreview.Height = Math.Clamp(AiPreview.ActualHeight - e.VerticalChange, 100, AiPreview.MaxHeight);
+
+    private void TogglePreviewSize(object sender, RoutedEventArgs e) =>
+        AiPreview.Height = AiPreview.Height > 160 ? 160 : AiPreview.MaxHeight;
 
     private void Refresh() => _ = Model.SelectAsync(IsVisible ? PhotoPath : null);
 }

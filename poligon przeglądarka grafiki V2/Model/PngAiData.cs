@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace poligon_pezeglądarka_grafiki.Model;
 
@@ -12,6 +13,8 @@ internal sealed record AiItem(string Title, string Text)
 /// <summary>Statyczna interpretacja parametrów generatora bez uruchamiania węzłów.</summary>
 internal sealed record PngAiData(string Status, List<AiItem> Items)
 {
+    public AiItem? Negative => Items.FirstOrDefault(item => item.Title == "Prompt negatywny");
+
     internal static PngAiData Read(Stream stream)
     {
         Dictionary<string, string> fields;
@@ -32,6 +35,11 @@ internal sealed record PngAiData(string Status, List<AiItem> Items)
         foreach (string key in new[] { "prompt", "workflow" })
         {
             if (!fields.TryGetValue(key, out string? json)) continue;
+            if (key == "prompt" && fields.ContainsKey("negative") && !json.TrimStart().StartsWith('{'))
+            {
+                Add(items, "Prompt", json);
+                continue;
+            }
             if (!sources.Contains("ComfyUI")) sources.Add("ComfyUI");
             try
             {
@@ -42,18 +50,25 @@ internal sealed record PngAiData(string Status, List<AiItem> Items)
             catch (Exception ex) when (ex is JsonException or InvalidOperationException) { invalid = true; }
             items.Add(new(key + " · JSON", json));
         }
+        if (fields.TryGetValue("negative", out string? negative))
+        {
+            if (sources.Count == 0) sources.Add("PNG");
+            if (!items.Any(i => i.Title == "Prompt negatywny")) Add(items, "Prompt negatywny", negative);
+        }
         return new(invalid ? "Błąd odczytu JSON · dostępny tekst źródłowy" :
             items.Count == 0 ? "Brak danych AI" : string.Join(" / ", sources), items);
     }
 
     private static void Automatic(string text, List<AiItem> items)
     {
-        string lines = "\n" + text;
-        int steps = lines.LastIndexOf("\nSteps:", StringComparison.OrdinalIgnoreCase);
+        string lines = "\n" + text.ReplaceLineEndings("\n");
+        var options = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking;
+        var step = Regex.Match(lines, @"\n[ \t]*Steps[ \t]*:", options);
+        int steps = step.Success ? step.Index : -1;
         string prompts = steps < 0 ? lines : lines[..steps];
-        int negative = prompts.IndexOf("\nNegative prompt:", StringComparison.OrdinalIgnoreCase);
-        Add(items, "Prompt", (negative < 0 ? prompts : prompts[..negative]).Trim());
-        if (negative >= 0) Add(items, "Prompt negatywny", prompts[(negative + "\nNegative prompt:".Length)..].Trim());
+        var negative = Regex.Match(prompts, @"(?:\n[ \t]*|[ \t]+)Negative[ \t_]+prompt[ \t]*:", options);
+        Add(items, "Prompt", (negative.Success ? prompts[..negative.Index] : prompts).Trim());
+        if (negative.Success) Add(items, "Prompt negatywny", prompts[(negative.Index + negative.Length)..].Trim());
         if (steps < 0) return;
         foreach (var part in lines[(steps + 1)..].Split(','))
         {
@@ -66,6 +81,27 @@ internal sealed record PngAiData(string Status, List<AiItem> Items)
             };
             if (label != null && !items.Any(i => i.Title == label)) Add(items, label, pair[1].Trim());
         }
+    }
+
+    /// <summary>Śledzi połączenia tekstu i kondycjonowania z ograniczeniem cykli i głębokości.</summary>
+    private static string? Prompt(JsonElement graph, JsonElement inputs, string role)
+    {
+        HashSet<string> visited = [];
+        string? Follow(JsonElement value)
+        {
+            if (value.ValueKind == JsonValueKind.String) return value.GetString();
+            if (value.ValueKind != JsonValueKind.Array || value.GetArrayLength() == 0 || visited.Count >= 32) return null;
+            string id = value[0].ToString();
+            if (!visited.Add(id)) return null;
+            var node = Field(graph, id);
+            var args = Field(node, "inputs");
+            if (Field(node, "class_type").ToString() == "ControlNetApplyAdvanced" && value.GetArrayLength() > 1)
+                return Follow(Field(args, value[1].ToString() == "1" ? "negative" : "positive"));
+            foreach (string key in new[] { role, "conditioning", "conditioning_1", "conditioning_2", "text", "text_g", "text_l", "string", "value" })
+                if (Follow(Field(args, key)) is string result && !string.IsNullOrWhiteSpace(result)) return result;
+            return null;
+        }
+        return Follow(Field(inputs, role));
     }
 
     /// <summary>Powiązania samplera określają role promptów niezależnie od kolejności węzłów.</summary>
@@ -81,8 +117,8 @@ internal sealed record PngAiData(string Status, List<AiItem> Items)
                 if (link.ValueKind != JsonValueKind.Array || link.GetArrayLength() == 0) return default;
                 return Field(Field(graph, link[0].ToString()), "inputs");
             }
-            Add(items, "Prompt", Scalar(Linked("positive"), "text"));
-            Add(items, "Prompt negatywny", Scalar(Linked("negative"), "text"));
+            Add(items, "Prompt", Prompt(graph, inputs, "positive"));
+            Add(items, "Prompt negatywny", Prompt(graph, inputs, "negative"));
             Add(items, "Model", Scalar(Linked("model"), "ckpt_name"));
             Add(items, "Seed", Scalar(inputs, "seed") ?? Scalar(inputs, "noise_seed"));
             Add(items, "Kroki", Scalar(inputs, "steps"));

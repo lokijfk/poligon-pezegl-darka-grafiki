@@ -46,8 +46,6 @@ public partial class MainWindowViewModel : ObservableObject
     private bool writings = true;
     /// <summary>Widoczność paska wyszukiwania w bieżącym oknie.</summary>
     [ObservableProperty] private bool showSearchBar;
-    /// <summary>Widoczność dolnego przycisku EXIF wraz z rozwijanym panelem.</summary>
-    [ObservableProperty] private bool showExifButton = true;
     /// <summary>Przełączniki dotyczą wyłącznie galerii miniatur.</summary>
     public bool IsGallery => SelectedView == "Gallery";
     /// <summary>Węzeł wybrany w drzewie katalogów.</summary>

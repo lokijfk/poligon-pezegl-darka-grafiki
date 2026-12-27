@@ -121,6 +121,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             OnPropertyChanged(nameof(FullscreenFitPercent));
             OnPropertyChanged(nameof(WheelChangesPhoto));
             OnPropertyChanged(nameof(SingleLineCaptions));
+            OnPropertyChanged(nameof(ShowExifButton));
             OnPropertyChanged(nameof(SlideSeconds));
             OnPropertyChanged(nameof(RepeatSlides));
             OnPropertyChanged(nameof(AutoRotateExif));
@@ -164,6 +165,13 @@ public sealed partial class SettingsViewModel : ObservableObject
         get => settings.DropCollor;
         set => SetProperty(settings.DropCollor, value, settings, static (u, n) => u.DropCollor = n);
     }
+    /// <summary>Zapisuje widoczność przycisku EXIF i AI po przełączeniu na pasku galerii.</summary>
+    public bool ShowExifButton
+    {
+        get => settings.ShowExifButton;
+        set => SetProperty(settings.ShowExifButton, value, settings, static (s, n) => s.ShowExifButton = n);
+    }
+
     /// <summary>Widoczność paska stanu.</summary>
     public bool VisibleStatusBar
     {

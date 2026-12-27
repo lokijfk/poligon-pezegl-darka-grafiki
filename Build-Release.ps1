@@ -12,15 +12,12 @@ $version = ([xml](Get-Content -Raw -LiteralPath $project)).Project.PropertyGroup
 $directory = Join-Path $PSScriptRoot ("artifacts\release-" + [guid]::NewGuid().ToString('N'))
 $publish = Join-Path $directory 'publish'
 $archive = Join-Path $directory "Poligon-V$version-win-x64.zip"
-$legacy = $version -eq '2.1.1'
-dotnet publish $project -c Release -o $publish --self-contained false -p:LegacyUpdateZip=$legacy -p:DebugType=None -p:DebugSymbols=false -warnaserror
+dotnet publish $project -c Release -o $publish --self-contained false -p:DebugType=None -p:DebugSymbols=false -warnaserror
 if ($LASTEXITCODE) { throw 'Błąd kompilacji wydania.' }
 
 $required = @("$name.exe", "$name.dll", "$name.deps.json", "$name.runtimeconfig.json",
     'Config\default.ini', 'CommunityToolkit.Mvvm.dll',
     'MaterialDesignColors.dll', 'MaterialDesignThemes.Wpf.dll', 'Microsoft.Xaml.Behaviors.dll')
-# Tylko wydanie przejściowe. W kolejnych wersjach kontrola $extra odrzuca tę bibliotekę.
-if ($legacy) { $required += 'GongSolutions.WPF.DragDrop.dll' }
 foreach ($file in $required) {
     if (-not (Test-Path -LiteralPath (Join-Path $publish $file) -PathType Leaf)) { throw "Brak pliku: $file" }
 }

@@ -214,7 +214,7 @@
                                               Content="{materialDesign:PackIcon Kind=InformationOutline,Size=21}"
                                               materialDesign:ToggleButtonAssist.OnContent="{materialDesign:PackIcon Kind=Information,Size=21}"
                                               IsEnabled="{Binding IsGallery}"
-                                              IsChecked="{Binding ShowExifButton, Mode=TwoWay}"
+                                              IsChecked="{Binding Preferences.ShowExifButton, Mode=TwoWay}"
                                               ToolTip="Pokaż lub ukryj przycisk właściwości zdjęcia, EXIF i danych AI"/>
                             </ToolBar>
                             <ToolBar Visibility="{Binding Preferences.VisibleToolBar, Converter={StaticResource BooleanToVisibilityConverter}}"

@@ -30,7 +30,7 @@ internal static class Program
                 PixelFormats.Bgr24, null, new byte[6], 6)));
             using (var stream = File.Create(file)) encoder.Save(stream);
             byte[] png = File.ReadAllBytes(file);
-            byte[] parameters = "parameters\0las\nSteps: 14"u8.ToArray();
+            byte[] parameters = "parameters\0las\nNegative prompt: mgła\nSteps: 14"u8.ToArray();
             using (var stream = File.Create(file))
             {
                 stream.Write(png.AsSpan(0, png.Length - 12));
@@ -300,13 +300,26 @@ internal static class Program
         aiSection.IsExpanded = true;
         var fields = (System.Windows.Controls.ComboBox)details.FindName("AiFields");
         await WaitFor(() => fields.SelectedItem is AiItem { Text: "las" });
-        Check(aiSection.IsVisible && fields.Items.Count == 3, "Dane AI w galerii bez EXIF");
+        Check(aiSection.IsVisible && fields.Items.Count == 4, "Dane AI w galerii bez EXIF");
+        var negativePanel = (FrameworkElement)details.FindName("NegativePanel");
+        var aiPreview = (FrameworkElement)details.FindName("AiPreview");
+        await WaitFor(() => negativePanel.IsVisible && aiPreview.ActualHeight > 0);
+        Check(details.Model.Info?.Ai?.Negative?.Text == "mgła", "prompt negatywny obok głównego");
+        var grip = (System.Windows.Controls.Primitives.Thumb)details.FindName("AiGrip");
+        grip.RaiseEvent(new System.Windows.Controls.Primitives.DragDeltaEventArgs(0, -50)
+            { RoutedEvent = System.Windows.Controls.Primitives.Thumb.DragDeltaEvent });
+        await WaitFor(() => aiPreview.ActualHeight > 160);
+        fields.SelectedIndex = 1;
+        await WaitFor(() => !negativePanel.IsVisible);
+        Check(fields.SelectedItem is AiItem { Text: "mgła" }, "powiększony podgląd promptu negatywnego");
         aiSection.IsExpanded = false;
         Check(details.IsVisible && details.Model.Info!.File.Contains(vm.Photos[0].Name), "panel właściwości w galerii");
         exifToggle.IsChecked = false;
         Check(!showInfo.IsVisible && !details.IsVisible, "ukrycie przycisku i panelu EXIF");
+        Check(!new BrokerIni().ShowExifButton, "ukrycie EXIF i AI po ponownym odczycie INI");
         exifToggle.IsChecked = true;
         Check(showInfo.IsVisible && details.IsVisible, "przywrócenie przycisku i panelu EXIF");
+        Check(new BrokerIni().ShowExifButton, "ponowne włączenie EXIF i AI w INI");
         list.SelectedIndex = 1;
         await WaitFor(() => details.Model.Info?.Status == "Brak EXIF" && details.PhotoPath == vm.Photos[1].Path);
         Check(details.Model.Info!.File.Contains(vm.Photos[1].Name), "zmiana zdjęcia w panelu EXIF");
@@ -655,7 +668,9 @@ internal static class Program
             "naprawa przypisania do albumu po przeniesieniu poza aplikacją");
         vm.SelectionChangedCommand.Execute("Settings");
         preferences.VisibleStatusBar = false;
+        preferences.ShowExifButton = false;
         await preferences.SaveAsync(true);
+        Check(preferences.ShowExifButton && exifToggle.IsChecked == true, "przywrócenie EXIF i AI po resecie ustawień");
         Check(preferences.FullscreenFitPercent == 95, "domyślne dopasowanie po resecie");
         Check(preferences.AutoRotateExif, "domyślna orientacja EXIF po resecie");
         Check(preferences.SlideSeconds == 5 && !preferences.RepeatSlides, "domyślne ustawienia pokazu");

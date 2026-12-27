@@ -21,14 +21,51 @@
                     </Style>
                 </Expander.Style>
                 <StackPanel>
+                    <Thumb x:Name="AiGrip" Height="14" Cursor="SizeNS" DragDelta="ResizePreview"
+                           ToolTip="Przeciągnij w górę lub w dół, aby zmienić wysokość tekstu">
+                        <Thumb.Template>
+                            <ControlTemplate TargetType="Thumb">
+                                <Grid Background="Transparent">
+                                    <Border Background="{DynamicResource MaterialDesign.Brush.Foreground}" Opacity="0.55"
+                                            Width="80" Height="4" CornerRadius="2"/>
+                                </Grid>
+                            </ControlTemplate>
+                        </Thumb.Template>
+                    </Thumb>
                     <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="↕" Click="TogglePreviewSize" Margin="8,0,0,0"
+                                ToolTip="Powiększ lub zmniejsz podgląd tekstu" AutomationProperties.Name="Zmień wysokość podglądu"/>
                         <Button DockPanel.Dock="Right" Content="Kopiuj" Margin="10,0,0,0"
                                 Command="{Binding CopyAiCommand}" CommandParameter="{Binding SelectedItem, ElementName=AiFields}"/>
                         <ComboBox x:Name="AiFields" ItemsSource="{Binding Info.Ai.Items}" DisplayMemberPath="Title"
                                   IsSynchronizedWithCurrentItem="True" AutomationProperties.Name="Pole danych AI"/>
                     </DockPanel>
-                    <TextBox IsReadOnly="True" TextWrapping="Wrap" MaxHeight="110" VerticalScrollBarVisibility="Auto"
-                             Text="{Binding SelectedItem.Preview, ElementName=AiFields, Mode=OneWay}"/>
+                    <UniformGrid x:Name="AiPreview" Rows="1" Height="160">
+                        <TextBox IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                                 VerticalContentAlignment="Top" Text="{Binding SelectedItem.Preview, ElementName=AiFields, Mode=OneWay}"/>
+                        <DockPanel x:Name="NegativePanel" Margin="14,0,0,0">
+                            <DockPanel.Style>
+                                <Style TargetType="DockPanel">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding SelectedItem.Title, ElementName=AiFields}" Value="Prompt">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding Info.Ai.Negative}" Value="{x:Null}">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </DockPanel.Style>
+                            <DockPanel DockPanel.Dock="Top">
+                                <Button DockPanel.Dock="Right" Content="Kopiuj" Command="{Binding CopyAiCommand}"
+                                        CommandParameter="{Binding Info.Ai.Negative}" Style="{StaticResource MaterialDesignFlatButton}"/>
+                                <TextBlock Text="Prompt negatywny" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                            </DockPanel>
+                            <TextBox IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                                     VerticalContentAlignment="Top" Text="{Binding Info.Ai.Negative.Preview, Mode=OneWay}"/>
+                        </DockPanel>
+                    </UniformGrid>
                 </StackPanel>
             </Expander>
             <Button DockPanel.Dock="Right" Command="{Binding OpenMapCommand}" Content="Pokaż na mapie"

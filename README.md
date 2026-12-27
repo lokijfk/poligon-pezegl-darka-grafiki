@@ -10,10 +10,10 @@ Od wersji V2 program jest pisany przy użyciu Codex.
   ręczny wybór kolorów tła, tekstu, paneli i akcentów tam, gdzie pozwalają
   na to kontrolki. Uwzględnić podgląd zmian i przywracanie domyślnej palety.
 
-## Wydanie 2.1.1 dla Windows x64
+## Wydanie 2.1.2 dla Windows x64
 
 1. Zainstaluj [Microsoft .NET Desktop Runtime 10 dla Windows x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0).
-2. Pobierz [Poligon-V2.1.1-win-x64.zip](https://github.com/lokijfk/poligon-pezegl-darka-grafiki/releases/download/v2.1.1/Poligon-V2.1.1-win-x64.zip).
+2. Pobierz [Poligon-V2.1.2-win-x64.zip](https://github.com/lokijfk/poligon-pezegl-darka-grafiki/releases/download/v2.1.2/Poligon-V2.1.2-win-x64.zip).
 3. Rozpakuj całe archiwum do osobnego folderu i uruchom `poligon przeglądarka grafiki V2.exe`.
 
 Możesz korzystać z rozpakowanej aplikacji albo wybrać **Ustawienia → Instalacja
@@ -210,13 +210,18 @@ odświeża zawartość panelu. Kolejne kliknięcie ukrywa panel.
 
 ### Dane AI w plikach PNG
 
-Rozwiń **Dane AI** i wybierz pole z listy. **Kopiuj** pobiera całą jego treść,
+Rozwiń **Dane AI**. Przy wyborze **Prompt** obok tekstu głównego pojawia się
+rozpoznany prompt negatywny. Wybierz **Prompt negatywny** z listy, aby
+przeczytać go na całej szerokości. Przeciągnij uchwyt nad listą w górę lub
+w dół albo użyj przycisku **↕**, aby zmienić wysokość podglądu.
+**Kopiuj** pobiera całą treść wybranego pola,
 również gdy podgląd jest skrócony. EXIF nie jest wymagany.
 
 Program rozpoznaje tekst `parameters` z AUTOMATIC1111 i JSON `prompt` oraz
 `workflow` z ComfyUI. Wyświetla dostępne prompty, model, ziarno (Seed),
 liczbę kroków, sampler i CFG. W ComfyUI podsumowanie korzysta z pierwszego
-KSampler lub KSamplerAdvanced i jego bezpośrednich połączeń w `prompt`.
+KSampler lub KSamplerAdvanced i rozpoznanych połączeń w `prompt`,
+również przez pośrednie węzły tekstowe i ControlNet.
 Cały zapis `workflow` można przeczytać jako JSON. Program nie uruchamia
 węzłów i nie zmienia zdjęcia.
 
