@@ -2,6 +2,21 @@
 
 Od wersji V2 program jest pisany przy użyciu Codex.
 
+## Wydanie 2.0.0 dla Windows x64
+
+1. Zainstaluj [Microsoft .NET Desktop Runtime 10 dla Windows x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0).
+2. Pobierz archiwum ZIP z [wydań programu](https://github.com/lokijfk/poligon-pezegl-darka-grafiki/releases).
+3. Rozpakuj całe archiwum do osobnego folderu i uruchom `poligon przeglądarka grafiki V2.exe`.
+
+Możesz korzystać z rozpakowanej aplikacji albo wybrać **Ustawienia → Instalacja
+i aktualizacje → Zainstaluj w profilu**. Do aktualizacji zamknij zainstalowany
+program i uruchom nowy pakiet spoza folderu instalacji. W ustawieniach wybierz
+**Aktualizuj**. Program zachowa pliki INI i kopię poprzedniego katalogu
+obok instalacji w `%LOCALAPPDATA%`. Biblioteka znajduje się w osobnym folderze.
+
+W razie nieoczekiwanego błędu sprawdź `%LOCALAPPDATA%\Poligon\GrafikaV2\Log`.
+Przed udostępnieniem dziennika usuń prywatne ścieżki i nazwy zdjęć.
+
 <p>"Poligon to wydzielony teren do ćwiczeń wojskowych, testów i eksperymentów, ale słowo to ma też znaczenie geometryczne (wielokąt) oraz używane jest potocznie w innych kontekstach, np. jako obszar do prób czy badawczy, a także jako nazwa czasopisma czy skały wspinaczkowej. W terminologii wojskowej oznacza obszar do szkolenia strzeleckiego, taktycznego i innych, w tym np. użycia broni jądrowej."</p>
 <p>To jest mój własny poligon, tu testuję rozwiązania i ćwiczę moje umiejętności.</p>
 
@@ -183,18 +198,20 @@ o wybranej nazwie, operacja go pominie i zgłosi błąd. **Anuluj operację**
 zatrzymuje dalsze przetwarzanie. Wykonane zmiany nazw i zapisane kopie
 pozostają na dysku. Wynik każdego pliku jest widoczny w kolumnie **Stan**.
 
-## Do poprawy w interfejsie
+Okno operacji grupowych korzysta z belki w motywie aplikacji. Dwukrotne
+kliknięcie belki maksymalizuje okno lub przywraca jego rozmiar. Zamknięcie
+podczas pracy najpierw zleca anulowanie operacji.
 
-- **Okno operacji grupowych** (`BatchWindow`) ma systemową belkę tytułową,
-  która nie zmienia koloru razem z motywem aplikacji. Zastąpić ją belką
-  w stylu okna głównego lub ramką stosowaną w oknach komunikatów.
-  Sprawdzić jasny i ciemny motyw oraz zachować przenoszenie, zmianę rozmiaru
-  i bezpieczne anulowanie pracy przy zamykaniu.
+## Budowanie wydania
+
+W PowerShellu 7 x64 dla Windows uruchom `.\Build-Release.ps1` z katalogu
+rozwiązania. Skrypt tworzy osobny katalog w `artifacts`, sprawdza listę plików
+i wersję aplikacji, a następnie generuje archiwum ZIP i sumę SHA-256.
 
 ## Testy automatyczne
 
 Do uruchomienia testów potrzebny jest Windows z SDK .NET obsługującym
-`net9.0-windows` i środowiskiem .NET Desktop Runtime 9. Przy pierwszym
+`net10.0-windows` i środowiskiem .NET Desktop Runtime 10. Przy pierwszym
 uruchomieniu NuGet pobierze brakujące pakiety.
 
 W PowerShellu w katalogu rozwiązania uruchom cały zestaw jednym poleceniem.

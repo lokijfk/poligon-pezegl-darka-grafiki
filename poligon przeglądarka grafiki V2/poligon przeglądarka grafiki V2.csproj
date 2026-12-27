@@ -2,16 +2,14 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net9.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <RootNamespace>poligon_pezeglądarka_grafiki</RootNamespace>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <ApplicationIcon>img\73042biohazard_109537(1).ico</ApplicationIcon>
-    <Version>2.0.0-beta</Version>
-    <AssemblyVersion>2.0.*</AssemblyVersion>
-    <FileVersion>2.0.0.0</FileVersion>
-	  <Deterministic>false</Deterministic>
+    <Version>2.0.0</Version>
+    <Deterministic>true</Deterministic>
   </PropertyGroup>
 
   <ItemGroup>

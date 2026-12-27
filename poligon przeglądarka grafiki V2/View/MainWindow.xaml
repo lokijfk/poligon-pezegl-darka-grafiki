@@ -104,7 +104,7 @@
                                     <materialDesign:PackIcon Kind="ViewGrid" />
                                 </Button>
 
-                                <Button Command="{Binding Path=SelectionChangedCommand}" CommandParameter="FList" ToolTip="widok listy, w trakcie...">
+                                <Button Command="{Binding Path=SelectionChangedCommand}" CommandParameter="FList" ToolTip="Widok listy">
                                     <materialDesign:PackIcon Kind="ViewList" />
                                 </Button>
                                 <ToggleButton
@@ -113,7 +113,7 @@
                                       Content="{materialDesign:PackIcon Kind=VariableBox,Size=21}"
                                       IsChecked="{Binding Preferences.VisibleFilesInTree, Mode=TwoWay}"
                                       Style="{StaticResource MaterialDesignActionToggleButton}"
-                                      ToolTip="Pokaż ilkość plików w katalogu"
+                                      ToolTip="Pokaż lub ukryj liczbę zdjęć w katalogach"
                                   />
 
                                 <ToggleButton
@@ -153,13 +153,9 @@
 
 
                                 <Button Command="{Binding Path=SelectionChangedCommand}" CommandParameter="FDataGrid" 
-                                        ToolTip="widok listy, starszy, nie dokończony">
+                                        ToolTip="Widok tabeli (eksperymentalny)">
                                     <materialDesign:PackIcon Kind="ViewList" />
                                 </Button>
-                            <Button Command="{Binding Path=ShowDialogCommand}"  
-                                    ToolTip="pokaż okno postępu - metoda testowa">
-                                <materialDesign:PackIcon Kind="ViewList" />
-                            </Button>
                             <Separator x:Name="SeparatorToolBar" Style="{StaticResource {x:Static ToolBar.SeparatorStyleKey}}" />
                                 
                                 <!--Label VerticalAlignment="Center" Content="sortowanie w/g:" />
@@ -183,7 +179,7 @@
                                     </MenuItem>
                                 </Menu>
                                 <Separator Style="{StaticResource {x:Static ToolBar.SeparatorStyleKey}}" />
-                                <Button Click="EditWindow_Click" Margin="5">
+                                <Button Click="EditWindow_Click" Margin="5" ToolTip="Edytuj zaznaczone zdjęcie">
                                     <materialDesign:PackIcon Kind="ImageEditOutline" />
                                 </Button>
                                 <ToggleButton x:Name="SearchToggle" Margin="5,0"
@@ -428,7 +424,7 @@
                                         </TextBlock.ContextMenu>
                                     </TextBlock>
                                 </DockPanel>
-                                <Label Grid.Column="2" Content="{Binding ThumbnailHeight}" ToolTip="wysokość miniatur, potrzebne tylko chwilowo"/>
+                                <Label Grid.Column="2" Content="{Binding ThumbnailHeight}" ToolTip="Wysokość miniatur w pikselach"/>
                                 <StackPanel Grid.Column="3" HorizontalAlignment="Right" Orientation="Horizontal">
                                     <Button   
                                         Style="{StaticResource MaterialDesignTitleBarButtonStyle}"  Width="46" Height="25"

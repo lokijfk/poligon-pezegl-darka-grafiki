@@ -200,8 +200,9 @@ internal static class SafeFiles
     /// <param name="source">Katalog z plikami programu.</param>
     /// <param name="target">Katalog docelowy.</param>
     /// <param name="name">Nazwa zestawu bez rozszerzenia.</param>
+    /// <param name="dependencies">Wymagane biblioteki wydania lub wszystkie lokalne DLL, gdy pominięto listę.</param>
     /// <returns>Ścieżka zainstalowanego pliku wykonywalnego.</returns>
-    public static string Install(string source, string target, string name)
+    public static string Install(string source, string target, string name, string[]? dependencies = null)
     {
         source = Path.TrimEndingDirectorySeparator(Path.GetFullPath(source));
         target = Path.TrimEndingDirectorySeparator(Path.GetFullPath(target));
@@ -221,8 +222,11 @@ internal static class SafeFiles
                 string file = name + suffix;
                 File.Copy(Path.Combine(source, file), Path.Combine(staging, file));
             }
-            foreach (string file in Directory.EnumerateFiles(source, "*.dll"))
+            var libraries = dependencies == null ? Directory.EnumerateFiles(source, "*.dll")
+                : dependencies.Select(file => Path.Combine(source, file));
+            foreach (string file in libraries)
             {
+                RejectLink(file);
                 string dest = Path.Combine(staging, Path.GetFileName(file));
                 if (!File.Exists(dest)) File.Copy(file, dest);
             }

@@ -5,7 +5,6 @@ using poligon_pezeglądarka_grafiki.Services;
 using System.IO;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
-using System.Reflection;
 using System.Windows;
 using System.Windows.Media;
 
@@ -133,11 +132,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <summary>Katalog instalacji w profilu użytkownika.</summary>
     public string InstallPath => InstallationService.Target;
     /// <summary>Numer wersji uruchomionego zestawu.</summary>
-    public string Version => Assembly.GetExecutingAssembly().GetName().Version!.ToString();
-    /// <summary>Komunikat porównujący wersję programu z wersją zapisaną w ustawieniach.</summary>
-    public string StatusVersion => System.Version.TryParse(settings.Version, out var installed) && installed.ToString() == Version
-        ? $"Wersja: {Version} - posiadasz najnowszą wersję programu!"
-        : $"Wersja: {Version} - program można zaktualizować!";
+    public string Version => InstallationService.Version;
+    /// <summary>Wersja uruchomiona oraz stan instalacji w profilu.</summary>
+    public string StatusVersion => InstallationService.Status();
 
     /// <summary>Widoczność separatora po ukryciu paska narzędzi.</summary>
     public bool VisibleSeparator
@@ -193,7 +190,8 @@ public sealed partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private void RefreshCommands()
     {
-        bool installed = Directory.Exists(InstallPath) && Directory.EnumerateFiles(InstallPath).Skip(1).Any();
+        bool installed = InstallationService.Complete(InstallPath, BrokerFile.GetProjectName);
+        OnPropertyChanged(nameof(StatusVersion));
         canInstall = !installed && !InstallationService.RunningFromTarget;
         canManage = installed && !InstallationService.RunningFromTarget;
         InstallCommand.NotifyCanExecuteChanged();
@@ -204,7 +202,10 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     /// <summary>Instaluje program i uruchamia zainstalowaną kopię.</summary>
     [RelayCommand(CanExecute = nameof(CanInstall))]
-    private void Install() => MovingFilesUI();
+    private void Install()
+    {
+        if (!OtherInstance()) MovingFilesUI();
+    }
     /// <summary>Sprawdza dostępność instalacji.</summary>
     private bool CanInstall() => canInstall;
     /// <summary>Sprawdza dostępność aktualizacji, odinstalowania i tworzenia skrótu.</summary>
@@ -216,12 +217,14 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         string target = BrokerFile.GetUserAppDataPath;
         if (Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory).Equals(target, StringComparison.OrdinalIgnoreCase)) return;
-        if (dialogs.Show(new("Odinstalować program?", $"Zawartość folderu trafi do Kosza. Pliki INI pozostaną na miejscu.\n\n{target}",
+        if (OtherInstance()) return;
+        if (dialogs.Show(new("Odinstalować program?", $"Pliki aplikacji trafią do Kosza. Ustawienia i biblioteka zdjęć pozostaną na miejscu.\n\n{target}",
             "Odinstaluj", destructive: true)) != DialogChoice.Accept) return;
         try
         {
             InstallationService.Uninstall();
-            Application.Current.Shutdown();
+            RefreshCommands();
+            dialogs.Show(new("Odinstalowano program", "Usunięto pliki programu z profilu użytkownika."));
         }
         catch (Exception ex)
         {
@@ -237,7 +240,8 @@ public sealed partial class SettingsViewModel : ObservableObject
             string target = BrokerFile.GetUserAppDataPath;
             string exe = InstallationService.Install();
             settings.Version = Version;
-            OnPropertyChanged(nameof(StatusVersion));
+            RefreshCommands();
+            if (update) dialogs.Show(new("Aktualizacja zakończona", $"Zainstalowano wersję {Version}. Kopia poprzedniego katalogu znajduje się obok instalacji."));
             if (!update)
             {
                 Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = target });
@@ -254,19 +258,35 @@ public sealed partial class SettingsViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanManage))]
     private void Update()
     {
+        if (!OtherInstance() && dialogs.Show(new("Zaktualizować instalację?",
+            $"{StatusVersion}\n\nBieżący pakiet zastąpi program w profilu. Ustawienia i biblioteka zostaną zachowane.",
+            "Aktualizuj")) == DialogChoice.Accept) MovingFilesUI(true);
+    }
+
+    /// <summary>Nie podmienia plików podczas pracy drugiej instancji.</summary>
+    private bool OtherInstance()
+    {
         using var current = Process.GetCurrentProcess();
-        if (Process.GetProcessesByName(current.ProcessName).Any(p => p.Id != current.Id))
+        var processes = Process.GetProcessesByName(current.ProcessName);
+        try
         {
-            dialogs.Show(new("Aktualizacja programu", "Zamknij pozostałe okna programu i ponów aktualizację."));
-            return;
+            if (!processes.Any(p => p.Id != current.Id)) return false;
+            dialogs.Show(new("Instalacja programu", "Zamknij pozostałe okna programu i ponów operację."));
+            return true;
         }
-        MovingFilesUI(true);
+        finally { foreach (var process in processes) process.Dispose(); }
     }
 
 
     /// <summary>Tworzy na pulpicie skrót do zainstalowanego programu.</summary>
-    [RelayCommand(CanExecute = nameof(CanManage))]
-    private void ShortcutCall() => InstallationService.CreateShortcut();
+    [RelayCommand(CanExecute = nameof(CanCreateShortcut))]
+    private void ShortcutCall()
+    {
+        try { InstallationService.CreateShortcut(); }
+        catch (Exception ex) { dialogs.Show(new("Nie utworzono skrótu", ex.Message, error: true)); }
+    }
+
+    private bool CanCreateShortcut() => InstallationService.Complete(InstallPath, BrokerFile.GetProjectName);
 
     /// <summary>Otwiera wskazany katalog lub folder instalacji w Eksploratorze plików.</summary>
     [RelayCommand]

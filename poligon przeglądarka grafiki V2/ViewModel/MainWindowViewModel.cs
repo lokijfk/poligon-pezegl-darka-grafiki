@@ -1,6 +1,5 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using MaterialDesignThemes.Wpf;
 using poligon_pezeglądarka_grafiki.Model;
 using poligon_pezeglądarka_grafiki.View.Control;
 using System.Collections.ObjectModel;
@@ -64,7 +63,7 @@ public partial class MainWindowViewModel : ObservableObject
     private object selectedViewModel = new();
     /// <summary>Tekst paska tytułowego.</summary>
     [ObservableProperty]
-    private string windowTitle = "Poligon - Przeglądarka Grafiki";
+    private string windowTitle = $"Poligon · Przeglądarka grafiki {InstallationService.Version}";
     /// <summary>Wersja uruchomionego programu.</summary>
     public string Version => Preferences.Version;
     /// <summary>Postęp przetwarzania zdjęć.</summary>
@@ -141,11 +140,6 @@ public partial class MainWindowViewModel : ObservableObject
         SelectedView = id;
         SelectedViewModel = control;
     }
-
-    /// <summary>Wyświetla przykładowe okno postępu.</summary>
-    [RelayCommand]
-    private async Task ShowDialogAsync() =>
-        await DialogHost.Show(new ProgresDialog { WindowName = "Copy Or Move File To Folder" }, "WindowDialogHost");
 
     /// <summary>Przywraca ostatni zapisany widok plików.</summary>
     [RelayCommand]

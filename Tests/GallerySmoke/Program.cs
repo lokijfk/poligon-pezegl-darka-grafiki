@@ -287,7 +287,7 @@ internal static class Program
         list.SelectedItems.Add(vm.Photos[0]);
         var batchButton = (System.Windows.Controls.Button)window.FindName("BatchButton");
         Check(batchButton.Command == vm.BatchCommand && batchButton.IsEnabled, "przycisk operacji grupowych");
-        var batchTest = ExerciseBatchAsync();
+        var batchTest = ExerciseBatchAsync(vm);
         await vm.BatchCommand.ExecuteAsync(null);
         await batchTest;
         await WaitFor(() => vm.Lock == Marker.Unlock && vm.Photos.Count == 100);
@@ -465,7 +465,7 @@ internal static class Program
             File.Exists(source) && File.Exists(excluded), "reset ustawień zachowuje katalogi i pliki");
     }
 
-    static async Task ExerciseBatchAsync()
+    static async Task ExerciseBatchAsync(MainWindowViewModel main)
     {
         await Task.Yield();
         await WaitFor(() => Application.Current.Windows.OfType<BatchWindow>().Any());
@@ -473,6 +473,20 @@ internal static class Program
         try
         {
             var model = (BatchViewModel)batch.DataContext;
+            var bar = (System.Windows.Controls.Border)batch.FindName("BatchTitleBar");
+            var originalTheme = main.Shell.DarkMode;
+            var originalColor = ((SolidColorBrush)bar.Background).Color;
+            main.Shell.DarkMode = !originalTheme;
+            await batch.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            Check(batch.WindowStyle == WindowStyle.None && bar.IsVisible &&
+                ((SolidColorBrush)bar.Background).Color != originalColor &&
+                ((SolidColorBrush)bar.Background).Color == ((SolidColorBrush)batch.Background).Color,
+                "belka operacji grupowych zmienia kolor razem z oknem");
+            main.Shell.DarkMode = originalTheme;
+            await batch.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            Check(((SolidColorBrush)bar.Background).Color == originalColor &&
+                System.Windows.Shell.WindowChrome.GetWindowChrome(batch)?.CaptionHeight == 40,
+                "przywrócenie motywu oraz przesuwalna belka operacji grupowych");
             var rename = (System.Windows.Controls.RadioButton)batch.FindName("RenameRadio");
             rename.IsChecked = true;
             Check(model.Total == 2 && model.Rename, "wybrane zdjęcia i tryb zmiany nazw");

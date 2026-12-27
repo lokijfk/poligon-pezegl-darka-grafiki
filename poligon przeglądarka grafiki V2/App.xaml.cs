@@ -1,88 +1,57 @@
-﻿
-using poligon_pezeglądarka_grafiki.Model;
+﻿using poligon_pezeglądarka_grafiki.Model;
+using poligon_pezeglądarka_grafiki.Services;
 using poligon_pezeglądarka_grafiki.View;
 using poligon_pezeglądarka_grafiki.ViewModel;
-using System.Diagnostics;
 using System.IO;
-using System.Reflection;
 using System.Windows;
-
+using System.Windows.Threading;
 
 namespace poligon_pezeglądarka_grafiki;
 
-/// <summary>Punkt startowy aplikacji WPF.</summary>
+/// <summary>Punkt startowy i obsługa nieoczekiwanych błędów aplikacji.</summary>
 public partial class App : Application
 {
     /// <summary>Plik biblioteki niezależny od plików instalacji i resetu INI.</summary>
     internal string LibraryPath { get; set; } = PhotoLibrary.DefaultPath;
 
-    /// <summary>Wersja programu dostępna podczas uruchamiania.</summary>
-    public readonly string Version = "2.0.0 beta";
+    /// <summary>Numer wersji określony w projekcie aplikacji.</summary>
+    public readonly string Version = InstallationService.Version;
+
+    private bool stopping;
+
+    /// <summary>Rejestruje obsługę błędów przed otwarciem pierwszego okna.</summary>
+    public App()
+    {
+        DispatcherUnhandledException += OnDispatcherError;
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+            Log.Write(LogLevel.Critical, $"Błąd procesu {Version}: {e.ExceptionObject}");
+        TaskScheduler.UnobservedTaskException += (_, e) =>
+        {
+            Log.Write(LogLevel.Error, $"Zadanie w tle {Version}: {e.Exception}");
+            e.SetObserved();
+        };
+    }
+
+    /// <summary>Po błędzie interfejsu nie kontynuuje pracy na potencjalnie niespójnym stanie.</summary>
+    private void OnDispatcherError(object sender, DispatcherUnhandledExceptionEventArgs e)
+    {
+        e.Handled = true;
+        if (stopping) { Shutdown(1); return; }
+        stopping = true;
+        string? file = Log.TryWrite(LogLevel.Critical, $"Błąd interfejsu {Version}: {e.Exception}");
+        string message = "Program zostanie zamknięty. Niezapisane zmiany mogą zostać utracone.\n\n" +
+            (file == null ? "Nie udało się zapisać dziennika." : $"Dziennik błędu:\n{file}");
+        try { new DialogService().Show(new("Nieoczekiwany błąd programu", message, error: true)); }
+        catch (Exception ex) { Log.Write(LogLevel.Critical, ex.ToString()); }
+        finally { Shutdown(1); }
+    }
 
     /// <summary>Wybiera okno startowe zależnie od argumentów wywołania.</summary>
     private void Application_Startup(object sender, StartupEventArgs e)
     {
-        {
-            if ((e.Args.Length > 0) && (File.Exists(e.Args[0])))
-            {
-                ViewWindow viewWindow = new ViewWindow { DataContext = new ViewWindowViewModel(e.Args[0]) };
-                viewWindow.Show();
-            }
-            else
-            {
-                MainWindow mainView = new MainWindow { DataContext = new MainWindowViewModel() };
-                mainView.Show();
-            }
-        }
+        Window window = e.Args.Length > 0 && File.Exists(e.Args[0])
+            ? new ViewWindow { DataContext = new ViewWindowViewModel(e.Args[0]) }
+            : new MainWindow { DataContext = new MainWindowViewModel() };
+        window.Show();
     }
-
-    
-
-    #region test DI
-    /*
-    
-    public App()
-    {
-        Services = ConfigureServices();
-        //Startup += Application_Startup;
-    }
-
-    public new static App Current => (App)Application.Current;
-    public IServiceProvider Services { get; }
-    
-    private static IServiceProvider ConfigureServices()
-    {
-        var services = new ServiceCollection();
-
-        //services.AddSingleton<IFilesService, FilesService>();
-        //services.AddSingleton<ISettingsService, SettingsService>();
-        //services.AddSingleton<IClipboardService, ClipboardService>();
-        //services.AddSingleton<IShareService, ShareService>();
-        //services.AddSingleton<IEmailService, EmailService>();
-        services.AddSingleton<BrokerIni>();
-        return services.BuildServiceProvider();
-    }
-    */
-
-    #endregion
-    /*
-    /// <summary>
-    /// sprawdza czy nie ma urochomionej innej instancji tego programu
-    /// pozwala tylko na uruchomienie tylko jeden wersji
-    /// </summary>
-    /// <param name="e"></param>
-    protected override void OnStartup(StartupEventArgs e)
-    {
-        Process thisProc = Process.GetCurrentProcess();
-        if (Process.GetProcessesByName(thisProc.ProcessName).Length > 1)
-        {
-            MessageBox.Show("Application is already running.");
-            Application.Current.Shutdown();
-            return;
-        }
-
-        base.OnStartup(e);
-    }
-    */
 }
-
