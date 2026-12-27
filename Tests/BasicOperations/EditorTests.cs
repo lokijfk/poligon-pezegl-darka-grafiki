@@ -17,6 +17,20 @@ public sealed class EditorTests : TemporaryFolder
     }
 
     [TestMethod]
+    public void SepiaPreservesAlphaAndCanBeUndone()
+    {
+        var vm = Open();
+        vm.SepiaCommand.Execute(null);
+        byte[] buffer = new byte[32];
+        vm.Image!.CopyPixels(buffer, 16, 0);
+        CollectionAssert.AreEqual(new byte[] { 75, 96, 108, 80 }, buffer[..4]);
+        vm.UndoCommand.Execute(null);
+        Assert.IsFalse(vm.Dirty);
+        vm.Image.CopyPixels(buffer, 16, 0);
+        CollectionAssert.AreEqual(new byte[] { 80, 80, 80, 80 }, buffer[..4]);
+    }
+
+    [TestMethod]
     public void ReverseCropAndHistoryBranch()
     {
         var vm = Open();

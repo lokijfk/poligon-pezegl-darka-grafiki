@@ -161,6 +161,17 @@ internal static class Program
         vm.SelectionChangedCommand.Execute("Settings");
         var settings = (FrameworkElement)vm.SelectedViewModel;
         await WaitFor(() => settings.IsLoaded);
+        ((System.Windows.Controls.Expander)settings.FindName("AssociationPanel")).IsExpanded = true;
+        var boxes = ((System.Windows.Controls.StackPanel)settings.FindName("FormatList"))
+            .Children.OfType<System.Windows.Controls.CheckBox>().ToList();
+        void ClickFormats(string name) => ((System.Windows.Controls.Button)settings.FindName(name))
+            .RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+        ClickFormats("SelectAllFormats");
+        Check(boxes.Count == 9 && boxes.All(b => b.IsChecked == true), "wybór wszystkich formatów");
+        boxes[0].IsChecked = false;
+        Check(boxes.Count(b => b.IsChecked == true) == 8, "niezależny wybór formatu");
+        ClickFormats("ClearFormats");
+        Check(boxes.All(b => b.IsChecked == false), "odznaczenie wszystkich formatów");
         Check(settings.FindName("InstallButton") is System.Windows.Controls.Button button &&
             button.Command == vm.Preferences.InstallCommand, "powiązanie ustawień z poleceniem instalacji");
         Open(large);

@@ -94,6 +94,22 @@
                         </DockPanel>
                     </StackPanel>
                 </Expander>
+                <Expander x:Name="AssociationPanel" Header="Skojarzenia plików" Expanded="LoadFormats">
+                    <StackPanel Margin="16,6,0,12">
+                        <TextBlock TextWrapping="Wrap" Text="Wybierz formaty dostępne w menu „Otwórz za pomocą” i zastosuj zmiany. Program domyślny wybierasz w Windows. Niektóre formaty wymagają dekodera."/>
+                        <WrapPanel>
+                            <Button x:Name="SelectAllFormats" Content="Zaznacz wszystkie" Click="SelectFormats" Tag="all"/>
+                            <Button x:Name="ClearFormats" Content="Odznacz wszystkie" Click="SelectFormats"/>
+                            <Button Content="Odśwież" Click="LoadFormats"/>
+                        </WrapPanel>
+                        <StackPanel x:Name="FormatList"/>
+                        <WrapPanel>
+                            <Button x:Name="ApplyFormats" Content="Zastosuj skojarzenia" Click="SaveFormats"/>
+                            <Button Content="Aplikacje domyślne Windows" Click="OpenDefaults"/>
+                        </WrapPanel>
+                        <TextBlock x:Name="AssociationStatus" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Expander>
                 <Expander Header="Instalacja i aktualizacje">
                     <StackPanel Margin="16,4,0,12">
                         <TextBlock Text="{Binding Preferences.StatusVersion}" TextWrapping="Wrap"/>

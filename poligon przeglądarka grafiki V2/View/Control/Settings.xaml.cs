@@ -1,5 +1,7 @@
 ﻿using Microsoft.Win32;
 using poligon_pezeglądarka_grafiki.ViewModel;
+using poligon_pezeglądarka_grafiki.Model;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -10,6 +12,77 @@ public partial class Settings : UserControl
 {
     /// <summary>Inicjuje panel ustawień.</summary>
     public Settings() => InitializeComponent();
+
+    /// <summary>Rejestracja dla bieżącego użytkownika.</summary>
+    private readonly ImageAssociations associations = new(Registry.CurrentUser, Registry.ClassesRoot);
+
+    /// <summary>Odczytuje stan skojarzeń i poprzednie identyfikatory aplikacji.</summary>
+    private void LoadFormats(object sender, RoutedEventArgs e)
+    {
+        FormatList.Children.Clear();
+        ApplyFormats.IsEnabled = false;
+        try
+        {
+            foreach (var item in associations.List())
+            {
+                string previous = item.Previous == null ? "—" : associations.Describe(item.Previous);
+                FormatList.Children.Add(new CheckBox
+                {
+                    Tag = item.Extension, IsChecked = item.Enabled,
+                    Content = new TextBlock
+                    {
+                        Text = $"{item.Extension}    Teraz: {associations.Describe(item.Current)}    Poprzednio: {previous}",
+                        TextWrapping = TextWrapping.Wrap
+                    },
+                    ToolTip = $"ProgID: {item.Current} · Kopia: {item.Previous ?? "—"}"
+                });
+            }
+            ApplyFormats.IsEnabled = true;
+            AssociationStatus.Text = "Po zmianie w Windows kliknij „Odśwież”. Kopie pozostają w rejestrze.";
+        }
+        catch (Exception ex) { AssociationStatus.Text = ex.Message; }
+    }
+
+    /// <summary>Zmienia zaznaczenia bez modyfikowania rejestru.</summary>
+    private void SelectFormats(object sender, RoutedEventArgs e)
+    {
+        foreach (CheckBox box in FormatList.Children) box.IsChecked = sender is Button { Tag: "all" };
+    }
+
+    /// <summary>Stosuje wybór i wskazuje formaty wymagające zmiany w Windows.</summary>
+    private void SaveFormats(object sender, RoutedEventArgs e)
+    {
+        var selected = FormatList.Children.OfType<CheckBox>().Where(box => box.IsChecked == true)
+            .Select(box => (string)box.Tag).ToHashSet();
+        try
+        {
+            var blocked = associations.Apply(selected, Environment.ProcessPath ?? "");
+            ImageAssociations.SHChangeNotify(0x08000000, 0, 0, 0);
+            LoadFormats(sender, e);
+            if (ApplyFormats.IsEnabled)
+                AssociationStatus.Text = blocked.Length == 0
+                    ? "Zapisano. Aby zmienić domyślny program, otwórz ustawienia Windows."
+                    : $"Pozostawiono {string.Join(", ", blocked)}. Wybierz inny program w Windows, następnie odznacz te formaty i zastosuj ponownie.";
+        }
+        catch (Exception ex)
+        {
+            LoadFormats(sender, e);
+            AssociationStatus.Text = $"Nie udało się zastosować wszystkich zmian. {ex.Message}";
+        }
+    }
+
+    /// <summary>Otwiera systemowy wybór programu domyślnego.</summary>
+    private void OpenDefaults(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            string uri = "ms-settings:defaultapps";
+            if (associations.List().Any(entry => entry.Enabled))
+                uri += "?registeredAppUser=" + Uri.EscapeDataString(ImageAssociations.Name);
+            Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true });
+        }
+        catch (Exception ex) { AssociationStatus.Text = ex.Message; }
+    }
 
     /// <summary>Dodaje katalog do listy źródeł dopiero po zatwierdzeniu wyboru.</summary>
     private void AddRoot(object sender, RoutedEventArgs e)

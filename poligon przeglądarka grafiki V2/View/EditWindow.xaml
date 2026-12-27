@@ -73,6 +73,7 @@
                     <Button Content="↕  Pionowo" Command="{Binding FlipVerticalCommand}"/>
                 </UniformGrid>
                 <Button Content="Skala szarości" Command="{Binding ToGrayScaleCommand}"/>
+                <Button Content="Sepia" Command="{Binding SepiaCommand}"/>
                 <Separator/>
                 <CheckBox Content="Zachowaj EXIF" Margin="0,14,0,6" IsEnabled="{Binding HasExif}" IsChecked="{Binding PreserveExif}"/>
                 <TextBlock Text="Dane EXIF mogą zawierać lokalizację zdjęcia." TextWrapping="Wrap" Opacity="0.75"/>

@@ -56,6 +56,20 @@ W **Ustawienia → Wygląd** możesz zmienić dopasowanie zdjęcia od 50% do 100
 rozmiaru dostępnego na ekranie. Domyślne 95% pozostawia niewielki margines.
 Ustawienie nie zmienia skali 1:1.
 
+## Skojarzenia plików w Windows
+
+Uruchom program z docelowego katalogu, bo rejestracja zapamiętuje ścieżkę do EXE.
+W **Ustawienia → Skojarzenia plików** wybierz formaty i kliknij **Zastosuj skojarzenia**.
+Rejestracja dotyczy bieżącego użytkownika i menu „Otwórz za pomocą”.
+Przycisk **Aplikacje domyślne Windows** pozwala przejść do wyboru aplikacji domyślnej.
+Po powrocie kliknij **Odśwież**.
+
+Przed włączeniem formatu program zapisuje poprzedni identyfikator ProgID w
+`HKCU\Software\Poligon\GrafikaV2\AssociationBackup\<rozszerzenie>`.
+Pusta wartość oznacza brak wpisu. Aby wrócić do wcześniejszego programu,
+wybierz go w Windows według kolumny „Poprzednio”, odznacz format w Poligonie
+i zastosuj zmiany. Program nie nadpisuje chronionego klucza UserChoice.
+
 ## Edytor obrazów
 
 Zaznacz zdjęcie w galerii i otwórz edytor. Przeciągnij myszą po zdjęciu
@@ -63,6 +77,7 @@ i wybierz **Przytnij do zaznaczenia**. Przy zmianie rozmiaru wystarczy
 wpisać jeden wymiar, jeśli zaznaczono **Zachowaj proporcje**.
 Limit rozmiaru docelowego wynosi 32 768 px na bok i 64 mln pikseli łącznie.
 
+**Sepia** nadaje zdjęciu odcienie brązu i zachowuje przezroczystość.
 Jasność i kontrast widać od razu na podglądzie. **Zastosuj**, następna
 operacja lub zapis przenoszą korektę na obraz w pełnej rozdzielczości.
 **Ctrl+Z** cofa zmianę, **Ctrl+Y** ją ponawia. Historia mieści do 24

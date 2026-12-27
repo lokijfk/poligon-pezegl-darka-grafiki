@@ -70,6 +70,25 @@ internal static class ImageEdits
         return result;
     }
 
+    /// <summary>Nadaje zdjęciu klasyczny odcień sepii bez zmiany kanału alfa.</summary>
+    internal static BitmapSource Sepia(BitmapSource source)
+    {
+        var pixels = new FormatConvertedBitmap(source, PixelFormats.Bgra32, null, 0);
+        int stride = checked(pixels.PixelWidth * 4);
+        byte[] data = new byte[checked(stride * pixels.PixelHeight)];
+        pixels.CopyPixels(data, stride, 0);
+        static byte Channel(int sum) => (byte)Math.Min(255, (sum + 500) / 1000);
+        for (int i = 0; i < data.Length; i += 4)
+        {
+            int b = data[i], g = data[i + 1], r = data[i + 2];
+            data[i] = Channel(272 * r + 534 * g + 131 * b);
+            data[i + 1] = Channel(349 * r + 686 * g + 168 * b);
+            data[i + 2] = Channel(393 * r + 769 * g + 189 * b);
+        }
+        return BitmapSource.Create(pixels.PixelWidth, pixels.PixelHeight, source.DpiX, source.DpiY,
+            PixelFormats.Bgra32, null, data, stride);
+    }
+
     /// <summary>Zachowuje przezroczystość przy konwersji do odcieni szarości.</summary>
     internal static BitmapSource Grayscale(BitmapSource source)
     {

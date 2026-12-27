@@ -174,6 +174,8 @@ public sealed partial class EditWindowViewModel : ObservableObject
     [RelayCommand] private void FlipHorizontal() => Edit("Odbicie poziome", image => ImageEdits.Orient(image, 2));
     [RelayCommand] private void FlipVertical() => Edit("Odbicie pionowe", image => ImageEdits.Orient(image, 4));
     [RelayCommand] private void ToGrayScale() => Edit("Skala szarości", ImageEdits.Grayscale);
+    /// <summary>Dodaje sepię jako osobny krok historii.</summary>
+    [RelayCommand] private void Sepia() => Edit("Sepia", ImageEdits.Sepia);
 
     partial void OnSelectionChanged(Int32Rect value)
     {
