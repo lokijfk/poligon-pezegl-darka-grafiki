@@ -206,12 +206,14 @@ internal sealed partial class ExifBlock
             destination.Write(buffer);
             destination.Write("eXIf"u8);
             destination.Write(bytes);
-            uint crc = Crc(Crc(uint.MaxValue, "eXIf"u8), bytes);
-            BinaryPrimitives.WriteUInt32BigEndian(buffer, ~crc);
+            BinaryPrimitives.WriteUInt32BigEndian(buffer, PngCrc("eXIf"u8, bytes));
             destination.Write(buffer);
             destination.Write(image[afterHeader..]);
         }
     }
+
+    internal static uint PngCrc(ReadOnlySpan<byte> type, ReadOnlySpan<byte> data)
+        => ~Crc(Crc(uint.MaxValue, type), data);
 
     private static uint Crc(uint crc, ReadOnlySpan<byte> bytes)
     {

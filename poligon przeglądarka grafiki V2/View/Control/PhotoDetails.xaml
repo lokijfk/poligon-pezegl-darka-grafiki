@@ -4,6 +4,33 @@
              x:Name="PanelRoot" TextElement.Foreground="{DynamicResource MaterialDesign.Brush.Foreground}">
     <Border BorderBrush="Indigo" BorderThickness="0,2,0,0" Background="{DynamicResource MaterialDesign.Brush.Background}" Padding="14,10">
         <DockPanel x:Name="ContentPanel">
+            <Expander DockPanel.Dock="Bottom" Margin="0,4,0,0" x:Name="AiSection">
+                <Expander.Header>
+                    <TextBlock Text="{Binding Info.Ai.Status, StringFormat='Dane AI · {0}'}" TextWrapping="Wrap"/>
+                </Expander.Header>
+                <Expander.Style>
+                    <Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Info.Ai}" Value="{x:Null}">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Info.Ai.Items.Count}" Value="0">
+                                <Setter Property="IsEnabled" Value="False"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Expander.Style>
+                <StackPanel>
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Kopiuj" Margin="10,0,0,0"
+                                Command="{Binding CopyAiCommand}" CommandParameter="{Binding SelectedItem, ElementName=AiFields}"/>
+                        <ComboBox x:Name="AiFields" ItemsSource="{Binding Info.Ai.Items}" DisplayMemberPath="Title"
+                                  IsSynchronizedWithCurrentItem="True" AutomationProperties.Name="Pole danych AI"/>
+                    </DockPanel>
+                    <TextBox IsReadOnly="True" TextWrapping="Wrap" MaxHeight="110" VerticalScrollBarVisibility="Auto"
+                             Text="{Binding SelectedItem.Preview, ElementName=AiFields, Mode=OneWay}"/>
+                </StackPanel>
+            </Expander>
             <Button DockPanel.Dock="Right" Command="{Binding OpenMapCommand}" Content="Pokaż na mapie"
                     Margin="12,0,0,0" VerticalAlignment="Center" ToolTip="Otwórz współrzędne w OpenStreetMap">
                 <Button.Style>

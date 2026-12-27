@@ -46,11 +46,15 @@
             <TextBlock><Bold>Ctrl+C</Bold>   Kopiuj.   <Bold>Ctrl+X</Bold>   Wytnij.   <Bold>Ctrl+V</Bold>   Wklej do wybranego katalogu.</TextBlock>
             <TextBlock>Przeciągnij zdjęcia do katalogu, aby je przenieść. Przytrzymaj <Bold>Ctrl</Bold>, aby je skopiować.</TextBlock>
             <TextBlock><Bold>Delete</Bold>   Przenieś do Kosza.   <Bold>Shift+Delete</Bold>   Usuń trwale.</TextBlock>
-            <TextBlock Style="{StaticResource Topic}" Text="Kopie i naprawa biblioteki"/>
-            <TextBlock>W ustawieniach lub panelu biblioteki wybierz <Bold>Kopie i naprawa biblioteki…</Bold>. Zapisz kopię oznaczeń i albumów. Jeśli przeniesiesz zdjęcia poza programem, wskaż ich nowy katalog, sprawdź ścieżki i zatwierdź wybrane powiązania. Zdjęcia zabezpiecz osobno.</TextBlock>
+            <TextBlock x:Name="BackupHelp" Style="{StaticResource Topic}" Text="Kopia biblioteki nie zawiera zdjęć"/>
+            <TextBlock>W ustawieniach lub panelu biblioteki wybierz <Bold>Kopie i naprawa biblioteki…</Bold>. Plik JSON zapisuje ścieżki, ulubione, oceny, tagi i albumy. <Bold>Zdjęcia skopiuj osobno na inny dysk.</Bold> Przywrócenie biblioteki nie odzyska usuniętych zdjęć.</TextBlock>
+            <TextBlock Style="{StaticResource Topic}" Text="Zdjęcia po przeniesieniu"/>
+            <TextBlock>W oknie <Bold>Kopie i naprawa biblioteki…</Bold> wskaż nowy katalog, sprawdź ścieżki i zatwierdź wybrane powiązania.</TextBlock>
+            <TextBlock Style="{StaticResource Topic}" Text="Dane AI w plikach PNG"/>
+            <TextBlock>W galerii otwórz właściwości zdjęcia lub na pełnym ekranie naciśnij <Bold>I</Bold>. Rozwiń <Bold>Dane AI</Bold>, wybierz prompt, parametr lub źródłowy JSON i kliknij <Bold>Kopiuj</Bold>. Odczyt działa również bez EXIF.</TextBlock>
             <TextBlock Style="{StaticResource Topic}" Text="Pełny ekran i pokaz slajdów"/>
             <TextBlock><Bold>Enter</Bold>   Otwórz zdjęcie.   <Bold>F5</Bold>   Rozpocznij pokaz.   <Bold>Spacja</Bold>   Wstrzymaj lub wznów pokaz.</TextBlock>
-            <TextBlock><Bold>← / →</Bold>   Zmień zdjęcie.   <Bold>I</Bold>   Właściwości i EXIF.   <Bold>M</Bold>   Następny monitor.</TextBlock>
+            <TextBlock><Bold>← / →</Bold>   Zmień zdjęcie.   <Bold>I</Bold>   Właściwości, EXIF i dane AI.   <Bold>M</Bold>   Następny monitor.</TextBlock>
             <TextBlock><Bold>+ / −</Bold>   Zmień skalę.   <Bold>0</Bold>   Dopasuj.   <Bold>1</Bold>   Skala 1:1.   <Bold>Esc</Bold>   Zamknij podgląd.</TextBlock>
             <TextBlock>Przesuń wskaźnik do górnej krawędzi, aby zobaczyć pasek. <Bold>Ctrl + rolka</Bold> zmienia skalę. Działanie samej rolki i czas pokazu ustawisz w sekcji „Wygląd”.</TextBlock>
             <TextBlock Style="{StaticResource Topic}" Text="Edytor"/>

@@ -136,7 +136,7 @@
             </Expander>
         </StackPanel>
         <StackPanel DockPanel.Dock="Bottom" Visibility="{Binding ShowExifButton, Converter={StaticResource ExifVisible}}">
-            <ToggleButton x:Name="ShowDetails" Content="ⓘ  Właściwości zdjęcia · EXIF"
+            <ToggleButton x:Name="ShowDetails" Content="ⓘ  Właściwości zdjęcia · EXIF i AI"
                           HorizontalAlignment="Left" Padding="12,4" Margin="4" Width="Auto" Height="Auto"
                           ToolTip="Pokaż lub ukryj informacje o zaznaczonym zdjęciu">
                 <ToggleButton.Template>

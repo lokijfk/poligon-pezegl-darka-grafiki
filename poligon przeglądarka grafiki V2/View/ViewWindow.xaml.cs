@@ -203,6 +203,9 @@ public partial class ViewWindow : Window
     /// <summary>Obsługuje nawigację, zmianę skali, wybór monitora i powrót do galerii.</summary>
     private async void KeyPressed(object sender, KeyEventArgs e)
     {
+        if (e.Key is not (Key.Escape or Key.I) &&
+            Keyboard.FocusedElement is System.Windows.Controls.TextBox or System.Windows.Controls.ComboBox or System.Windows.Controls.ComboBoxItem)
+            return;
         e.Handled = true;
         switch (e.Key)
         {

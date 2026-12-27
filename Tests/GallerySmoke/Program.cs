@@ -29,6 +29,18 @@ internal static class Program
             encoder.Frames.Add(BitmapFrame.Create(BitmapSource.Create(2, 1, 96, 96,
                 PixelFormats.Bgr24, null, new byte[6], 6)));
             using (var stream = File.Create(file)) encoder.Save(stream);
+            byte[] png = File.ReadAllBytes(file);
+            byte[] parameters = "parameters\0las\nSteps: 14"u8.ToArray();
+            using (var stream = File.Create(file))
+            {
+                stream.Write(png.AsSpan(0, png.Length - 12));
+                using var writer = new BinaryWriter(stream);
+                writer.Write(System.Net.IPAddress.HostToNetworkOrder(parameters.Length));
+                writer.Write("tEXt"u8);
+                writer.Write(parameters);
+                writer.Write(System.Net.IPAddress.HostToNetworkOrder((int)ExifBlock.PngCrc("tEXt"u8, parameters)));
+                writer.Write(png.AsSpan(png.Length - 12));
+            }
             File.WriteAllText(Path.Combine(small, "tekst.txt"), "test");
             bool benchmark = Environment.GetEnvironmentVariable("POLIGON_BENCHMARK") == "10000";
             if (benchmark) GalleryBenchmark.Prepare(large);
@@ -277,6 +289,12 @@ internal static class Program
         list.SelectedIndex = 0;
         showInfo.IsChecked = true;
         await WaitFor(() => details.Model.Info?.Status == "Brak EXIF");
+        var aiSection = (System.Windows.Controls.Expander)details.FindName("AiSection");
+        aiSection.IsExpanded = true;
+        var fields = (System.Windows.Controls.ComboBox)details.FindName("AiFields");
+        await WaitFor(() => fields.SelectedItem is AiItem { Text: "las" });
+        Check(aiSection.IsVisible && fields.Items.Count == 3, "Dane AI w galerii bez EXIF");
+        aiSection.IsExpanded = false;
         Check(details.IsVisible && details.Model.Info!.File.Contains(vm.Photos[0].Name), "panel właściwości w galerii");
         exifToggle.IsChecked = false;
         Check(!showInfo.IsVisible && !details.IsVisible, "ukrycie przycisku i panelu EXIF");
@@ -564,6 +582,8 @@ internal static class Program
         Check(welcomeVersion.Text == vm.Version, $"Welcome wyświetla wersję {vm.Version}, odczytano „{welcomeVersion.Text}”");
         Check(new System.Windows.Documents.TextRange(similarHelp.ContentStart, similarHelp.ContentEnd).Text.Contains("Ctrl+Shift+F"),
             "Welcome zawiera skrót wyszukiwania");
+        Check(((System.Windows.Controls.TextBlock)welcome.FindName("BackupHelp")).Text.Contains("nie zawiera zdjęć"),
+            "Welcome wyjaśnia zakres kopii biblioteki");
         Check(infoScroll.VerticalScrollBarVisibility == System.Windows.Controls.ScrollBarVisibility.Auto,
             "Welcome pozwala przewijać instrukcje");
         Check(vm.Lock == Marker.End && vm.Photos.Count == 0 && vm.FileLoaded == 0,
@@ -846,6 +866,7 @@ internal static class Program
             var details = (PhotoDetails)window.FindName("DetailsPanel");
             await WaitFor(() => details.Model.Info?.Status == "Brak EXIF");
             Check(details.IsVisible, "panel EXIF na pełnym ekranie");
+            Check(details.Model.Info?.Ai?.Items.FirstOrDefault()?.Text == "las", "Dane AI na pełnym ekranie");
             Press(Key.I);
             var initialMonitor = FullscreenMonitor.Current(window);
             bool multiple = ((FrameworkElement)window.FindName("MonitorButton")).Visibility == Visibility.Visible;

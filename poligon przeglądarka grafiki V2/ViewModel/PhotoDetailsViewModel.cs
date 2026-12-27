@@ -10,7 +10,7 @@ namespace poligon_pezeglądarka_grafiki.ViewModel;
 /// <summary>Właściwości zdjęcia bez przechowywania kopii bitmapy.</summary>
 internal sealed partial class PhotoDetailsViewModel : ObservableObject
 {
-    internal sealed record Details(string File, string Status, string Fields, string? Map);
+    internal sealed record Details(string File, string Status, string Fields, string? Map, PngAiData? Ai = null);
     [ObservableProperty] private Details? info;
     private int revision;
 
@@ -25,7 +25,7 @@ internal sealed partial class PhotoDetailsViewModel : ObservableObject
         if (request != revision) return;
         Details result;
         try { result = await Task.Run(() => Read(path)); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or NotSupportedException or
             InvalidOperationException or FormatException or ArgumentException or System.Runtime.InteropServices.COMException)
         {
             result = new(Path.GetFileName(path), "Nie można odczytać zdjęcia", ex.Message, null);
@@ -46,17 +46,30 @@ internal sealed partial class PhotoDetailsViewModel : ObservableObject
         string format = decoder.CodecInfo?.MimeTypes?.Split(',')[0].Split('/').Last().ToUpperInvariant()
             ?? Path.GetExtension(path).TrimStart('.').ToUpperInvariant();
         string file = $"{Path.GetFileName(path)}   ·   {format}   ·   {frame.PixelWidth} × {frame.PixelHeight} px   ·   {size}";
+        var ai = decoder is PngBitmapDecoder ? PngAiData.Read(stream) : null;
         if (exif == null)
         {
             string status = invalid ? "Uszkodzony EXIF" : decoder is PngBitmapDecoder or JpegBitmapDecoder || format == "WEBP"
                 ? "Brak EXIF" : "EXIF nieobsługiwany";
-            return new(file, status, "", null);
+            return new(file, status, "", null, ai);
         }
         List<string> fields = [];
         string? map = null;
         try { map = exif.Describe(fields); }
         catch (Exception ex) when (ex is InvalidDataException or OverflowException) { invalid = true; }
-        return new(file, invalid ? "Niepełny EXIF" : "EXIF", string.Join("   ·   ", fields), map);
+        return new(file, invalid ? "Niepełny EXIF" : "EXIF", string.Join("   ·   ", fields), map, ai);
+    }
+
+    /// <summary>Kopiuje pełną treść wybranego pola, także przy skróconym podglądzie.</summary>
+    [RelayCommand]
+    private void CopyAi(AiItem? item)
+    {
+        if (item == null) return;
+        try { System.Windows.Clipboard.SetText(item.Text); }
+        catch (System.Runtime.InteropServices.COMException ex)
+        {
+            new Services.DialogService().Show(new("Nie udało się skopiować danych AI", ex.Message, error: true));
+        }
     }
 
     private bool HasMap => Info?.Map != null;

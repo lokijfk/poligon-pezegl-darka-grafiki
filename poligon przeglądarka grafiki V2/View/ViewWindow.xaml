@@ -70,7 +70,7 @@
                     <Button Content="1:1" Click="ActualSize" ToolTip="Rozmiar rzeczywisty (1)"/>
                     <Button Content="Dopasuj" Click="Fit" ToolTip="Dopasuj do ekranu (0)"/>
                     <Button x:Name="MonitorButton" Content="Ekran" Click="SwitchMonitor" ToolTip="Następny monitor (M)"/>
-                    <Button Content="EXIF" Click="ToggleDetails" ToolTip="Właściwości zdjęcia (I)"/>
+                    <Button Content="EXIF i AI" Click="ToggleDetails" ToolTip="Właściwości zdjęcia (I)"/>
                     <Button Content="✕" Click="Exit" ToolTip="Zamknij podgląd (Esc)"/>
                 </StackPanel>
                 <TextBlock Foreground="White" Text="{Binding Caption}" TextTrimming="CharacterEllipsis"

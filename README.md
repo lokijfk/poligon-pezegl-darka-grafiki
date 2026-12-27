@@ -120,11 +120,12 @@ Biblioteka jest zapisywana lokalnie w `%LOCALAPPDATA%\Poligon\GrafikaV2\bibliote
 Zmiany nazw i przenoszenie w programie aktualizują ścieżki. Zmiany wykonane
 poza programem mogą zerwać przypisania. Brakujące pliki są pomijane w galerii.
 
-### Kopie zapasowe i odzyskiwanie powiązań
+## Kopia biblioteki nie zawiera zdjęć
 
 W **Ustawieniach** lub w panelu **Biblioteka** wybierz **Kopie i naprawa biblioteki…**.
 Kopia JSON zawiera pełne ścieżki, ulubione, oceny, tagi i albumy, w tym puste.
-Zdjęcia trzeba zabezpieczyć osobno.
+**Zdjęcia skopiuj osobno, najlepiej na inny dysk.** Przywrócenie biblioteki
+nie odzyska usuniętych plików zdjęć.
 
 - **Zapisz kopię…** zapisuje nowy plik w wybranym miejscu. Warto przechowywać
   kopię na innym dysku. Wybierz wolną nazwę pliku.
@@ -134,6 +135,8 @@ Zdjęcia trzeba zabezpieczyć osobno.
   przechowuje stan sprzed ostatniej zwykłej zmiany istniejącej biblioteki.
   Przed naprawą i przywróceniem program tworzy oddzielne kopie z datą.
   Jeśli nie uda się zabezpieczyć istniejącego pliku, zmiana jest wstrzymywana.
+
+### Odzyskiwanie powiązań po przeniesieniu zdjęć
 
 Po przeniesieniu zdjęć poza programem kliknij **Wybierz katalog…** i wskaż
 nowe miejsce. Program szuka brakujących zdjęć po nazwie z rozszerzeniem
@@ -197,13 +200,31 @@ kompresji lub jasności. Mocne kadrowanie lub zmiana perspektywy mogą obniżyć
 wynik. Algorytm nie rozpoznaje osób ani obiektów. Nawet 100% nie gwarantuje
 identycznej zawartości plików. Do takiej kontroli służy **Tylko duplikaty**.
 
-## Właściwości zdjęć i EXIF
+## Właściwości zdjęć, EXIF i dane AI
 
-W galerii zaznacz zdjęcie i kliknij **Właściwości zdjęcia · EXIF** pod miniaturami.
+W galerii zaznacz zdjęcie i kliknij **Właściwości zdjęcia · EXIF i AI** pod miniaturami.
 Przełącznik **ⓘ** obok lupy ukrywa i przywraca ten przycisk wraz z panelem.
-Na pełnym ekranie użyj przycisku **EXIF** lub klawisza **I**. Panel pokazuje
+Na pełnym ekranie użyj przycisku **EXIF i AI** lub klawisza **I**. Panel pokazuje
 nazwę pliku, format, wymiary zapisane w pliku i rozmiar. Przełączenie zdjęcia
 odświeża zawartość panelu. Kolejne kliknięcie ukrywa panel.
+
+### Dane AI w plikach PNG
+
+Rozwiń **Dane AI** i wybierz pole z listy. **Kopiuj** pobiera całą jego treść,
+również gdy podgląd jest skrócony. EXIF nie jest wymagany.
+
+Program rozpoznaje tekst `parameters` z AUTOMATIC1111 i JSON `prompt` oraz
+`workflow` z ComfyUI. Wyświetla dostępne prompty, model, ziarno (Seed),
+liczbę kroków, sampler i CFG. W ComfyUI podsumowanie korzysta z pierwszego
+KSampler lub KSamplerAdvanced i jego bezpośrednich połączeń w `prompt`.
+Cały zapis `workflow` można przeczytać jako JSON. Program nie uruchamia
+węzłów i nie zmienia zdjęcia.
+
+Limit bloków tekstowych PNG wynosi łącznie 4 MiB, a rozpakowanych danych AI
+2 MiB. Błąd odczytu jest sygnalizowany osobno. Brak danych AI oznacza, że
+plik nie zawiera rozpoznanych wpisów, i nie przesądza o pochodzeniu obrazu.
+
+### EXIF
 
 Znacznik **EXIF** na miniaturze oznacza rozpoznany blok metadanych w JPEG, PNG
 lub WebP. Wyświetlenie WebP wymaga dekodera w systemie. Dostępne pola obejmują
