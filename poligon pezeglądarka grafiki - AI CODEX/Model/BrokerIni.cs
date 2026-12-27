@@ -26,7 +26,7 @@ internal class BrokerIni //: IBrokerIni
     //dodać ładowanie default.ini z zasobów programu jak nie ma pliku ini w katalogu aplikacji
     /*
     string env = BrokerFile.GetUserAppDataPath;
-    string PathToExe = Path.Combine(env, "poligon pezeglądarka grafiki.exe");
+    string PathToExe = Path.Combine(env, "poligon pezeglądarka grafiki - AI CODEX.exe");
     string PathToIco = Path.Combine(env, @"img\73042biohazard_109537(1).ico");
     */
     private readonly IniFile iniFile;
@@ -47,6 +47,7 @@ internal class BrokerIni //: IBrokerIni
             string path = Path.Combine(katalog, inis);
             if (!Directory.Exists(katalog) || (Directory.Exists(katalog) && !File.Exists(path)))
             {
+                //to powinno budować katalog wraz zplikiem?
                 ini = new IniFile(Path.Combine(Directory.GetCurrentDirectory(), "Config\\default.ini"));
                 ini.SaveAs(path);
             }

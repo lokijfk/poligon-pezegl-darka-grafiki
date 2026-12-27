@@ -1,5 +1,4 @@
-﻿
-using poligon_pezeglądarka_grafiki.Model;
+﻿using poligon_pezeglądarka_grafiki.Model;
 using poligon_pezeglądarka_grafiki.View.ext;
 using poligon_pezeglądarka_grafiki.ViewModel;
 using System.Diagnostics;
@@ -431,7 +430,7 @@ public partial class Gallery : UserControl
 
         //na początek trzeba określić w jakim katalogu jesteśmy
         //defakto jest to wyciąganie na siłę ściezki z MV którą będziemy do niego zwracali
-        //może zrobić odpowiednią metodę która będzie to uwzględniałą
+        //może zrobić odpowiednią metodę która będzie to uwzględniała
         //string path = "";
         /*
         //skopiowane z TreeView z MainWindow
@@ -471,7 +470,7 @@ public partial class Gallery : UserControl
             foreach (var dataString in dataStrings)
             {
                 //tu dodać sprawdzenie czy dany plik już nie znajduje się w tym folderze o ile to jest przenoszenie
-                //jak to jest kopiwanie to też bo trzeba zmienić nazwę
+                //jak to jest kopiowanie to też bo trzeba zmienić nazwę
                 // w taki sposób uniknę niechcianych zmian
 
                 if (mv.FileIsFolder(dataString)) return;
@@ -504,7 +503,7 @@ public partial class Gallery : UserControl
         if (e.Data.GetDataPresent(DataFormats.FileDrop))
         {
             string[] dataStrings = (string[])e.Data.GetData(DataFormats.FileDrop);
-            //pobieranie wzorców rozszezeń z wspólnego punktu
+            //pobieranie wzorców rozszeżeń z wspólnego punktu
             string pattern = (DataContext as MainWindowViewModel).Pattern;
             Match m;
             foreach (var dataString in dataStrings)
@@ -552,28 +551,37 @@ public partial class Gallery : UserControl
 
     #endregion DragDrop
 
-
+    private bool fullSizeLoaded = false;
     private void Lista_ScrollChanged(object sender, ScrollChangedEventArgs e)
     {
-        
+        //trzeba zrobic fullsize jako parametr odczytywany z mv
         double verticalOffset = e.VerticalOffset;
-        //Debug.WriteLine(" przesunięto pasek: " + verticalOffset);
-        // Maksymalny zakres przewijania
         double maxScrollable = e.ExtentHeight - e.ViewportHeight;
-        //jak obliczyć zakres procentowy bo interesuje mnie przesunięcie w procentach, np. o 50%
         double scrollPercentage = (verticalOffset / maxScrollable) * 100;
-        //Debug.WriteLine(" Przesunięcie w procentach: " + (int)scrollPercentage);
-        // Sprawdzenie czy użytkownik przewinął do samego dołu
-        if((int)scrollPercentage >= 75)
+        int currentScrollPercentage = (int)scrollPercentage;
+        if (currentScrollPercentage >= 75 )
         {
-            //Debug.WriteLine(" Przewinięto do 75% listy");
-            //(DataContext as MainWindowViewModel).LoadPartFileList();
-            (DataContext as MainWindowViewModel).LoadPartFileList();
+            if (DataContext is MainWindowViewModel viewModel && viewModel.Lock != Marker.End && viewModel.Lock != Marker.FullSize && !fullSizeLoaded)
+            {
+                if(currentScrollPercentage >= 75 && currentScrollPercentage <= 85)
+                {
+                    //Debug.WriteLine("Lista_ScrollChanged 75 do 85 - currentScrollPercentage: " + currentScrollPercentage);
+                    _=viewModel.LoadPartFileList();
+                
+                }else if (currentScrollPercentage > 85 && sender is ListBox listBox)
+                {
+                    //to jest do zmiany, trzeba wywoływać asynchronicznie i nie blokować interfejsu, a teraz to blokuje
+                    // trzeba zrobić kolejkę zadań i wywoływać je w tle, a nie blokować interfejsu
+                    //ScrollToEnd(listBox.GetScrollViewer(), viewModel);
+                    //Debug.WriteLine("Lista_ScrollChanged 85+ - currentScrollPercentage: " + currentScrollPercentage);
+                    _ = viewModel.LoadPartFileList(true);
+                    
+                }
+            }
+
         }
+
     }
 
-    //private void ThumbinailView_Loaded(object sender, RoutedEventArgs e)
-    //{
-    //     (DataContext as MainWindowViewModel).GalleryLoaded();
-    //}
+
 }

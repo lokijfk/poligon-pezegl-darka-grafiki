@@ -8,7 +8,10 @@ using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.Diagnostics;
 using System.IO;
+using System.Printing;
+using System.Printing.IndexedProperties;
 using System.Reflection;
+using System.Threading.Tasks.Dataflow;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -117,9 +120,16 @@ public partial class MainWindowViewModel : ObservableObject
     [ObservableProperty]
     private double _MaxHeight = SystemParameters.MaximizedPrimaryScreenHeight;
 
+    /// <summary>
+    /// wskazuje ilość plików do załadowania w galerii
+    /// </summary>
     [ObservableProperty]
     private int _FilesToLoad = 0;
 
+    /// <summary>
+    /// wskazuje ilość załadowanych obrazów w galerii
+    /// wykozystywana we wskaźniku na paku zadań i jest zmienną pomocniczą przy ładowaniu częściowym
+    /// </summary>
     [ObservableProperty]
     private int _FileLoaded = 0;
 
@@ -529,8 +539,8 @@ public partial class MainWindowViewModel : ObservableObject
     private void ShortcutCall()
     {
         string env = BrokerFile.GetUserAppDataPath;
-        string PathToExe = Path.Combine(env, "poligon pezeglądarka grafiki.exe");
-        string PathToIco = Path.Combine(env, @"poligon pezeglądarka grafiki.exe");
+        string PathToExe = Path.Combine(env, "poligon pezeglądarka grafiki - AI CODEX.exe");
+        string PathToIco = Path.Combine(env, @"poligon pezeglądarka grafiki - AI CODEX.exe");
         string lnkFileName = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Desktop), "Poligon PG.lnk");
         if (File.Exists(PathToExe) && File.Exists(PathToIco))
         {
@@ -945,7 +955,8 @@ public partial class MainWindowViewModel : ObservableObject
             Sortowanie(kryterium, kierunek, patternArray);
             //tu dodać wznowienie łądowania miniaturek o ile nie były załadowane wszystkie
             //Debug.WriteLine($"SortAD - FilesToLoad: {FilesToLoad}, FileLoaded: {FileLoaded}");
-            if (FileLoaded < FilesToLoad)
+            //if (FileLoaded < FilesToLoad)
+            if(StatusFileLoaded)
             {
                 cts = new CancellationTokenSource();
                 token = cts.Token;                
@@ -979,6 +990,7 @@ public partial class MainWindowViewModel : ObservableObject
 
     /// <summary>
     /// odśwież ilość plików w pasku statusu (po przenoszeniu, kopiowaniu, wycinaniu)
+    /// ale teraz jest to błędne bo powinno odejmować pliki a nie równać oba parametry
     /// </summary>
     private void RefreshStatusBarFileCount()
     {
@@ -987,7 +999,8 @@ public partial class MainWindowViewModel : ObservableObject
             int x = GetCountFiles(SelectedItem.Path);
             //selectedItem.CountFiles = x;
             FilesToLoad = x;
-            FileLoaded = x;
+            if(StatusFileLoaded) FileLoaded --;
+            else FileLoaded = x;
         }
     }
 
@@ -1003,12 +1016,12 @@ public partial class MainWindowViewModel : ObservableObject
         //    object obj = null;
         //    if (BrokerRegistry.RegistryValueExists("HKCU",
         //    @"Software\Microsoft\Windows\CurrentVersion\ApplicationAssociationToasts",
-        //    @"Applications\poligon pezeglądarka grafiki.exe_" + ext))
+        //    @"Applications\poligon pezeglądarka grafiki - AI CODEX.exe_" + ext))
         //    {
         //        obj = null;
         //        obj = BrokerRegistry.RegistryGetValue("HKCU",
         //            @"Software\Microsoft\Windows\CurrentVersion\ApplicationAssociationToasts",
-        //            @"Applications\poligon pezeglądarka grafiki.exe_" + ext);
+        //            @"Applications\poligon pezeglądarka grafiki - AI CODEX.exe_" + ext);
         //        if (obj != null)
         //        {
         //            Debug.WriteLine($"Registry value for extension {ext}: {obj.GetType()}");
@@ -1017,16 +1030,16 @@ public partial class MainWindowViewModel : ObservableObject
                 
         //    Debug.WriteLine($"Pattern extension: {ext} in register : {BrokerRegistry.RegistryValueExists("HKCU",
         //    @"Software\Microsoft\Windows\CurrentVersion\ApplicationAssociationToasts",
-        //    @"Applications\poligon pezeglądarka grafiki.exe_"+ext)}");
+        //    @"Applications\poligon pezeglądarka grafiki - AI CODEX.exe_"+ext)}");
         //}
        // Brokerregistry.RegistryGetSubKeyNames("HKCU", @"Software\Microsoft\Windows\CurrentVersion\ApplicationAssociationToasts").ToList().ForEach(static s => Debug.WriteLine($"Registry subkey: {s}"));
        //BrokerRegistry.RegistrySetValue("HKCU",
        //     @"Software\Microsoft\Windows\CurrentVersion\ApplicationAssociationToasts",
-       //     @"Applications\poligon pezeglądarka grafiki.exe_.png", 0, RegistryValueKind.DWord);
+       //     @"Applications\poligon pezeglądarka grafiki - AI CODEX.exe_.png", 0, RegistryValueKind.DWord);
 
         //Debug.WriteLine($"rejestr: {BrokerRegistry.RegistryValueExists("HKCU", 
         //    @"Software\Microsoft\Windows\CurrentVersion\ApplicationAssociationToasts",
-        //    @"Applications\poligon pezeglądarka grafiki.exe_.png")}");//działa
+        //    @"Applications\poligon pezeglądarka grafiki - AI CODEX.exe_.png")}");//działa
     }
 
     //na razie zostawiam ale raczej będzie do wyżucenia
@@ -1060,6 +1073,7 @@ public partial class MainWindowViewModel : ObservableObject
     }
 
     //private string _iniPath = String.Empty;
+    //private JobQueue jobQueue = new JobQueue();
     private void _init(string path)
     {
         if (CurMainWindowState == WindowState.Minimized)
@@ -1074,13 +1088,16 @@ public partial class MainWindowViewModel : ObservableObject
         BuildTree(Path.GetDirectoryName(path));//to tu wskazuje katalog ostatnio urzyty i tu jest problem
         SelectedView = SelectedViewWindow;
 
-        Debug.Assert(!string.IsNullOrEmpty(SelectedView), "SelectedView is null or empty in MainWindowViewModel _init");
-        SelectedViewModel = CallMethod(SelectedView);
+        //Debug.Assert(!string.IsNullOrEmpty(SelectedView), "SelectedView is null or empty in MainWindowViewModel _init");
+        SelectedViewModel = CallMethod(SelectedView);//tu-----
         //_iniPath = path;
         //_initFileList(path);
         //Debug.WriteLine("SelectedView:" + SelectedView);
         try
         {
+
+            
+
             cts = new CancellationTokenSource();
             token = cts.Token;
             if (!string.IsNullOrEmpty(path) && File.Exists(path))
@@ -1140,7 +1157,7 @@ public partial class MainWindowViewModel : ObservableObject
 
             #region wywołania Control
 
-    private object CallMethod(string p, object?[]? x = null)
+    private object CallMethod(string p, object?[]? x = null) //tu----
     {
         Type thisType = GetType();
         if (thisType != null)
@@ -1154,10 +1171,16 @@ public partial class MainWindowViewModel : ObservableObject
                     return ret;
                 }
             }
+            else
+            {
+                Debug.WriteLine("CallMethod - tu jest problem MethodInfo == null");
+                throw new InvalidOperationException("CallMethod - MethodInfo is null");
+            }
         }
         else
         {
             Debug.WriteLine("CallMethod - tu jest problem Type == null");
+            throw new InvalidOperationException("CallMethod - Type is null");
         }
 
         return new();
@@ -1173,7 +1196,7 @@ public partial class MainWindowViewModel : ObservableObject
 
     private object Settings() => new Settings();
 
-    private object Gallery2() => new FileList2();
+   // private object Gallery2() => new FileList2();
     private object GalleryCan() => new GalleryCan();
     //to też jest wyświetlanie miniatur ale nie ma ich łądowania asynchronicznie tak jak w gallery
 
@@ -2183,11 +2206,16 @@ public partial class MainWindowViewModel : ObservableObject
     /// <param name="parameter"></param>
     private void TreeModelLBMClick(TreeModel parameter)
     {       
-        string View = SelectedViewModel.ToString().Split('.').Last();        
+
+        string View = SelectedViewModel.ToString().Split('.').Last();
+        _lock = Marker.Unlock;
         if (parameter != null)
         {
             //zmiana katalogu tylko jeżeli jest inny niż aktualny
             //SelectedItemChanged
+
+            //_lock = Marker.Unlock;
+            //Debug.WriteLine($"TreeModelLBMClick: _lock: {_lock}");
             if (SelectedItem != parameter)
             {
                 SelectedItem = parameter;
@@ -2232,7 +2260,8 @@ public partial class MainWindowViewModel : ObservableObject
         {
             if (CtsReload())
             {
-                kolejka = 0;
+                //Debug.WriteLine($"ReloadFileList: CtsReload OK CTS:{cts != null} cts.IsCancellationRequested: {cts.IsCancellationRequested}");
+                //kolejka = 0;
                 if (treeModel != null)
                 {
                     string path = treeModel.Path;
@@ -2242,7 +2271,7 @@ public partial class MainWindowViewModel : ObservableObject
             }
             else
             {
-                Debug.WriteLine("ReloadFileList: CtsReload failed");//tu trzeba dodać wywołanie ... błędu
+                //Debug.WriteLine("ReloadFileList: CtsReload failed");//tu trzeba dodać wywołanie ... błędu
             }
         }
         catch (Exception ex)
@@ -2265,6 +2294,7 @@ public partial class MainWindowViewModel : ObservableObject
                 }
                 cts.Dispose();
                 cts = null;
+                cts = new CancellationTokenSource();
             }
             catch (Exception ex)
             {
@@ -2283,36 +2313,73 @@ public partial class MainWindowViewModel : ObservableObject
     }
 
 
-    private bool _lock = false;// przenieść do zmiennych
-     private int kolejka = 0;//kolejka wywołań metody LoadPartFileList, żeby nie wywoływać jej w nieskończoność przy przesuwaniu paska przewijania do końca
+    /// <summary>
+    /// zwraca ilość plików do załadowania w jednej partii, przy większej ilości plików jest lag przy przełączaniu katalogów
+    /// </summary>
+    private int PartSize { get; set; } = 100;
+    /// <summary>
+    /// zwraca graniczną ilość plików do załadowania w jednej partii, powyżej tej liczby należy włąćzyć stronicowanie
+    /// </summary>
+    private int BPartSize { get; set; } = 200;
+    //private int firstPartSize = 100;
+    /// <summary>
+    /// ilość plików pierwszej partii w katalogu, nie wiem czy to jest jeszcze potrzebne , muszę to przemyśleć
+    /// </summary>
+    private int FirstPartSize { get; set; } = 100;
+
+
+    //private bool _lock = false;// przenieść do zmiennych
+    private Marker _lock = Marker.Unlock;
+    public Marker Lock
+    {
+        get => _lock;
+        set
+        {
+            if (_lock != value)
+            {
+                _lock = value;
+                OnPropertyChanged(nameof(Lock));
+            }
+        }
+    }
+    //private int kolejka = 0;//kolejka wywołań metody LoadPartFileList, żeby nie wywoływać jej w nieskończoność przy przesuwaniu paska przewijania do końca
     /// <summary>
     /// chodzi ale są poważne błędy jak się przesunie pasek do końca myszką, koejkuje się wywołanie
     /// </summary>
-    public async void LoadPartFileList()
+    public async Task<Marker> LoadPartFileList(bool fullsize = false)
     {
-        if (FileLoaded >= FilesToLoad)
+        if(!StatusFileLoaded)
         {
-            kolejka = 0;
-            return;
+            //Debug.WriteLine($"LoadPartFileList: FileLoaded:{FileLoaded}  FilesToLoad:{FilesToLoad}");
+            return Marker.End;
         }
-        //tu dodać kolejkę wywołań metody, to da pewną płynność w przewijaniu listy plików, bo ktośmoże chcieć przesunąć do końca
-        // trzeba dodać też kasowanie tej kolejki jak już zostazostanie wszystko załadowane, bo inaczej będzie się wywoływać metoda w nieskończoność
+        if (_lock == Marker.Lock)
+        {
+            //Debug.WriteLine($"LoadPartFileList: _lock:{_lock}");
+            return Marker.Lock;
+        }
+        token = new CancellationTokenSource().Token;
+        string View = SelectedView.Split('.').Last();
+        if (GalleryView.Contains(View) && !token.IsCancellationRequested)
+        {
+            //Debug.WriteLine($"LoadPartFileList: FileLoaded:{FileLoaded}  FilesToLoad:{FilesToLoad}  PartSize:{PartSize}");
+            if (fullsize)
+            {
+                _lock = Marker.FullSize;
+                (int start, int end) = await FileLostLoadEX(token, FilesToLoad - Photos.Count);//to pliki w katalogu 
+                PhotosLoadImae(token, FilesToLoad - FileLoaded, start, end);                
+            }
+            else
+            {
+                (int start, int end) = await FileLostLoadEX(token, PartSize);
+                PhotosLoadImae(token, PartSize, start, end);
+            }
 
-        if (_lock)
-        {
-            kolejka++;// ale jak ją później automatycznie uruchomić ?? trzeba dodać timer który będzie sprawdzał czy _lock jest false i jeżeli tak to wywołać metodę LoadPartFileList
-            return;
         }
-        //_lock = true;        
-        string View = SelectedView.Split('.').Last();       
-        await FileLostLoadEX(cts.Token, 100);
-        if (GalleryView.Contains(View) && !cts.Token.IsCancellationRequested)
-        {            
-            PhotosLoadImae(cts.Token);
-        }
+
+        return _lock;
     }
 
-    
 
     /// <summary>
     /// ładuje kolekcje FilesList i Photos według podanej ścieżki
@@ -2330,14 +2397,30 @@ public partial class MainWindowViewModel : ObservableObject
             string View = SelectedView.Split('.').Last();
             FilesToLoad = GetCountFiles(path);
             FileLoaded = 0;
-            _imFiles = await BrokerFile.IGetFilesAsync(path, Sortowaniekryterium, Sortowaniekierunek, patternArray);            
-            await FileLostLoadEX(token, 100);//włączone ograniczenie do 200 pierwszych plików            
+            
+                                             //przyśpiesza przełączanie sięmiędzy katalogami
+            //await FileLostLoadEX(token);// ładuje wszystkie pliki,
+            //przy większej ilości mamy lag przy przełączaniu się miezy katalogami
             if (GalleryView.Contains(View) && !token.IsCancellationRequested)
             {
-               // Debug.WriteLine("FileListLoad Starting PhotosLoadImae...");
+                _imFiles = await BrokerFile.IGetFilesAsync(path, Sortowaniekryterium, Sortowaniekierunek, patternArray);
+                //if(_imFiles == null || _imFiles.Count() == 0)
+                //{
+                //    Debug.WriteLine($"FileListLoad: brak plików w katalogu: {path}");
+                //    return;
+                //}
+                if(_imFiles.Count() <= BPartSize) FirstPartSize = 0;
+                else FirstPartSize = PartSize;
+                
+                (int start, int end) = await FileLostLoadEX(token, FirstPartSize);//włączone ograniczenie do 100 pierwszych plików,
+                //Debug.WriteLine("FileListLoad Starting PhotosLoadImae...");
                 //FileLoaded = 0;//teraz jest to wymagane żeby liczyć od początku
-                PhotosLoadImae(token);
+                PhotosLoadImae(token,FirstPartSize, start, end);//ma wbudowane ograniczenie do 100 plików, coś z tym zrobić
             }
+            //else
+            //{
+            //    Debug.WriteLine($"FileListLoad: nieobsługiwany widok: {View} lub token: {token.IsCancellationRequested}");
+            //}
         }
     }
 
@@ -2349,14 +2432,19 @@ public partial class MainWindowViewModel : ObservableObject
     /// <param name="path"></param>
     /// <param name="count"></param>
     /// <returns></returns>
-    private async Task FileLostLoadEX(CancellationToken token, int count = 0)
-    {        
+    private async Task<(int start, int end)> FileLostLoadEX(CancellationToken token, int count = 0)
+    {
+        //Debug.WriteLine($"FileLostLoadEX START: count: {count}");
         FileInfo finfo;//potrzebne do pobrania rozmiaru pliku i daty modyfikacji       
         string maska = @"pack://application:,,,/img/g1.png";
         IEnumerable<string> imFilesLimited;
-        if(count == 0) imFilesLimited = _imFiles;
-        else imFilesLimited = _imFiles.Skip(FileLoaded).Take(count);
-        _lock = true;
+            if(count == 0) imFilesLimited = _imFiles;
+            else imFilesLimited = _imFiles.Skip(FileLoaded).Take(count);        
+        if(_lock != Marker.FullSize) _lock = Marker.Lock;
+        //Debug.WriteLine($"FileLostLoadEX: FileLoaded:{FileLoaded}  FilesToLoad:{FilesToLoad}  count:{count}  _lock:{_lock}  Photos.Count:{Photos.Count} imFilesLimited.Count:{imFilesLimited.Count()}");
+        //Debug.WriteLine($"FileLostLoadEX: _lock:{_lock} ");
+        int startIndex = Photos.Count;
+        
         foreach (var imFile in imFilesLimited)
         {            
             if (!token.IsCancellationRequested)
@@ -2383,41 +2471,76 @@ public partial class MainWindowViewModel : ObservableObject
                     Debug.WriteLine(ex.Message);
                 }
             }
+            else
+            {
+                return (startIndex, Photos.Count);
+            }
         }
         if (_imFiles.Count() == 0) FileLoaded = 0;
+        if (StatusFileLoaded && _lock !=  Marker.FullSize) _lock = Marker.Unlock;
+        //Debug.WriteLine($"FileLostLoadEX: FileLoaded:{FileLoaded}  FilesToLoad:{FilesToLoad}  count:{count}  Photos.Count:{Photos.Count}");
+        return (startIndex, Photos.Count);
     }
 
-    private async void PhotosLoadImae(CancellationToken token, int count = 100)
+    private bool StatusFileLoaded
     {
+        get
+        {
+            if(FileLoaded < FilesToLoad) return true;
+            else return false;        
+        }
+    }
+
+
+    private async void PhotosLoadImae(CancellationToken token, int count = 100,int startIndex = -1, int endIndex = -1)
+    {
+
+        //tu trzeba dodawać źródło jako parametr
+
+        //przebudować tak żeby był wybór czy wszystkie pliki czy tylko te 100 
+        // jak by się dało to też bym chciałżeby było ładowanie w zakresie od X do Y
         if (Photos.Count > 0 && !token.IsCancellationRequested)
         {  
             try
             {                   
                 string path = string.Empty;
                 var PhotosPart = Photos.Skip(FileLoaded).Take(count).ToList();//ograniczenie do 100 plików, potem można zwiększyć
-                foreach (var i in Enumerable.Range(FileLoaded, PhotosPart.Count))
+                //Debug.WriteLine($"PhotosLoadImae: FileLoaded:{FileLoaded}  FilesToLoad:{FilesToLoad}  count:{count}  PhotosPart.Count:{PhotosPart.Count} Photos.Count:{Photos.Count}");
+                //int startIndexTemp = 0;//to tylko do komtroli
+                IEnumerable<int> sourceX; 
+                if (startIndex == -1 || endIndex == -1)
                 {
-                    if(token.IsCancellationRequested) return;//przerwanie ładowania zdjęć, zabezpieczenie ma wyłączać ja zmienimy katalog w trakcie ładowania zdjęć
-                    var photo = Photos[i];
-                    if (photo.Image is BitmapImage BI) 
-                    {
-                        path = BI.UriSource.AbsolutePath.ToString();
-                    }
-                    //tu na razie jest tak do póki nie wymyślę czegoś lepszego
-                    if (path == "/img/g1.png")
-                    {                        
-                        await photo.Load(token);
-                        FileLoaded++; //=++licznik;//gdzieś następuje dodanie kolejnych liczb do FileLoaded, trzeba to sprawdzićS
-                    }
-                    path = string.Empty;
+                    sourceX = Enumerable.Range(FileLoaded, PhotosPart.Count);
                 }
-                _lock = false;//odblokowanie kolejnego wywołania stronicowania, przydało by się to jakoś inaczej zrobić
+                else
+                {
+                    sourceX = Enumerable.Range(startIndex, endIndex - startIndex);
+                }
+                    foreach (var i in sourceX)                    
+                    {
+                        if (token.IsCancellationRequested) return;
+                        var photo = Photos[i];
+                        if (photo.Image is BitmapImage BI)
+                        {
+                            path = BI.UriSource.AbsolutePath.ToString();
+                        }                        
+                        if (path == "/img/g1.png")
+                        {
+                            await photo.Load(token);
+                            FileLoaded++; 
+                            //startIndexTemp++;
+                        }
+                        path = string.Empty;
+                    }
+                //Debug.WriteLine($"PhotosLoadImae: FileLoaded:{FileLoaded}  FilesToLoad:{FilesToLoad}  count:{count}  PhotosPart.Count:{PhotosPart.Count} Photos.Count:{Photos.Count} startIndexTemp:{startIndexTemp}");
             }
             catch (Exception ex)
             {
                 Debug.WriteLine($"PhotosLoadImae: {ex.ToString()}");
             }
         }
+        if (StatusFileLoaded && _lock != Marker.FullSize) _lock = Marker.Unlock;
+        else if (_lock != Marker.FullSize) _lock = Marker.End;
         //_lock = false;
     }
 

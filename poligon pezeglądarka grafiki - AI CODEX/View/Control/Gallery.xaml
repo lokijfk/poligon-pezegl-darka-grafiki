@@ -23,7 +23,9 @@
     </UserControl.Resources>
 
     <Grid>        
-        <ListBox x:Name="Lista" VirtualizingStackPanel.VirtualizationMode="Recycling" 
+        <ListBox x:Name="Lista" 
+                 VirtualizingStackPanel.IsVirtualizing="True"
+                 VirtualizingStackPanel.VirtualizationMode="Recycling" 
                  ItemsSource="{Binding Photos}"                  
                  ext:ListBoxBehavior.ScrollToTopOnItemsSourceChange="True"
                  ext:ListBoxBehavior.SelectItemOnMouseUp="True"

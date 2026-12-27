@@ -45,4 +45,28 @@ public static class ListBoxExtensions
         return null;
     }
 
+    #region Test ScrollViewer
+
+    public static ScrollViewer GetScrollViewer(this ListBox listBox)
+    {
+        return xGetVisualChild<ScrollViewer>(listBox);
+    }
+
+    private static T xGetVisualChild<T>(DependencyObject parent) where T : Visual
+    {
+        T child = default(T);
+        int numVisuals = VisualTreeHelper.GetChildrenCount(parent);
+        for (var i = 0; i < numVisuals; i++)
+        {
+            var v = (Visual)VisualTreeHelper.GetChild(parent, i);
+            child = v as T ?? xGetVisualChild<T>(v);
+            if (child != null)
+            {
+                break;
+            }
+        }
+        return child;
+    }
+
+    #endregion
 }

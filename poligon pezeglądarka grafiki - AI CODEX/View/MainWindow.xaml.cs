@@ -403,7 +403,7 @@ public partial class MainWindow : Window
                 if(System.IO.File.Exists(dataString) || Directory.Exists(dataString))
                 {
                     //var mv = (this.DataContext as MainWindowViewModel);
-
+                    //to nic nie robi?? co ja tu miałem na myśli?? to chyba jakieś zabezpieczenie :P
                     if (System.IO.File.Exists(dataString))
                     {
                         if (DataContext is MainWindowViewModel mv)

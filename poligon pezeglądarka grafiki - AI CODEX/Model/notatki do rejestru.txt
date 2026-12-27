@@ -1,19 +1,19 @@
 ﻿
 w:
 HKEY_CLASSES_ROOT\Applications
-dodać klucz poligon pezeglądarka grafiki.exe :
-HKEY_CLASSES_ROOT\Applications\poligon pezeglądarka grafiki.exe
-HKEY_CLASSES_ROOT\Applications\poligon pezeglądarka grafiki.exe\DefaultIcon
+dodać klucz poligon pezeglądarka grafiki - AI CODEX.exe :
+HKEY_CLASSES_ROOT\Applications\poligon pezeglądarka grafiki - AI CODEX.exe
+HKEY_CLASSES_ROOT\Applications\poligon pezeglądarka grafiki - AI CODEX.exe\DefaultIcon
 i tu w default ścieżka do ikony:
-"C:\Users\swlas\AppData\Local\poligon pezeglądarka grafiki\img\73042biohazard_109537(1).ico"
+"C:\Users\swlas\AppData\Local\poligon pezeglądarka grafiki - AI CODEX\img\73042biohazard_109537(1).ico"
 
 w:
-HKEY_CLASSES_ROOT\Applications\poligon pezeglądarka grafiki.exe\shell\open\command
+HKEY_CLASSES_ROOT\Applications\poligon pezeglądarka grafiki - AI CODEX.exe\shell\open\command
 default:
-"C:\Users\swlas\AppData\Local\poligon pezeglądarka grafiki\poligon pezeglądarka grafiki.exe" "%1"
+"C:\Users\swlas\AppData\Local\poligon pezeglądarka grafiki - AI CODEX\poligon pezeglądarka grafiki - AI CODEX.exe" "%1"
 
 w:
-HKEY_CLASSES_ROOT\Applications\poligon pezeglądarka grafiki.exe\SupportedTypes
+HKEY_CLASSES_ROOT\Applications\poligon pezeglądarka grafiki - AI CODEX.exe\SupportedTypes
 dodać rozszeżenia plików do które program może otwierać, 
 nie wiem czy tu nie można przypadkiem dopisać ścieżek do ikon dla poszczególnych rozszeżeń
 .gif
@@ -24,14 +24,14 @@ klucze zostawiamy puste
 
 w:
 HKEY_CURRENT_USER\Software\Classes\Applications
-HKEY_CURRENT_USER\Software\Classes\Applications\poligon pezeglądarka grafiki.exe
+HKEY_CURRENT_USER\Software\Classes\Applications\poligon pezeglądarka grafiki - AI CODEX.exe
 
 Komputer\HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\ApplicationAssociationToasts
-dodać klucz Applications\poligon pezeglądarka grafiki.exe_.jpeg DWORD szesnastkowy 0 
-            Applications\poligon pezeglądarka grafiki.exe_.jpg
+dodać klucz Applications\poligon pezeglądarka grafiki - AI CODEX.exe_.jpeg DWORD szesnastkowy 0 
+            Applications\poligon pezeglądarka grafiki - AI CODEX.exe_.jpg
 
             Komputer\HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.jpeg\OpenWithList
-            odczytać jaki jest ostatni klucz i dodać kolejny o odpowiedniej literze  typ REG_SZ poligon pezeglądarka grafiki.exe
+            odczytać jaki jest ostatni klucz i dodać kolejny o odpowiedniej literze  typ REG_SZ poligon pezeglądarka grafiki - AI CODEX.exe
             to wyświetlanie w listach tego typu rozszeżenia
 
 
@@ -51,12 +51,12 @@ w:
 HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.jpeg\OpenWithList
 tu zająć ostatniąliterę, u mnie na razie jest na b 
 w tym kluczu wpisać:
-poligon pezeglądarka grafiki.exe
+poligon pezeglądarka grafiki - AI CODEX.exe
 
 w:
 HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.jpeg\UserChoiceLatest\ProgId
 klucz:
 ProgId:
-Applications\poligon pezeglądarka grafiki.exe
+Applications\poligon pezeglądarka grafiki - AI CODEX.exe
 
 tak samo w każdym z rozszeżeń które ma obsługiwać

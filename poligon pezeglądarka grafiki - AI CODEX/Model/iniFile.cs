@@ -1,4 +1,5 @@
 ﻿using System.Collections;
+using System.Diagnostics;
 using System.IO;
 
 namespace poligon_pezeglądarka_grafiki.Model;
@@ -52,22 +53,26 @@ internal class IniFile //: IDisposable
     /// </summary>
     private bool LoadIni()
     {
+        Debug.WriteLine("Load INI");
         string header = "", key, value, temp;
         int found;
         if (File.Exists(this.iniPath))
         {
+            Debug.WriteLine("Load ini - znaleziono plik");
             foreach (string line in File.ReadLines(this.iniPath))
             {
                 temp = line.Trim();
                 if (temp.StartsWith(';') || temp.StartsWith('#') || (temp.Length == 0)) continue;
                 if (temp.StartsWith('['))
                 {
+                    Debug.WriteLine("Load ini - znaleziono sekcję: " + temp);
                     found = temp.IndexOf("[");
                     header = temp[(found + 1)..].Remove(temp.IndexOf("]", found) - 1);
                     ListAdw[header] = [];
                 }
                 else
                 {
+                    Debug.WriteLine("Load ini - znaleziono parę klucz-wartość: " + temp);
                     found = temp.IndexOf("=");
                     key = temp.Remove(found);
                     value = temp[(found + 1)..];//temp.Substring(found + 1);                        
@@ -79,6 +84,7 @@ internal class IniFile //: IDisposable
         }
         else
         {
+            Debug.WriteLine("Load ini - nie znaleziono pliku");
             string dir = iniPath.Substring(0, iniPath.LastIndexOf('\\'));
             //MessageBox.Show(dir);
             //tu zrobić inną obsługę katalogu, objekt powinien sięgać do pliku i nie przejmować sie katalogiem
@@ -399,7 +405,7 @@ internal class IniFile //: IDisposable
             //tu zabezpieczenie żeby całkowicie nie usunąć danych ale czy potrzebne ??
             string[] tab = IniToArray();
             //if(tab.Length > 0)
-            File.WriteAllLines(this.iniPath, tab);
+            File.WriteAllLines(this.iniPath, tab);//tu wyrzuca błąd po zmianie nazwy projektu, powinien założyć nowwy katalog i nowy plik !!
         }
     }
 
@@ -409,13 +415,22 @@ internal class IniFile //: IDisposable
     /// <param name="path"></param>
     public void SaveAs(string path = "")
     {
-        if ((this.iniPath != "") && (this.iniPath != String.Empty))
-        {
-            //badanie czy ścieszka istnieje
-            //if()
+        if(path == null || path == string.Empty) 
+            throw new ArgumentNullException("ścieżka jest pusta lub nie istnieje", nameof(path));
             iniPath = path;
+        
+            //badanie czy ścieszka istnieje
+            if(!File.Exists(path))
+            {
+                // katalog nie istnieje, trzeba go utworzyć
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+            }
+
+            //a gdzie tu zrobić sprawdzenie czy katalog istnieje i jeśli nie to go utworzyć??
+
+            // i gdzie zwrot że nie udało się zapisać pliku, bo katalog nie istnieje
             SaveIni();
-        }
+        
     }
 
     //---- initialize, open the file and load the ini if it exists
@@ -424,9 +439,19 @@ internal class IniFile //: IDisposable
         //Transaction = false;
         ReadOnly = false;
         iniPath = path;
+        bool result = false;
         if ((this.iniPath != "") && (this.iniPath != String.Empty))
         {
-            _ = LoadIni();
+            try
+            {
+                result = LoadIni();
+            }
+            catch (Exception ex)
+            {
+                //tu zrobić obsługę błędu
+                throw new Exception("Błąd wczytywania pliku ini: " + ex.Message);
+            }
+            //result = LoadIni();// tu brakuje komunikatu zwrotnego!!
         }
     }
 
@@ -438,13 +463,23 @@ internal class IniFile //: IDisposable
     /// <param name="path"></param>
     public void LoadIni(String path)
     {
+        bool result = false;
         if ((this.iniPath != "") && (this.iniPath != String.Empty))
         {
             ClearAll();
         }
         this.iniPath = path;
         //ListAdw.Clear();
-        _ = LoadIni();
+        try
+        {
+            result = LoadIni();
+        }
+        catch (Exception ex)
+        {
+            //tu zrobić obsługę błędu
+            throw new Exception("Błąd wczytywania pliku ini: " + ex.Message);
+        } //finally { 
+        //result = LoadIni();
     }
 
     //---- reading data from ini keys
