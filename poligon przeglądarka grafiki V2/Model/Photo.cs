@@ -1,5 +1,4 @@
-﻿
-
+﻿using poligon_pezeglądarka_grafiki.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.VisualBasic;
 using System.Diagnostics;
@@ -63,7 +62,6 @@ public partial class Photo : ObservableObject, IDisposable
         Extension = System.IO.Path.GetExtension(path);
     }
     
-    private static readonly SemaphoreSlim DecodeSlots = new(4);
     private int loadVersion;
     internal ThumbnailCache? Cache { get; set; }
     internal bool WasEvicted { get; set; }
@@ -79,32 +77,12 @@ public partial class Photo : ObservableObject, IDisposable
         int version = ++loadVersion;
         try
         {
-            await DecodeSlots.WaitAsync(token);
-            BitmapImage thumbnail;
-            try
+            var thumbnail = await ThumbnailService.DecodeAsync(path, token,
+                restoring ? () => Cache?.IsVisible(this) == true : null);
+            if (thumbnail == null)
             {
-                if (restoring && Cache?.IsVisible(this) != true)
-                {
-                    WasEvicted = true;
-                    return;
-                }
-                thumbnail = await Task.Run(() =>
-                {
-                    using var stream = new FileStream(path, FileMode.Open, FileAccess.Read,
-                        FileShare.Read | FileShare.Delete);
-                    var bitmap = new BitmapImage();
-                    bitmap.BeginInit();
-                    bitmap.CacheOption = BitmapCacheOption.OnLoad;
-                    bitmap.DecodePixelHeight = 200;
-                    bitmap.StreamSource = stream;
-                    bitmap.EndInit();
-                    bitmap.Freeze();
-                    return bitmap;
-                }, token);
-            }
-            finally
-            {
-                DecodeSlots.Release();
+                WasEvicted = true;
+                return;
             }
 
             if (token.IsCancellationRequested || version != loadVersion || Path != path) return;

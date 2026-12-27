@@ -103,6 +103,9 @@ internal class BrokerIni //: IBrokerIni
         set => SetStringValue(GetCurrentMethod(), value);
     }
 
+    internal string[] ImageExtensions => Extension.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+        .Select(e => e.ToLowerInvariant()).ToArray();
+
     public string Extension
     {
         get => string.IsNullOrWhiteSpace(GetStringValue(nameof(Extension)))

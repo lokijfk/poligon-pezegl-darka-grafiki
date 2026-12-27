@@ -125,6 +125,6 @@ public partial class Settings : UserControl
 
     private void UserControl_Loaded(object sender, System.Windows.RoutedEventArgs e)
     {
-        (DataContext as MainWindowViewModel).InsatallCanExecuteTestCommand.Execute(this);
+        (DataContext as MainWindowViewModel)?.Preferences.RefreshCommandsCommand.Execute(this);
     }
 }

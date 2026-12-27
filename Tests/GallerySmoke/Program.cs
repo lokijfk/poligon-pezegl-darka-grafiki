@@ -101,6 +101,10 @@ internal static class Program
             vm.Photos[0].Image is BitmapImage { IsFrozen: true, PixelHeight: 200 },
             "zmiana folderu podczas ładowania");
         vm.SelectionChangedCommand.Execute("Settings");
+        var settings = (FrameworkElement)vm.SelectedViewModel;
+        await WaitFor(() => settings.IsLoaded);
+        Check(settings.FindName("InstallButton") is System.Windows.Controls.Button button &&
+            button.Command == vm.Preferences.InstallCommand, "powiązanie ustawień z poleceniem instalacji");
         Open(large);
         await WaitFor(() => vm.Lock == Marker.Unlock);
         await vm.LoadPartFileList(true);

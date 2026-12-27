@@ -87,7 +87,7 @@
                             <RowDefinition Height="*" />
                             <RowDefinition Height="auto"/>
                         </Grid.RowDefinitions>                        
-                        <Separator Grid.Row="0" Visibility="{Binding VisibleSeparator, Converter={StaticResource BooleanToVisibilityConverter}}" 
+                        <Separator Grid.Row="0" Visibility="{Binding Preferences.VisibleSeparator, Converter={StaticResource BooleanToVisibilityConverter}}"
                                Foreground="{DynamicResource WindowTextBrush}"/>
                         <Grid Grid.Row="0"><!-- toolBar-->
                             <Grid.ColumnDefinitions>
@@ -97,7 +97,7 @@
 
 
                         <!--StackPanel  Grid.Row="0" Orientation="Horizontal" -->
-                            <ToolBar  Visibility="{Binding VisibleToolBar, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <ToolBar  Visibility="{Binding Preferences.VisibleToolBar, Converter={StaticResource BooleanToVisibilityConverter}}">
                                 <!-- tu przerobić na Behawior zamiast zdarzeń-->
                                 <Button  Name="ViewGrid1" ToolTip="Widok miniatur" Command="{Binding Path=SelectionChangedCommand}" CommandParameter="Gallery">
                                     <!--materialDesign:PackIcon Kind="DatabasePlus" /-->
@@ -111,7 +111,7 @@
                                       x:Name="VieWFiles"
                                       materialDesign:ToggleButtonAssist.OnContent="{materialDesign:PackIcon Kind=Variable}"
                                       Content="{materialDesign:PackIcon Kind=VariableBox,Size=21}"
-                                      IsChecked="{Binding VisibleFilesInTree, Mode=TwoWay}"                                  
+                                      IsChecked="{Binding Preferences.VisibleFilesInTree, Mode=TwoWay}"
                                       Style="{StaticResource MaterialDesignActionToggleButton}"
                                       ToolTip="Pokaż ilkość plików w katalogu"
                                   />
@@ -128,7 +128,7 @@
                                 <!--Viewbox  Height="20">
                                     <ToggleButton  Style="{StaticResource MaterialDesignSwitchToggleButton}" 
                                                WindowChrome.IsHitTestVisibleInChrome ="True" 
-                                               IsChecked="{Binding VisibleFilesInTree, Mode=TwoWay}"                                      
+                                               IsChecked="{Binding Preferences.VisibleFilesInTree, Mode=TwoWay}"
                                                >
                                         <materialDesign:PackIcon Kind="WhiteBalanceSunny" />
                                         <materialDesign:ToggleButtonAssist.OnContent>
@@ -187,7 +187,7 @@
                                     <materialDesign:PackIcon Kind="ImageEditOutline" />
                                 </Button>
                             </ToolBar>
-                            <ToolBar Visibility="{Binding VisibleToolBar, Converter={StaticResource BooleanToVisibilityConverter}}" 
+                            <ToolBar Visibility="{Binding Preferences.VisibleToolBar, Converter={StaticResource BooleanToVisibilityConverter}}"
                                     HorizontalAlignment="Right" >
                                 <Viewbox Width="20">
                                     <Button  Command="{Binding Path=SelectionChangedCommand}" CommandParameter="Welcome" 
@@ -313,7 +313,7 @@
                                                     <Binding Path="Name" Mode="OneWay" />
                                                     <Binding Path="CountFiles" />
                                                     <Binding RelativeSource="{RelativeSource Mode=FindAncestor,AncestorType={x:Type Window}}"
-                                                        Path="DataContext.VisibleFilesInTree" />
+                                                        Path="DataContext.Preferences.VisibleFilesInTree" />
                                                 </MultiBinding>
                                             </TextBlock.Text>
                                         </TextBlock>
@@ -372,7 +372,7 @@
                         </Grid>
                         </materialDesign:DialogHost>
                         <StatusBar Grid.Row="2" Background="{DynamicResource MaterialDesignToolBarBackground}"
-                                   Visibility="{Binding VisibleStatusBar, Converter={StaticResource BooleanToVisibilityConverter}}" 
+                                   Visibility="{Binding Preferences.VisibleStatusBar, Converter={StaticResource BooleanToVisibilityConverter}}"
                                      >
                             <StatusBarItem >
                             <Grid Width="{Binding ElementName=MainWindowPoligon, Path=ActualWidth}"> 
@@ -383,7 +383,7 @@
                                     <ColumnDefinition Width="auto"/>
                                 </Grid.ColumnDefinitions>
                                 <Grid Grid.Column="0" HorizontalAlignment="Left" Margin="10,0,0,0">
-                                    <ProgressBar Value="{Binding FileLoaded}" Minimum="0" Maximum="{Binding FilesToLoad}" Width="90" Height="Auto"/>
+                                    <ProgressBar Value="{Binding FileLoaded, Mode=OneWay}" Minimum="0" Maximum="{Binding FilesToLoad}" Width="90" Height="Auto"/>
                                     <StackPanel  Orientation="Horizontal" HorizontalAlignment="Center">
                                         <Label  x:Name="FileLoad" Content="{Binding FilesToLoad}"/>
                                         <Label> \ </Label>

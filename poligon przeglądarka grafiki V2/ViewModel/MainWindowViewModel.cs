@@ -21,7 +21,7 @@ using System.Windows.Shapes;
 using System.Windows.Threading;
 using Application = System.Windows.Application;
 using Path = System.IO.Path;
-
+using poligon_pezeglądarka_grafiki.Services;
 
 namespace poligon_pezeglądarka_grafiki.ViewModel;
 
@@ -53,25 +53,18 @@ public partial class MainWindowViewModel : ObservableObject
 
     #region Properties and [observableProperty]
     #region Collection
-    //private readonly BrokerIni iniFile = BrokerIni.GetBroker();  
     private readonly BrokerIni BrokerIni = BrokerIni.GetBroker();
-    //BrokerIni BrokerIni = App.Services.
-    private ImageSource _BlinkIcom { get; set; } = PhotoHelper.CreateEmtpyBitmapSource();
-    private ImageSource _BackImage { get; set; } = new BitmapImage(new Uri(@"pack://application:,,,/img/g1.png"));
-    /// <summary>
-    /// kolekcja zawierająca tablicę z osobnymi drzewami katalogów do przeglądu
-    /// </summary>
-    public ObservableCollection<TreeModel>? Tree { get; set; } = [];
+    public GalleryViewModel GalleryState { get; } = new();
+    public DirectoryTreeViewModel FolderTree { get; }
+    public SettingsViewModel Preferences { get; }
+    public ObservableCollection<TreeModel> Tree => FolderTree.Tree;
+    public ObservableCollection<Photo> Photos => GalleryState.Photos;
 
     /// <summary>
     /// lista wyliczeniowa możliwości sortowania
     /// </summary>  
     public ObservableCollection<string> TypSotowania { get; set; } = ["Nazwa", "Data", "Wielkość"];
 
-    /// <summary>
-    /// kolekcja przechowująca kolekcją obrazów w katalogu do urzytku w widoku galerii
-    /// </summary>
-    public ObservableCollection<Photo> Photos { get; set; } = [];
 
     public ObservableCollection<MenuRadioButton> MenuSort { get; set; } = []; 
     
@@ -89,11 +82,8 @@ public partial class MainWindowViewModel : ObservableObject
     //============================================
     [ObservableProperty]
     private bool _Writings = true;
-    [ObservableProperty]
-    private string _SelectedTreeItem = string.Empty;
-
-    [ObservableProperty]
-    private TreeModel selectedItem;
+    public TreeModel? SelectedItem { get => FolderTree.SelectedItem; set => FolderTree.SelectedItem = value; }
+    public string SelectedTreeItem => GalleryState.SelectedTreeItem;
 
     [ObservableProperty]
     private string _SelectedView = string.Empty;//do wywołania zmiany widoku
@@ -119,108 +109,19 @@ public partial class MainWindowViewModel : ObservableObject
     [ObservableProperty]
     private double _MaxHeight = SystemParameters.MaximizedPrimaryScreenHeight;
 
-    /// <summary>
-    /// wskazuje ilość plików do załadowania w galerii
-    /// </summary>
-    [ObservableProperty]
-    private int _FilesToLoad = 0;
+    public string Version => Preferences.Version;
+    public int FileLoaded => GalleryState.FileLoaded;
+    public int FilesToLoad => GalleryState.FilesToLoad;
+    public Marker Lock => GalleryState.Lock;
+    internal ThumbnailCache? Thumbnails => GalleryState.Thumbnails;
+    public Task<Marker> LoadPartFileList(bool fullsize = false) => GalleryState.LoadPartFileList(fullsize);
+    public bool FirstAdd => FolderTree.FirstAdd;
 
-    /// <summary>
-    /// wskazuje ilość załadowanych obrazów w galerii
-    /// wykozystywana we wskaźniku na paku zadań i jest zmienną pomocniczą przy ładowaniu częściowym
-    /// </summary>
-    [ObservableProperty]
-    private int _FileLoaded = 0;
-
-
-    /// <summary>
-    /// odnośniki do katalogów do wyswietlenia w ustawieniach
-    /// to jest błędne, wskazuje miejsce z którego został uruchomiony program a nie jego katalog
-    /// w krócie na pulpicie wystarczy dodać katalog startowy i działa
-    /// </summary>
-    public string ActualPath { get => Directory.GetCurrentDirectory(); }
-    public string InstallPath { get => BrokerFile.GetUserAppDataPath; }
-
-    //public readonly DateTime CreationTime = File.GetCreationTime(Assembly.GetExecutingAssembly().Location);
-    /// <summary>
-    /// wykożystywane do wyświetlenia wersji w module "Welcome"
-    /// </summary>
-    public string Version { get => $"{GetVersion()}"; }
-
-    private string GetVersion()
-    {
-        //var assembly = Assembly.GetExecutingAssembly();
-        //var versionAttribute = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>();
-        //return versionAttribute?.InformationalVersion ?? "Unknown Version";
-
-        //$"Wersja:" + System.Reflection.Assembly.GetExecutingAssembly().GetName().Version.ToString()
-        return Assembly.GetExecutingAssembly().GetName().Version.ToString();
-    }
-
-    public string StatusVersion
-    {
-        get
-        {
-            string version = GetVersion();
-            if (CampareVersion(BrokerIni.Version))
-            {
-                return $"Wersja: {version} - posiadasz najnowszą wersję programu!";
-            }
-            else
-            {
-                return $"Wersja: {version} - program można zaktualizować!";
-            }
-        }
-    }
-    private bool CampareVersion(string version)
-    {
-        Version currentVersion = new Version(GetVersion());
-        Version otherVersion = new Version(version);
-        return currentVersion.CompareTo(otherVersion) == 0;
-    }
-
-    #region Interface
-    public bool FirstAdd
-    {
-        get => !(TreePath.Count() > 0);
-    }
-
-    public bool VisibleSeparator
-    {
-        get => !BrokerIni.VisibleToolBar;
-    }
-
-    public bool VisibleToolBar
-    {
-        get => BrokerIni.VisibleToolBar;
-        set => SetProperty(BrokerIni.VisibleToolBar, value, BrokerIni, static (u, n) => u.VisibleToolBar = n);
-    }
-
-
-    public Brush DropCollor
-    {
-        get => BrokerIni.DropCollor;
-        set => SetProperty(BrokerIni.DropCollor, value, BrokerIni, static (u, n) => u.DropCollor = n);//nie wiem czy to zadziała
-    }
-    public bool VisibleStatusBar
-    {
-        get => BrokerIni.VisibleStatusBar;
-        set => SetProperty(BrokerIni.VisibleStatusBar, value, BrokerIni, static (u, n) => u.VisibleStatusBar = n);
-    }
-
-    public bool VisibleFilesInTree
-    {
-        get => BrokerIni.VisibleFilesInTree;
-        set => SetProperty(BrokerIni.VisibleFilesInTree, value, BrokerIni, static (u, n) => u.VisibleFilesInTree = n);
-    }
-
-    #endregion Interface
 
     private bool _cut = false;
     
     public string Pattern { get => @"\.(" + string.Join("|", BrokerIni.Extension.Split(',')) + ")";}    
-    private string[] patternArray => BrokerIni.Extension.Split(',').Select(e => e.Trim().ToLower()).ToArray();
-    //public string[] PatternArray => patternArray;
+    private string[] patternArray => BrokerIni.ImageExtensions;
 
     #region Private
 
@@ -228,209 +129,10 @@ public partial class MainWindowViewModel : ObservableObject
     /// zmienna wspomagająca wklejanie plików do katalogu wybranego w menu kontekstowym drzewa
     /// </summary>
     private TreeModel? MenuSelectedTreeItem = null;
-    //private bool counter = false;
-    private CancellationTokenSource? cts = null;
-    string[] FileView = ["FDataGrid", "FList"];
     #endregion Private
     #endregion Properties and [observableProperty]       
 
     #region RelayCommand menu
-
-    #region settings button
-    /// <summary>
-    /// kopiowanie plików do katalogu docelowego w profilu urzytkownika
-    /// dodać sprawdzanie czy przypadkiem ta wersja nie jest już uruchomiona z tego katalogu
-    /// dodać zastępowanie plików które tam są, to jest aktualizacja
-    /// albo zrobić osobny przycisk aktualizacji
-    /// dodać automatyczne uruchomienie wersji z katalogu docelowego i zamknięcie tej wersji - dodane!!
-    /// </summary>
-    [RelayCommand(CanExecute = nameof(InstallCanExecute))]
-    private void Install()
-    {
-         MovingFilesUI();
-    }
-
-
-
-
-    /// <summary>
-    /// usuwanie plików z katalogu " deinstalacja
-    /// </summary>
-    [RelayCommand(CanExecute = nameof(DeinstallCanExecute))]
-    private void Deinstall()
-    {
-        string target = BrokerFile.GetUserAppDataPath;
-        if (Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory).Equals(target, StringComparison.OrdinalIgnoreCase)) return;
-        if (MessageBox.Show($"Przenieść zawartość folderu {target} poza plikami INI do Kosza?",
-            "Odinstaluj", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
-        try
-        {
-            foreach (string directory in Directory.GetDirectories(target))
-                BrokerFile.DeleteDirectory(directory);
-            foreach (string file in Directory.GetFiles(target))
-                if (!Path.GetExtension(file).Equals(".ini", StringComparison.OrdinalIgnoreCase) && !BrokerFile.DeleteFile(file))
-                    throw new IOException($"Nie usunięto {file}");
-            Application.Current.Shutdown();
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show(ex.Message, "Odinstalowanie przerwane");
-        }
-    }
-
-    [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(InstallCommand))]
-    private bool _InstallCanExecute = true;
-
-    [RelayCommand]
-    private void InsatallCanExecuteTest()
-    {
-        //Debug.WriteLine("InsatallCanExecuteTest");
-        string directoryApp = BrokerFile.GetUserAppDataPath;
-        string[] files = Directory.Exists(directoryApp) ? Directory.GetFiles(directoryApp) : [];
-        string sourceDir = Directory.GetCurrentDirectory();
-        if (files.Length > 1)
-        {
-            //Debug.WriteLine("tam są jakieś pliki");
-            InstallCanExecute = false;
-        }
-        else
-        {
-            //Debug.WriteLine("brak plików");
-            InstallCanExecute = true;
-        }
-        //UpdateCanExecute = !InstallCanExecute;
-
-        if (Directory.GetCurrentDirectory() != BrokerFile.GetUserAppDataPath)
-        {
-            DeinstallCanExecute = !InstallCanExecute;
-            ShortcutCanExecute = !InstallCanExecute;
-        }
-        else
-        {
-            DeinstallCanExecute = false;
-            ShortcutCanExecute = false;
-            //Debug.WriteLine("test: "+Directory.GetCurrentDirectory()+" != "+ BrokerFile.GetUserAppDataPath);
-        }
-        if (directoryApp != sourceDir)
-        {
-            UpdateCanExecute = !InstallCanExecute;
-        }
-        else
-        {
-            UpdateCanExecute = false;
-            //Debug.WriteLine("test: "+ directoryApp+" != "+sourceDir);
-        }
-        //Debug.WriteLine("InstallCanExecute: " + InstallCanExecute);
-    }
-
-    private void MovingFilesUI(bool update = false)
-    {
-        try
-        {
-            string target = BrokerFile.GetUserAppDataPath;
-            string exe = SafeFiles.Install(AppContext.BaseDirectory, target, BrokerFile.GetProjectName);
-            BrokerIni.Version = GetVersion();
-            if (!update)
-            {
-                Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = target });
-                Application.Current.Shutdown();
-            }
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show(ex.Message, "Nie ukończono instalacji");
-        }
-    }
-
-    [RelayCommand(CanExecute = nameof(UpdateCanExecute))]
-    private void Update()
-    {
-        using var current = Process.GetCurrentProcess();
-        if (Process.GetProcessesByName(current.ProcessName).Any(p => p.Id != current.Id))
-        {
-            MessageBox.Show("Zamknij pozostałe instancje programu i ponów aktualizację.");
-            return;
-        }
-        MovingFilesUI(true);
-    }
-
-    [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(UpdateCommand))]
-    private bool _UpdateCanExecute = false;
-
-    private void StartExe(string path, string param = "")
-    {
-        Debug.WriteLine($"StartExe called with path: {path}, param: {param}");
-        //if (File.Exists(path))
-        //to powoduje ryzyko powstania błędu
-        if (!string.IsNullOrEmpty(path))
-        { 
-            try
-            {
-                if (!string.IsNullOrEmpty(param))
-                {
-                    //to jest po to żeby można było wywołać komendy systemu pn explorer
-                    _ = Process.Start(path, param);
-                }
-                else
-                {
-                    if (File.Exists(path))
-                    {
-                        //Debug.WriteLine($"StrtExe:{path}");
-                        //ale tu to naprawiam
-                        _ = Process.Start(path);
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"Wystąpił błąd: {ex.Message}");
-                Log.Write(LogLevel.Error, $"Wystąpił błąd: {ex.Message}");
-            }
-        }
-    }
-
-
-
-    [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(DeinstallCommand))]
-    private bool _DeinstallCanExecute = false;
-
-    /// <summary>
-    /// otwiera katalog programu w explorerze
-    /// katalog programu to katalog dzie jest plik ini i gdzie zostanie zainstalowany program
-    /// </summary>
-    [RelayCommand]
-    private void OpenExplorer(string path)
-    {
-        path = BrokerFile.GetUserAppDataPath;
-        //Debug.WriteLine($"OpenExplorer called with path: {path}");
-        StartExe("explorer", path);
-    }
-
-    /// <summary>
-    /// tworzy skrót na pulpicie o ile program jest zainstalowany
-    /// </summary>
-    [RelayCommand(CanExecute = nameof(ShortcutCanExecute))]
-    private void ShortcutCall()
-    {
-        string env = BrokerFile.GetUserAppDataPath;
-        string PathToExe = Path.Combine(env, BrokerFile.GetProjectName + ".exe");
-        string PathToIco = PathToExe;
-        string lnkFileName = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Desktop), BrokerFile.GetProjectName + ".lnk");
-        if (File.Exists(PathToExe) && File.Exists(PathToIco))
-        {
-            Shortcut.Create(lnkFileName, PathToExe, null, env, BrokerFile.GetProjectName, string.Empty, PathToIco);
-        }
-    }
-
-    [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(ShortcutCallCommand))]
-    private bool _ShortcutCanExecute = false;
-
-
-    #endregion
 
     [RelayCommand]
     private void ShowDialog()
@@ -808,64 +510,23 @@ public partial class MainWindowViewModel : ObservableObject
     {
         if (SelectedItem != null)
         {
-            int x = GetCountFiles(SelectedItem.Path);
-            SelectedItem.CountFiles = FilesToLoad = x;
-            FileLoaded = Math.Min(Photos.Count, x);
+            SelectedItem.CountFiles = GetCountFiles(SelectedItem.Path);
+            GalleryState.UpdateCount(SelectedItem.CountFiles);
         }
     }
 
     #endregion
 
     #region Konstruktory
-    public MainWindowViewModel()
-    {
-        _init(String.Empty);
-        //Debug.WriteLine("MainWindowViewModel constructor without parameters called.");
-        //foreach (string ext in patternArray) 
-        //{   
-        //    object obj = null;
-        //    if (BrokerRegistry.RegistryValueExists("HKCU",
-        //    @"Software\Microsoft\Windows\CurrentVersion\ApplicationAssociationToasts",
-        //    @"Applications\poligon przeglądarka grafiki V2.exe_" + ext))
-        //    {
-        //        obj = null;
-        //        obj = BrokerRegistry.RegistryGetValue("HKCU",
-        //            @"Software\Microsoft\Windows\CurrentVersion\ApplicationAssociationToasts",
-        //            @"Applications\poligon przeglądarka grafiki V2.exe_" + ext);
-        //        if (obj != null)
-        //        {
-        //            Debug.WriteLine($"Registry value for extension {ext}: {obj.GetType()}");
-        //        }
-        //    }
-                
-        //    Debug.WriteLine($"Pattern extension: {ext} in register : {BrokerRegistry.RegistryValueExists("HKCU",
-        //    @"Software\Microsoft\Windows\CurrentVersion\ApplicationAssociationToasts",
-        //    @"Applications\poligon przeglądarka grafiki V2.exe_"+ext)}");
-        //}
-       // Brokerregistry.RegistryGetSubKeyNames("HKCU", @"Software\Microsoft\Windows\CurrentVersion\ApplicationAssociationToasts").ToList().ForEach(static s => Debug.WriteLine($"Registry subkey: {s}"));
-       //BrokerRegistry.RegistrySetValue("HKCU",
-       //     @"Software\Microsoft\Windows\CurrentVersion\ApplicationAssociationToasts",
-       //     @"Applications\poligon przeglądarka grafiki V2.exe_.png", 0, RegistryValueKind.DWord);
-
-        //Debug.WriteLine($"rejestr: {BrokerRegistry.RegistryValueExists("HKCU", 
-        //    @"Software\Microsoft\Windows\CurrentVersion\ApplicationAssociationToasts",
-        //    @"Applications\poligon przeglądarka grafiki V2.exe_.png")}");//działa
-    }
-
-    //na razie zostawiam ale raczej będzie do wyżucenia
-    //public DateTime GetBuildDateFromVersion()
-    //{
-    //    Version version = Assembly.GetExecutingAssembly().GetName().Version;
-    //    // Wersja 2.0.* używa formatu:
-    //    // Major.Minor.DaysSinceBaseDate.SecondsSinceMidnight/2
-    //    DateTime buildDate = new DateTime(2026, 4, 3).AddDays(version.Build).AddSeconds(version.Revision * 2);
-    //    return buildDate;
-    //}
+    public MainWindowViewModel() : this(string.Empty) { }
 
     public MainWindowViewModel(string path)
     {
-        _init(path);
-        //_initFileList(path);
+        FolderTree = new(BrokerIni);
+        Preferences = new(BrokerIni);
+        GalleryState.PropertyChanged += (_, e) => OnPropertyChanged(e.PropertyName);
+        FolderTree.PropertyChanged += (_, e) => OnPropertyChanged(e.PropertyName);
+        Initialize(path);
     }
 
     /// <summary>
@@ -882,9 +543,7 @@ public partial class MainWindowViewModel : ObservableObject
         MenuSort.Add(new("Malejąco", (kierunek == "Malejąco"),  "kierunek"));
     }
 
-    //private string _iniPath = String.Empty;
-    //private JobQueue jobQueue = new JobQueue();
-    private void _init(string path)
+    private void Initialize(string path)
     {
         if (CurMainWindowState == WindowState.Minimized)
             CurMainWindowState = WindowState.Normal;
@@ -897,42 +556,8 @@ public partial class MainWindowViewModel : ObservableObject
         string? initialPath = string.IsNullOrEmpty(path) ? SelectedTreePath : Path.GetDirectoryName(path);
         ShowView(SelectedViewWindow);
         StartGallery(initialPath);
-        _ = BuildTreeAsync(initialPath);
+        _ = FolderTree.BuildTreeAsync(initialPath);
     }
-
-    //private void _initFileList(string path)
-    //{
-
-    //    //Debug.WriteLine("SelectedView:" + SelectedView);
-    //    //if(_iniPath == String.Empty)path = _iniPath;
-    //    try
-    //    {
-    //        cts = new CancellationTokenSource();
-    //        token = cts.Token;
-    //        if (!string.IsNullOrEmpty(path) && File.Exists(path))
-    //        {
-    //            string pathFile = Path.GetDirectoryName(path);
-    //            //Debug.WriteLine($"ściezka do katalogu: {pathFile}");
-    //            FileListLoad(pathFile, token);
-    //        }
-    //        else
-    //        {
-    //            //Debug.WriteLine("nie znaleziono pliku: " + path);
-    //            FileListLoad(SelectedTreePath, token);
-    //        }
-    //    }
-    //    catch (Exception ex)
-    //    {
-    //        Debug.WriteLine(ex.ToString());
-    //    }
-    //}
-
-
-    //public void GalleryLoaded()
-    //{
-    //    _initFileList(_iniPath);
-    //    //MessageBox.Show("GalleryLoaded");
-    //}
 
     #endregion
 
@@ -991,7 +616,7 @@ public partial class MainWindowViewModel : ObservableObject
             node.Name = newName;
             node.Path = target;
             node.Children.Clear();
-            node.Addchild(ScanFolder(target, patternArray, default).Children);
+            node.Addchild(DirectoryService.ScanFolder(target, patternArray, default).Children);
             if (node == SelectedItem) ReloadFileList(node);
         }
         catch (Exception ex)
@@ -1078,7 +703,7 @@ public partial class MainWindowViewModel : ObservableObject
             if (x != string.Empty)// jeżeli się udało to...
             {                
                 treeModel.Children.Clear();
-                treeModel.Addchild(ScanFolder(treeModel.Path, patternArray, default).Children);
+                treeModel.Addchild(DirectoryService.ScanFolder(treeModel.Path, patternArray, default).Children);
                 treeModel.IsExpanded = true;
                 var yuz = treeModel.Children.FirstOrDefault(f => f.Name == x);
                //var index = treeModel.Children.IndexOf(yuz);
@@ -1343,7 +968,7 @@ public partial class MainWindowViewModel : ObservableObject
     {
         //Debug.WriteLine($"GetDropCollor called: {DropCollor}");
         //return DefaultSettings.DropCollor;
-        return DropCollor;
+        return Preferences.DropCollor;
     }
 
     /// <summary>
@@ -1402,7 +1027,7 @@ public partial class MainWindowViewModel : ObservableObject
                     var xuz = TreeFoldr.GetParent();
                     Debug.Assert(xuz != null);
                     TreeDestinyPath.Children.Clear();
-                    TreeDestinyPath.Addchild(ScanFolder(TreeDestinyPath.Path, patternArray, default).Children);
+                    TreeDestinyPath.Addchild(DirectoryService.ScanFolder(TreeDestinyPath.Path, patternArray, default).Children);
                     TreeDestinyPath.IsExpanded = true;
                     TreeDestinyPath.IsSelected = true;
                     SelectedItem = TreeDestinyPath;
@@ -1412,7 +1037,7 @@ public partial class MainWindowViewModel : ObservableObject
                         xuz.Children.Clear();
                         xuz.IsExpanded = true;
                         xuz.IsSelected = true;// to powodowało problemy z zaznaczeniem i był zaznaczany i ładowany katalog główny
-                        xuz.Addchild(ScanFolder(xuz.Path, patternArray, default).Children);
+                        xuz.Addchild(DirectoryService.ScanFolder(xuz.Path, patternArray, default).Children);
                     }
                 }
             }
@@ -1510,7 +1135,7 @@ public partial class MainWindowViewModel : ObservableObject
             if (SelectedTreePath == path.Path)
             {
 
-                if (!newPhoto(newFilePath)) ReloadFileList(SelectedItem);//to jako ostateczność
+                if (!GalleryState.AddPhoto(newFilePath)) ReloadFileList(SelectedItem);//to jako ostateczność
             }
         }
         else Log.Write(LogLevel.Warning, "MoveFileToFolder: nieobsługiwany format pliku: " + Path.GetExtension(file).ToLower());
@@ -1577,7 +1202,7 @@ public partial class MainWindowViewModel : ObservableObject
 
     //        if (SelectedTreePath == path)
     //        {
-    //            if (!newPhoto(newFilePath))
+    //            if (!GalleryState.AddPhoto(newFilePath))
     //            {
     //                //Debug.WriteLine("MoveFileToFolder -- ReloadFileList");
     //                ReloadFileList(SelectedItem);
@@ -1595,15 +1220,7 @@ public partial class MainWindowViewModel : ObservableObject
     //}
 
 
-    private TreeModel GetTreeModel(string path)
-    {
-        foreach (var treeItem in Tree)
-        {
-            TreeModel? item = treeItem.GetElementByPath(path);
-            if (item != null) return item;
-        }
-        return null;
-    }
+    private TreeModel? GetTreeModel(string path) => FolderTree.Find(path);
 
     /// <summary>
     /// przenoszenie pliku do innego katalogu
@@ -1695,7 +1312,7 @@ public partial class MainWindowViewModel : ObservableObject
                 //    }
                 //}
                 //else ReloadFileList(SelectedItem);//to jako ostateczność
-                if (!newPhoto(newFilePath))
+                if (!GalleryState.AddPhoto(newFilePath))
                 {
                     //Debug.WriteLine("MoveFileToFolder -- ReloadFileList");
                     ReloadFileList(SelectedItem);
@@ -1707,49 +1324,6 @@ public partial class MainWindowViewModel : ObservableObject
             Log.Write("MoveFileToFolder: nieobsługiwany format pliku: " + Path.GetExtension(file).ToLower());
             //Debug.WriteLine("MoveFileToFolder: nieobsługiwany format pliku: " + Path.GetExtension(file).ToLower());
         }
-    }
-
-    /// <summary>
-    /// tworzy nowy obiekt Photo, uzupełnia go i dodaje do Photos
-    /// </summary>
-    /// <param name="path">ścieżka do obrazu</param>
-    /// <param name="pos">wskazana pozycja w liscie: 0 to pierwszy, -1 to ostatni, kazdy inny int to wskazana pozycja</param>
-    /// <param name="pathBacground">ścieżka do obrazu zastępczego "tła"</param>
-    private bool newPhoto(string path, int pos = -1, string pathBacground = "")
-    {
-        if (path != String.Empty && cts != null)
-        {
-            var token = cts.Token;
-            if (!token.IsCancellationRequested)
-            {
-                //Debug.WriteLine("load file: " + imFile.value);
-
-                Photo p = new Photo(path) { Cache = Thumbnails, Ctoken = token };
-                if (pathBacground != "")
-                {
-                    //to trzeba zamienić na odbierany image a nie ścieżkę tak żeby go nie robić za każdym razem
-                    p.Image = new BitmapImage(new Uri(pathBacground));
-                }
-                else
-                {
-                    p.Image = _BackImage;
-                }
-                if (pos == -1)
-                {
-                    Photos.Add(p);//dodaje na końcu
-                }
-                else
-                {
-                    Photos.Insert(pos, p);//dodaje na początku albo w wyznaczonym miejscu
-                                          //p.AddToken(token);
-                                          //jak zrobić żeby to było odpalane przez interfejs? a nie tutaj
-                }
-                _ = p.Load(token);
-                //_= PhotoHelper.Load(p,token);
-                return true;
-            }
-        }
-        return false;
     }
 
 
@@ -1832,302 +1406,32 @@ public partial class MainWindowViewModel : ObservableObject
     [RelayCommand]
     private void ThumbnailHeightPlus() { ThumbnailHeight++; }
 
-    /// <summary>
-    /// ma obliczać ilość plików możliwych do wyświetlenia ale tu jest jakiś bubel, bo źle liczy
-    /// </summary>
-    /// <param name="path"></param>
-    /// <returns>ilość plików możliwych do wyświetlenia</returns>
-    private int GetCountFiles(string path)
-    {
-        if (!Directory.Exists(path)) return 0;
-        var extensions = patternArray;
-        return Directory.EnumerateFiles(path)
-            .Count(file => extensions.Contains(Path.GetExtension(file), StringComparer.OrdinalIgnoreCase));
-    }
-
-    private const int PageSize = 100;
-    internal ThumbnailCache? Thumbnails { get; private set; }
-    private FileInfo[] galleryFiles = [];
-    private int nextFile;
-    private int requestedEnd;
-    private Task galleryTask = Task.CompletedTask;
-    private Marker _lock = Marker.End;
-    public Marker Lock
-    {
-        get => _lock;
-        private set => SetProperty(ref _lock, value);
-    }
+    private int GetCountFiles(string path) => DirectoryService.CountFiles(path, patternArray);
 
     private void ReloadFileList(TreeModel? treeModel)
     {
-        if (treeModel != null) SelectedTreePath = treeModel.Path;
+        if (treeModel != null) FolderTree.SelectedPath = treeModel.Path;
         StartGallery(treeModel?.Path ?? SelectedTreePath);
-    }
-
-    private void CancelGallery()
-    {
-        var old = cts;
-        cts = null;
-        if (old == null) return;
-        old.Cancel();
-        Thumbnails?.Clear();
-        Thumbnails = null;
-        _ = DisposeAfterLoadAsync(old, galleryTask);
-    }
-
-    private static async Task DisposeAfterLoadAsync(CancellationTokenSource source, Task load)
-    {
-        try { await load; }
-        finally { source.Dispose(); }
     }
 
     private void StartGallery(string? path)
     {
-        CancelGallery();
-        Lock = Marker.End;
-        nextFile = requestedEnd = FileLoaded = FilesToLoad = 0;
-        galleryFiles = [];
-        Photos.Clear();
-        if (string.IsNullOrWhiteSpace(path) || SelectedView is "Welcome" or "Settings") return;
-
-        SelectedTreeItem = path;
-        if (SelectedView == "Gallery") Thumbnails = new ThumbnailCache(_BackImage);
-        cts = new CancellationTokenSource();
-        Lock = Marker.Lock;
-        galleryTask = LoadGalleryAsync(cts.Token, path);
+        GalleryRequest? request = string.IsNullOrWhiteSpace(path) || SelectedView is "Welcome" or "Settings"
+            ? null : new(path, Sortowaniekryterium, Sortowaniekierunek, patternArray, SelectedView == "Gallery");
+        GalleryState.Start(request, SelectedItem);
     }
 
-    public async Task<Marker> LoadPartFileList(bool fullsize = false)
-    {
-        if (cts == null || cts.IsCancellationRequested)
-            return Lock;
-
-        // Ponowne żądanie w trakcie ładowania czeka na tę samą stronę.
-        if (fullsize) requestedEnd = galleryFiles.Length;
-        if (Lock == Marker.Unlock && nextFile < galleryFiles.Length)
-        {
-            if (!fullsize) requestedEnd = Math.Min(nextFile + PageSize, galleryFiles.Length);
-            Lock = Marker.Lock;
-            galleryTask = LoadGalleryAsync(cts.Token);
-        }
-        await galleryTask;
-        return Lock;
-    }
-
-    private async Task LoadGalleryAsync(CancellationToken token, string? folder = null)
-    {
-        try
-        {
-            if (folder != null)
-            {
-                var files = await BrokerFile.ReadGalleryAsync(folder, Sortowaniekryterium,
-                    Sortowaniekierunek, patternArray, token);
-                token.ThrowIfCancellationRequested();
-                galleryFiles = files;
-                FilesToLoad = files.Length;
-                if (SelectedItem?.Path == folder) SelectedItem.CountFiles = files.Length;
-                // Tylko standardowa galeria zgłasza żądania następnej strony.
-                requestedEnd = SelectedView == "Gallery" ? Math.Min(PageSize, files.Length) : files.Length;
-            }
-
-            while (nextFile < requestedEnd)
-            {
-                token.ThrowIfCancellationRequested();
-                int end = Math.Min(nextFile + PageSize, requestedEnd);
-                var page = new List<Photo>(end - nextFile);
-                while (nextFile < end)
-                {
-                    var file = galleryFiles[nextFile++];
-                    var photo = new Photo(file.FullName)
-                    {
-                        Size = file.Length, DateModified = file.LastWriteTime,
-                        Icon = _BlinkIcom, Image = _BackImage, IsSelected = nextFile == 1,
-                        Ctoken = token, Cache = Thumbnails
-                    };
-                    page.Add(photo);
-                }
-
-                // Panel wylicza szerokości także niewidocznych zdjęć. Udostępniaj
-                // całą stronę dopiero wtedy, kiedy znane są proporcje miniatur.
-                foreach (var group in page.Chunk(4))
-                {
-                    token.ThrowIfCancellationRequested();
-                    await Task.WhenAll(group.Select(photo => photo.Load(token)));
-                    token.ThrowIfCancellationRequested();
-                    FileLoaded = Math.Min(FilesToLoad, FileLoaded + group.Length);
-                }
-                foreach (var photo in page) Photos.Add(photo);
-                await System.Windows.Threading.Dispatcher.Yield(DispatcherPriority.Background);
-            }
-        }
-        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
-        catch (Exception ex)
-        {
-            if (!token.IsCancellationRequested)
-                Debug.WriteLine($"Ładowanie galerii {SelectedTreeItem}: {ex}");
-        }
-        finally
-        {
-            if (!token.IsCancellationRequested)
-                Lock = nextFile < galleryFiles.Length ? Marker.Unlock : Marker.End;
-        }
-    }
-
-
-    /// <summary>
-    /// do przebudowania, ma dodawać nowe główne foldery na końcu drzewa
-    /// </summary>
-    /// <param name="folder"></param>
-    /// <returns></returns>
-    public bool AddRootFolderToTree(string folder)
-    {
-        if (string.IsNullOrWhiteSpace(folder)) return false;
-        if (TreePath == string.Empty)
-        {
-            TreePath = folder;
-        }
-        else
-        {
-            TreePath += ";" + folder;
-        }
-        _ = AddTreeAsync(folder, null, treeLifetime.Token);
-        return true;
-    }
-
-
-    //do przebudowania, ma wyszukać co ma usunąć i to usunąć a nie resetować całe drzewo
-    public void RemoveFolder(string folder)
-    {
-        // Debug.WriteLine(folder);
-        var x = TreePath.Split(';').ToList();
-        _ = x.Remove(folder);// a tu chyba jest tworzony pusty string zamiast usuwać komurkę
-        TreePath = string.Join(";", x);// to chyba dodaje nam pusty string na końcu
-
-        foreach (var reTree in Tree)
-        {
-            if ((reTree.Path == folder) || string.IsNullOrEmpty(reTree.Path))
-            {
-                _ = Tree.Remove(reTree);
-                return;
-            }
-        }
-    }
-    
-    private readonly CancellationTokenSource treeLifetime = new();
+    public bool AddRootFolderToTree(string folder) => FolderTree.AddRoot(folder);
+    public void RemoveFolder(string folder) => FolderTree.RemoveRoot(folder);
 
     public void StopLoading()
     {
-        CancelGallery();
-        treeLifetime.Cancel();
-        treeLifetime.Dispose();
-    }
-
-    private async Task BuildTreeAsync(string? initialPath)
-    {
-        var token = treeLifetime.Token;
-        foreach (var root in TreePath.Split(';', StringSplitOptions.RemoveEmptyEntries))
-        {
-            if (token.IsCancellationRequested) break;
-            await AddTreeAsync(root, initialPath, token);
-        }
-    }
-
-    private async Task AddTreeAsync(string path, string? initialPath, CancellationToken token)
-    {
-        try
-        {
-            var extensions = patternArray;
-            var root = await Task.Run(() => ScanFolder(path, extensions, token), token);
-            if (token.IsCancellationRequested || Tree == null ||
-                Tree.Any(item => item.Path.Equals(path, StringComparison.OrdinalIgnoreCase))) return;
-            if (SelectedItem == null && !string.IsNullOrEmpty(initialPath))
-            {
-                var selected = root.Path.Equals(initialPath, StringComparison.OrdinalIgnoreCase)
-                    ? root : root.GetElementByPath(initialPath);
-                if (selected != null)
-                {
-                    SelectedItem = selected;
-                    selected.IsSelected = true;
-                    for (var parent = selected.Parent; parent != null; parent = parent.Parent)
-                        parent.IsExpanded = true;
-                }
-            }
-            Tree.Add(root);
-        }
-        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
-        catch (Exception ex) { Debug.WriteLine($"Drzewo {path}: {ex}"); }
-    }
-
-    private static TreeModel ScanFolder(string path, string[] extensions, CancellationToken token)
-    {
-        token.ThrowIfCancellationRequested();
-        var directory = new DirectoryInfo(path);
-        var node = new TreeModel { Name = directory.Name, Path = path };
-        try
-        {
-            int count = 0;
-            foreach (var entry in directory.EnumerateFileSystemInfos())
-            {
-                token.ThrowIfCancellationRequested();
-                if (entry is DirectoryInfo sub)
-                {
-                    if (sub.LinkTarget == null && BrokerFile.AtrDir(sub.FullName))
-                        node.AddChild(ScanFolder(sub.FullName, extensions, token));
-                }
-                else if (extensions.Contains(entry.Extension, StringComparer.OrdinalIgnoreCase))
-                    count++;
-            }
-            node.CountFiles = count;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            Debug.WriteLine(ex.Message);
-        }
-        return node;
-    }
-
-
-    /// <summary>
-    /// to będzie wykozystywane w przyszłości do wykluczania katalogów z widoku drzewa
-    /// </summary>
-    /// <param name="path"></param>
-    /// <returns></returns>
-    private bool PathExcluded(string path)
-    {
-        if (string.IsNullOrEmpty(path)) return false;
-        if (string.IsNullOrEmpty(PathFolderExcluded)) return false;
-        var arr = PathFolderExcluded.Split(";");
-        foreach (var item in arr)
-        {
-            if (path == item) return true;
-            //if (item.Contains(path)) return true; 
-            //if(path.Contains(item)) return true;
-        }
-        return false;
+        GalleryState.Cancel();
+        FolderTree.Dispose();
     }
 
     #region zapis/odczyt z ini
-    private string TreePath
-    {
-        get => BrokerIni.PathFolderTree;
-        set => SetProperty(BrokerIni.PathFolderTree, value, BrokerIni, static (u, n) => u.PathFolderTree = n);
-    }
-
-    /// <summary>
-    /// katalog wybrany w drzewie do przeglądania w galerii lub innej liście
-    /// </summary>
-    private string SelectedTreePath
-    {
-        get => BrokerIni.SelectedPathFolderTree;
-        set => SetProperty(BrokerIni.SelectedPathFolderTree, value, BrokerIni, static (u, n) => u.SelectedPathFolderTree = n);
-    }
-
-    private string PathFolderExcluded
-    {
-        get => BrokerIni.PathFolderExcluded;
-        set => SetProperty(BrokerIni.PathFolderExcluded, value, BrokerIni, static (u, n) => u.PathFolderExcluded = n);
-    }
-
+    private string SelectedTreePath => FolderTree.SelectedPath;
     private string SelectedViewWindow
     {
         get => BrokerIni.SelectedView;

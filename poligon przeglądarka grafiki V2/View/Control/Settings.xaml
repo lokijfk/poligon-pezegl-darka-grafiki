@@ -32,32 +32,32 @@
                            AutomationProperties.Name="DemoPagesListBox">
                     <ListBoxItem>
                         <StackPanel Orientation="Horizontal" >
-                            <CheckBox IsChecked="{Binding VisibleToolBar, Mode=TwoWay}" Margin="0,0,10,0">pasek narzędziowy</CheckBox>
-                            <CheckBox IsChecked="{Binding VisibleStatusBar, Mode=TwoWay}" Margin="0,0,10,0">pasek stanu</CheckBox>
-                            <CheckBox IsChecked="{Binding VisibleFilesInTree, Mode=TwoWay}">pokaż ilość plików w katalogach na drzewie</CheckBox>
+                            <CheckBox IsChecked="{Binding Preferences.VisibleToolBar, Mode=TwoWay}" Margin="0,0,10,0">pasek narzędziowy</CheckBox>
+                            <CheckBox IsChecked="{Binding Preferences.VisibleStatusBar, Mode=TwoWay}" Margin="0,0,10,0">pasek stanu</CheckBox>
+                            <CheckBox IsChecked="{Binding Preferences.VisibleFilesInTree, Mode=TwoWay}">pokaż ilość plików w katalogach na drzewie</CheckBox>
                         </StackPanel>
                     </ListBoxItem>                      
                     <ListBoxItem>
                         <StackPanel Orientation="Horizontal" >
-                            <Button Command="{Binding Path=InsatallCanExecuteTestCommand}"  ToolTip="odświerza stan przyciskó">
+                            <Button Command="{Binding Path=Preferences.RefreshCommandsCommand}"  ToolTip="odświerza stan przyciskó">
                                 <!--materialDesign:PackIcon Kind="DatabasePlus" /-->
                                 <materialDesign:PackIcon Kind="Refresh" />
                             </Button>
                             <Button Content="Kopiuj do Profilu urzytkownika" ToolTip="przenosi do katalogu w profilu urzytkownika i tworzy skrót na pulpicie,odblokowuje kojazeie plików"
-                                    Command="{Binding Path=InstallCommand}" Margin="0,0,10,0"
+                                    x:Name="InstallButton" Command="{Binding Path=Preferences.InstallCommand}" Margin="0,0,10,0"
                              />                                                      
                             <Button Content="Otwórz katalog programu" ToolTip="test otwarcie explorera windows na podanej ściezce"
-                                    Command="{Binding Path=OpenExplorerCommand}" Margin="0,0,10,0"
+                                    Command="{Binding Path=Preferences.OpenExplorerCommand}" Margin="0,0,10,0"
                              />                            
                         </StackPanel>
                     </ListBoxItem>
                     <ListBoxItem>
                         <StackPanel Orientation="Horizontal" >                            
                             <Button Content="usuń z profilu urzytkownika" ToolTip="przenosi do katalogu w profilu urzytkownika i tworzy skrót na pulpicie,odblokowuje kojazeie plików"
-                                    Command="{Binding Path=DeinstallCommand}" Margin="0,0,10,0" />
+                                    Command="{Binding Path=Preferences.DeinstallCommand}" Margin="0,0,10,0" />
                             <Button Content="Aktualizuj" ToolTip="aktualizuje wersję zainstalowaną w profilu urzytkownika urzytkownika"
-                                     Margin="0,0,10,0" Command="{Binding Path=UpdateCommand}"/>
-                            <Button Content="Skrót na pulpicie" Command="{Binding Path=ShortcutCallCommand}"  />
+                                     Margin="0,0,10,0" Command="{Binding Path=Preferences.UpdateCommand}"/>
+                            <Button Content="Skrót na pulpicie" Command="{Binding Path=Preferences.ShortcutCallCommand}"  />
                         </StackPanel>
                     </ListBoxItem>
                     <ListBoxItem>
@@ -65,10 +65,10 @@
                         <materialDesign:Card   Padding="8" UniformCornerRadius="6"
                           Background="{DynamicResource PrimaryHueDarkBrush}" >
                             <StackPanel Orientation="Horizontal" >
-                                <TextBlock TextWrapping="Wrap" Text="{Binding Path=StatusVersion}" />
+                                <TextBlock TextWrapping="Wrap" Text="{Binding Path=Preferences.StatusVersion}" />
                                 <!--<TextBlock  Text=" aktualna wersja programu: "/>-->
                                 <!--<TextBlock TextWrapping="Wrap" Text="{Binding Path=Version}" />-->
-                                <!--TextBlock TextWrapping="Wrap" Text="{Binding Path=ActualPath}" /-->
+                                <!--TextBlock TextWrapping="Wrap" Text="{Binding Path=Preferences.ActualPath}" /-->
                             </StackPanel>
                         </materialDesign:Card>
                     </ListBoxItem>
@@ -78,10 +78,10 @@
                           Background="{DynamicResource PrimaryHueDarkBrush}" >
                             <StackPanel Orientation="Horizontal" >
                                 <TextBlock  Text=" aktualny katalog: "/>
-                                <!--<TextBlock TextWrapping="Wrap" Text="{Binding Path=ActualPath}" />-->
+                                <!--<TextBlock TextWrapping="Wrap" Text="{Binding Path=Preferences.ActualPath}" />-->
                                 <TextBlock TextWrapping="Wrap">
-                                    <Hyperlink Command="{Binding Path=OpenExplorerCommand}" CommandParameter="{Binding Path=ActualPath}">
-                                        <TextBlock Text="{Binding Path=ActualPath}"  />
+                                    <Hyperlink Command="{Binding Path=Preferences.OpenExplorerCommand}" CommandParameter="{Binding Path=Preferences.ActualPath}">
+                                        <TextBlock Text="{Binding Path=Preferences.ActualPath}"  />
                                     </Hyperlink>
                                 </TextBlock>
                             </StackPanel>
@@ -93,10 +93,10 @@
                              Background="{DynamicResource PrimaryHueDarkBrush}" >
                             <StackPanel Orientation="Horizontal" >
                                 <TextBlock  Text="katalog programu w profilu urzytkownika: "/>
-                                <!--<TextBlock TextWrapping="Wrap" Text="{Binding Path=InstallPath}" />-->
+                                <!--<TextBlock TextWrapping="Wrap" Text="{Binding Path=Preferences.InstallPath}" />-->
                                 <TextBlock TextWrapping="Wrap">
-                                    <Hyperlink Command="{Binding Path=OpenExplorerCommand}" CommandParameter="{Binding Path=InstallPath}">
-                                        <TextBlock Text="{Binding Path=InstallPath}"  />
+                                    <Hyperlink Command="{Binding Path=Preferences.OpenExplorerCommand}" CommandParameter="{Binding Path=Preferences.InstallPath}">
+                                        <TextBlock Text="{Binding Path=Preferences.InstallPath}"  />
                                     </Hyperlink>
                                 </TextBlock>
                             </StackPanel>
