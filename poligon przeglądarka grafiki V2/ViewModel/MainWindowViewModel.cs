@@ -90,12 +90,14 @@ public partial class MainWindowViewModel : ObservableObject
         Preferences = new(settings, RefreshPreferencesAsync);
         Shell = new(settings);
         Files = new(FolderTree, GalleryState, settings, ReloadFileList);
-        Search = new(() => StartGallery(GalleryState.SelectedTreeItem));
+        Search = new(ApplySearch);
         var libraryPath = (Application.Current as App)?.LibraryPath ?? PhotoLibrary.DefaultPath;
         Library = new(new PhotoLibrary(libraryPath), GalleryState,
             () => SelectedViewModel is Gallery view ? view.Lista.SelectedItems.OfType<Photo>().ToArray() : [],
             () => { Search.Reset(); StartGallery(GalleryState.SelectedTreeItem); }, new DialogService());
         GalleryState.Library = Library;
+        Library.ChoicesChanged += RefreshLibraryLinks;
+        RefreshLibraryLinks();
         GalleryState.PropertyChanged += (_, e) => OnPropertyChanged(e.PropertyName);
         FolderTree.PropertyChanged += (_, e) => OnPropertyChanged(e.PropertyName);
         Initialize(path);
@@ -276,12 +278,13 @@ public partial class MainWindowViewModel : ObservableObject
     }
 
     /// <summary>Dobiera tryb ładowania do widoku. Dla ustawień i ekranu powitalnego zatrzymuje galerię.</summary>
-    private void StartGallery(string? path)
+    private void StartGallery(string? path, SearchCriteria? restored = null)
     {
         if (!IsGallery) Library.Reset();
         GalleryRequest? request = (string.IsNullOrWhiteSpace(path) && !Library.Active) || SelectedView is "Welcome" or "Settings"
             ? null : new(path ?? "", settings.Sortowaniekryterium, settings.Sortowaniekierunek, settings.Filter, IsGallery);
-        if (request?.Paged != true || !string.Equals(path, GalleryState.SelectedTreeItem, StringComparison.OrdinalIgnoreCase))
+        if (restored != null) Search.Restore(restored);
+        else if (request?.Paged != true || !string.Equals(path, GalleryState.SelectedTreeItem, StringComparison.OrdinalIgnoreCase))
             Search.Reset();
         GalleryState.Start(request, SelectedItem, Search.Active);
     }
@@ -302,6 +305,7 @@ public partial class MainWindowViewModel : ObservableObject
     /// <summary>Zatrzymuje ładowanie zdjęć i drzewa przed zamknięciem okna.</summary>
     public void StopLoading()
     {
+        ClearHistory();
         GalleryState.Cancel();
         FolderTree.Dispose();
     }

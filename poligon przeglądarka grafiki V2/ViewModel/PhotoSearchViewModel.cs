@@ -52,6 +52,24 @@ public sealed partial class PhotoSearchViewModel : ObservableObject
         reload();
     }
 
+    /// <summary>Przywraca pola formularza bez zapisywania drugiego wpisu w historii.</summary>
+    internal void Restore(SearchCriteria query)
+    {
+        Error = "";
+        Name = query.Name;
+        Recursive = query.Recursive;
+        Duplicates = query.Duplicates;
+        From = query.From;
+        To = query.To;
+        MinSize = (query.MinBytes / 1024).ToString() ?? "";
+        MaxSize = (query.MaxBytes / 1024).ToString() ?? "";
+        MinWidth = query.MinWidth.ToString() ?? "";
+        MaxWidth = query.MaxWidth.ToString() ?? "";
+        MinHeight = query.MinHeight.ToString() ?? "";
+        MaxHeight = query.MaxHeight.ToString() ?? "";
+        Active = query;
+    }
+
     /// <summary>Porzuca filtry po zmianie katalogu, bez ponownego zlecania odczytu.</summary>
     internal void Reset()
     {

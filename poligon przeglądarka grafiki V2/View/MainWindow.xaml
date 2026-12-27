@@ -237,7 +237,64 @@
                                 <ColumnDefinition  Width="*"/>
                             </Grid.ColumnDefinitions>
                             
-                            <TreeView  x:Name="TreeViewX" MinWidth="220" ItemsSource="{Binding Tree}" 
+                        <DockPanel MinWidth="220">
+                            <TreeView x:Name="ShortcutTree" DockPanel.Dock="Top" ItemsSource="{Binding Shortcuts}"
+                                      MaxHeight="210" BorderThickness="0" Padding="0" Background="Transparent"
+                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                <TreeView.Style>
+                                    <Style TargetType="TreeView" BasedOn="{StaticResource {x:Type TreeView}}">
+                                        <Style.Triggers>
+                                            <Trigger Property="HasItems" Value="False">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                            </Trigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TreeView.Style>
+                                <TreeView.Resources>
+                                    <Style TargetType="TreeViewItem" BasedOn="{StaticResource MaterialDesignTreeViewItem}">
+                                        <Setter Property="IsExpanded" Value="{Binding Expanded, Mode=TwoWay}"/>
+                                        <Setter Property="materialDesign:TreeViewAssist.ExpanderSize" Value="20"/>
+                                    </Style>
+                                </TreeView.Resources>
+                                <TreeView.ItemTemplate>
+                                    <HierarchicalDataTemplate ItemsSource="{Binding Children}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock x:Name="Group" Text="{Binding Label}" FontWeight="SemiBold"
+                                                       VerticalAlignment="Center" Visibility="Collapsed"/>
+                                            <Button x:Name="OpenLink" Command="{Binding Open}" ToolTip="{Binding Hint}"
+                                                    Style="{StaticResource MaterialDesignFlatButton}" Height="28" Padding="4,0">
+                                                <TextBlock Text="{Binding Label}" MaxWidth="154" TextTrimming="CharacterEllipsis"/>
+                                            </Button>
+                                            <Button x:Name="ClearLinks" Command="{Binding Clear}" ToolTip="Wyczyść historię wyszukiwania"
+                                                    AutomationProperties.Name="Wyczyść historię wyszukiwania"
+                                                    Style="{StaticResource MaterialDesignFlatButton}" Height="28" Padding="6,0" Margin="6,0,0,0">
+                                                <materialDesign:PackIcon Kind="Close" Width="15" Height="15"/>
+                                            </Button>
+                                        </StackPanel>
+                                        <HierarchicalDataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding Open}" Value="{x:Null}">
+                                                <Setter TargetName="Group" Property="Visibility" Value="Visible"/>
+                                                <Setter TargetName="OpenLink" Property="Visibility" Value="Collapsed"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Clear}" Value="{x:Null}">
+                                                <Setter TargetName="ClearLinks" Property="Visibility" Value="Collapsed"/>
+                                            </DataTrigger>
+                                        </HierarchicalDataTemplate.Triggers>
+                                    </HierarchicalDataTemplate>
+                                </TreeView.ItemTemplate>
+                            </TreeView>
+                            <TextBlock DockPanel.Dock="Top" Text="{Binding ShortcutError}" TextWrapping="Wrap" MaxWidth="210">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Style.Triggers>
+                                            <Trigger Property="Text" Value="">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                            </Trigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <TreeView  x:Name="TreeViewX" MinWidth="220" ItemsSource="{Binding Tree}"
                                             ScrollViewer.CanContentScroll="True"                      
                                             
                                            AllowDrop="True"  Drop="TreeView_Drop"
@@ -381,6 +438,7 @@
                             </Style>
                              </TreeView.ItemContainerStyle>
                         </TreeView>
+                        </DockPanel>
                             
                                 <Button HorizontalAlignment="Left"  VerticalAlignment="Bottom"                             
                                 Style="{StaticResource MaterialDesignFloatingActionMiniDarkButton}"

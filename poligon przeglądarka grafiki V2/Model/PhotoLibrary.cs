@@ -28,6 +28,8 @@ internal sealed class PhotoLibrary
 
     private Data data = new();
     internal IEnumerable<string> Albums => data.Albums.Order(Names);
+    internal int FavoriteCount => data.Photos.Values.Count(p => p.Favorite);
+    internal int HighestRating => data.Photos.Values.Select(p => p.Rating).DefaultIfEmpty().Max();
     internal IEnumerable<string> Tags => data.Photos.Values.SelectMany(p => p.Tags).Distinct(Names).Order(Names);
     internal string? Error { get; private set; }
 

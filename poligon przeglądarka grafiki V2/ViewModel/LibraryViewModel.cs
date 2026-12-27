@@ -5,6 +5,9 @@ using poligon_pezeglądarka_grafiki.Services;
 
 namespace poligon_pezeglądarka_grafiki.ViewModel;
 
+/// <summary>Zakres biblioteki niezależny od późniejszych zmian pól formularza.</summary>
+internal sealed record LibraryScope(string Kind, string Value = "", int Minimum = 0);
+
 /// <summary>Organizacja zaznaczonych zdjęć i widoki łączące pliki z wielu katalogów.</summary>
 public sealed partial class LibraryViewModel : ObservableObject
 {
@@ -14,6 +17,10 @@ public sealed partial class LibraryViewModel : ObservableObject
     private readonly Action reload;
     private readonly IDialogService dialogs;
     private Func<PhotoLabels, bool>? matches;
+    internal LibraryScope? CurrentScope { get; private set; }
+    internal int FavoriteCount => store.FavoriteCount;
+    internal int HighestRating => store.HighestRating;
+    internal event Action? ChoicesChanged;
     private static readonly StringComparer Names = StringComparer.OrdinalIgnoreCase;
 
     internal LibraryViewModel(PhotoLibrary store, GalleryViewModel gallery, Func<Photo[]> selection,
@@ -75,11 +82,13 @@ public sealed partial class LibraryViewModel : ObservableObject
         Tag = tagValue;
         Album = albumValue;
         RefreshSelection();
+        ChoicesChanged?.Invoke();
     }
 
     /// <summary>Zmienia zakres galerii bez modyfikowania zaznaczenia w drzewie.</summary>
-    private void Scope(string caption, Func<PhotoLabels, bool>? predicate)
+    private void Scope(string caption, Func<PhotoLabels, bool>? predicate, LibraryScope? scope = null)
     {
+        CurrentScope = scope;
         matches = predicate;
         Title = caption;
         OnPropertyChanged(nameof(Active));
@@ -91,29 +100,39 @@ public sealed partial class LibraryViewModel : ObservableObject
     [RelayCommand]
     private void Show(string kind)
     {
+        if (SelectScope(new(kind, kind == "album" ? Album : Tag, MinimumIndex + 1))) reload();
+    }
+
+    /// <summary>Ustawia zakres przed wspólnym odczytem biblioteki i kryteriów wyszukiwania.</summary>
+    internal bool SelectScope(LibraryScope choice)
+    {
+        var kind = choice.Kind;
         try
         {
             switch (kind)
             {
-                case "favorites": Scope("Ulubione", p => p.Favorite); break;
+                case "favorites": Scope("Ulubione", p => p.Favorite, new(kind)); break;
                 case "rating":
-                    int min = MinimumIndex + 1;
-                    Scope($"Ocena od {min} ★", p => p.Rating >= min);
+                    int min = choice.Minimum;
+                    MinimumIndex = min - 1;
+                    Scope($"Ocena od {min} ★", p => p.Rating >= min, new(kind, Minimum: min));
                     break;
                 case "tag":
-                    var t = PhotoLibrary.Label(Tag);
-                    Scope("Tag: " + t, p => p.Tags.Contains(t, Names));
+                    var t = PhotoLibrary.Label(choice.Value);
+                    Tag = t;
+                    Scope("Tag: " + t, p => p.Tags.Contains(t, Names), new(kind, t));
                     break;
                 case "album":
-                    var a = PhotoLibrary.Label(Album);
+                    var a = PhotoLibrary.Label(choice.Value);
                     if (!Albums.Contains(a, Names)) throw new ArgumentException("Wybierz istniejący album.");
-                    Scope("Album: " + a, p => p.Albums.Contains(a, Names));
+                    Album = a;
+                    Scope("Album: " + a, p => p.Albums.Contains(a, Names), new(kind, a));
                     break;
                 default: Reset(); break;
             }
-            reload();
+            return true;
         }
-        catch (ArgumentException ex) { Message = ex.Message; }
+        catch (ArgumentException ex) { Message = ex.Message; return false; }
     }
 
     /// <summary>Dodaje albo odejmuje jedną nazwę bez utraty pozostałych przypisań.</summary>

@@ -87,6 +87,8 @@ internal static class Program
         Check(small.CountFiles == 1 && large.CountFiles == 251, "liczniki i filtrowanie");
         void Open(TreeModel folder) => vm.OpenFolderCommand.Execute(folder);
         var window = Application.Current.MainWindow;
+        var shortcutTree = (System.Windows.Controls.TreeView)window.FindName("ShortcutTree");
+        Check(vm.Shortcuts.Count == 0 && !shortcutTree.IsVisible, "pusta biblioteka i historia nie zajmują miejsca");
         Check(window.GetBindingExpression(Window.WindowStateProperty)?.ResolvedSource == vm.Shell &&
             window.GetBindingExpression(FrameworkElement.WidthProperty)?.ResolvedSource == vm.Shell,
             "powiązania stanu i rozmiaru okna");
@@ -275,6 +277,12 @@ internal static class Program
         Check(!hourglass.IsVisible && !hourglass.RenderTransform.HasAnimatedProperties, "zatrzymanie klepsydry po wyszukaniu");
         Check(vm.FilesToLoad == 1 && vm.Photos.Single().Name == "249.png" && large.CountFiles == 251,
             "wyszukiwanie poza pierwszą stroną zachowuje licznik katalogu");
+        var history = vm.Shortcuts.Single();
+        Check(shortcutTree.IsVisible && history.Label == "Wyszukiwane" && history.Children.Count == 1,
+            "pierwsze wyszukiwanie tworzy gałąź sesji");
+        vm.Search.ApplyCommand.Execute(null);
+        await WaitFor(() => vm.Lock == Marker.End);
+        Check(history.Children.Count == 1, "powtarzanie zapytania bez duplikatów");
         search.Text = "brak-wyników";
         vm.Search.ApplyCommand.Execute(null);
         await WaitFor(() => vm.Lock == Marker.End);
@@ -312,6 +320,10 @@ internal static class Program
         var lib = vm.Library;
         var heart = (System.Windows.Controls.Button)libraryPanel.FindName("HeartButton");
         heart.Command.Execute(heart.CommandParameter);
+        Check(vm.Shortcuts[0].Children.Single().Label.Contains("Ulubione (1)"), "pierwsze serce dodaje ulubione");
+        heart.Command.Execute(heart.CommandParameter);
+        Check(vm.Shortcuts.Single() == history, "usunięcie ostatniego serca ukrywa pustą bibliotekę");
+        heart.Command.Execute(heart.CommandParameter);
         lib.MarkCommand.Execute("4");
         ((System.Windows.Controls.ComboBox)libraryPanel.FindName("TagInput")).Text = "Góry";
         lib.MarkCommand.Execute("tag+");
@@ -333,6 +345,31 @@ internal static class Program
         vm.Search.ApplyCommand.Execute(null);
         await WaitFor(() => vm.Lock == Marker.End);
         Check(vm.Photos.Single().Name == "000.png", "wyszukiwanie w wirtualnym albumie");
+        var links = vm.Shortcuts.First().Children;
+        Check(links.Count == 4 && links.Single(x => x.Label == "Albumy").Children.Single().Label == "Wakacje",
+            "drzewo biblioteki zawiera ulubione, albumy, tagi i oceny");
+        shortcutTree.UpdateLayout();
+        var libraryNode = (System.Windows.Controls.TreeViewItem)shortcutTree.ItemContainerGenerator.ContainerFromIndex(0);
+        Check(libraryNode.IsExpanded && libraryNode.Items.Count == 4, "rozwinięta biblioteka w panelu drzewa");
+        var favoriteNode = (System.Windows.Controls.TreeViewItem)libraryNode.ItemContainerGenerator.ContainerFromIndex(0);
+        var favoriteButton = FindOpenButton(favoriteNode);
+        Check(favoriteButton is { IsVisible: true } && favoriteButton.Command == links.First().Open,
+            "widoczny przycisk ulubionych połączony z poleceniem");
+        favoriteButton!.Command.Execute(null);
+        await WaitFor(() => vm.Lock == Marker.End);
+        Check(lib.Title == "Ulubione" && vm.Photos.Single().Name == "000.png" && vm.Search.Name == "",
+            "ulubione z drzewa bez poprzednich filtrów");
+        history.Children.Last().Open!.Execute(null);
+        await WaitFor(() => vm.Lock == Marker.End);
+        Check(!lib.Active && vm.SelectedItem == large && vm.Photos.Single().Name == "249.png" &&
+            vm.Search.Name == "249.PNG" && vm.ShowSearchBar, "historia przywraca katalog i pola wyszukiwania");
+        history.Children.First().Open!.Execute(null);
+        await WaitFor(() => vm.Lock == Marker.End);
+        Check(lib.Title == "Album: Wakacje" && vm.Photos.Single().Name == "000.png",
+            "historia odtwarza wyszukiwanie w albumie");
+        history.Clear!.Execute(null);
+        Check(vm.Shortcuts.Count == 1 && history.Children.Count == 0 && lib.Active && vm.Photos.Count == 1,
+            "czyszczenie historii zachowuje bibliotekę i bieżące wyniki");
         foreach (var filter in new[] { "favorites", "rating", "tag" })
         {
             lib.MinimumIndex = 3;
@@ -479,6 +516,24 @@ internal static class Program
         Check(preferences.VisibleStatusBar && !preferences.HideEmpty && vm.Tree.Count == 2 &&
             vm.Tree[0].Children.Count == 1 && preferences.ExtensionText.Contains(".jpg") &&
             File.Exists(source) && File.Exists(excluded), "reset ustawień zachowuje katalogi i pliki");
+        vm.Shortcuts.First().Children.Single(x => x.Label == "Albumy").Children.Single().Open!.Execute(null);
+        await WaitFor(() => vm.Lock == Marker.End);
+        Check(vm.IsGallery && lib.Title == "Album: Wakacje", "skrót do albumu otwiera galerię z ustawień");
+        vm.Search.Name = "tylko-w-pamięci";
+        vm.Search.ApplyCommand.Execute(null);
+        Check(history.Children.Count == 1, "ponowne użycie historii po wyczyszczeniu");
+        Application.Current.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        window.Close();
+        Check(history.Children.Count == 0 && vm.Shortcuts.Single().Label == "Biblioteka",
+            "zamykanie okna usuwa historię i zachowuje bibliotekę");
+    }
+
+    static System.Windows.Controls.Button? FindOpenButton(DependencyObject parent)
+    {
+        if (parent is System.Windows.Controls.Button { Name: "OpenLink" } button) return button;
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+            if (FindOpenButton(VisualTreeHelper.GetChild(parent, i)) is { } child) return child;
+        return null;
     }
 
     static async Task ExerciseBatchAsync(MainWindowViewModel main)

@@ -70,6 +70,12 @@ Wyświetlenie obrazu wymaga obsługi danego formatu przez dekoder w systemie.
 
 ## Biblioteka zdjęć
 
+Nad drzewem katalogów pojawia się **Biblioteka**, gdy dodasz pierwsze oznaczenie
+lub utworzysz album. Kliknij **♥ Ulubione**, nazwę albumu, tag lub próg oceny,
+aby otworzyć galerię z pasującymi zdjęciami. Puste grupy są ukryte.
+Po usunięciu ostatniego serca znika skrót do ulubionych. Wirtualne gałęzie
+nie zmieniają układu katalogów ani położenia zdjęć.
+
 W widoku miniatur otwórz panel przyciskiem **♡** na górnym pasku. Serce
 w panelu dodaje zaznaczone zdjęcia do ulubionych. Jeśli wszystkie zaznaczone
 są już ulubione, ponowne kliknięcie usuwa je z ulubionych. Kliknij jedną
@@ -95,6 +101,12 @@ zdjęć. Zmiany nazw i przenoszenie w programie aktualizują ścieżki. Zmiany
 wykonane poza programem mogą zerwać przypisania. Brakujące pliki są pomijane.
 
 ## Wyszukiwanie i filtrowanie
+
+Gałąź **Wyszukiwane** w lewym panelu zawiera zatwierdzone zapytania z bieżącej
+sesji, od najnowszego. Kliknięcie wpisu przywraca kryteria i ponawia wyszukiwanie
+w pierwotnym katalogu lub zakresie biblioteki. Najedź na wpis, aby zobaczyć pełny
+opis. Przycisk **×** obok nazwy gałęzi czyści historię bez zamykania wyników.
+Historia nie jest zapisywana na dysku i znika po zamknięciu programu.
 
 W galerii kliknij **lupę** obok przycisku edycji, wpisz fragment nazwy pliku
 i naciśnij **Enter** lub kliknij **Szukaj**. Animowana klepsydra obok napisu
@@ -150,6 +162,17 @@ W **Ustawienia → Wygląd → Pokaz slajdów** ustaw czas od 1 do 60 sekund
 Czas liczy się od wczytania zdjęcia. Pokaz zachowuje filtry i kolejność galerii,
 doładowuje kolejne strony i pomija nieczytelne obrazy. Domyślnie kończy się
 na ostatnim czytelnym zdjęciu, pozostawiając podgląd otwarty.
+
+### Pokaz slajdów – do zrobienia w przyszłości
+
+Po przetestowaniu całego programu w praktyce wrócimy do poniższych pomysłów.
+Lista pozostaje otwarta.
+
+- [ ] Losowa kolejność bez powtórzeń.
+- [ ] Przejścia między zdjęciami, w tym łagodne przenikanie.
+- [ ] Pokaz tylko zaznaczonych zdjęć.
+- [ ] Opcjonalne wyświetlanie nazwy pliku i daty wykonania zdjęcia.
+- [ ] Regulacja czasu wyświetlania bez wychodzenia z pełnego ekranu.
 
 ## Podgląd pełnoekranowy
 
