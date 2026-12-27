@@ -1,0 +1,89 @@
+<UserControl x:Class="poligon_pezeglądarka_grafiki.View.Control.LibraryPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes"
+             Width="304">
+    <UserControl.Resources>
+        <Style TargetType="Button" BasedOn="{StaticResource MaterialDesignFlatButton}">
+            <Setter Property="Padding" Value="7,3"/>
+            <Setter Property="MinWidth" Value="26"/>
+            <Setter Property="Margin" Value="0,2,2,2"/>
+        </Style>
+        <Style x:Key="Heading" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Margin" Value="0,10,0,6"/>
+        </Style>
+    </UserControl.Resources>
+    <Border BorderBrush="Indigo" BorderThickness="0,0,2,0">
+        <DockPanel>
+            <Border DockPanel.Dock="Top" Background="Indigo" Padding="12,8">
+                <TextBlock Text="Biblioteka" FontWeight="SemiBold" Foreground="White" FontSize="17"/>
+            </Border>
+            <TextBlock DockPanel.Dock="Bottom" Margin="12,6" Text="{Binding Message}" TextWrapping="Wrap" MaxHeight="76"
+                       ToolTip="{Binding Message}"/>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="12,8,8,12">
+                    <TextBlock Text="{Binding Summary}" ToolTip="{Binding Summary}" TextWrapping="Wrap" MaxHeight="76"/>
+                    <TextBlock Text="Ulubione i ocena" Style="{StaticResource Heading}"/>
+                    <StackPanel Orientation="Horizontal">
+                        <Button x:Name="HeartButton" Content="{Binding Heart}" FontSize="21" Foreground="#DD4564"
+                                Command="{Binding MarkCommand}" CommandParameter="heart" ToolTip="Dodaj lub usuń zaznaczenie z ulubionych"/>
+                        <Button Content="{Binding Stars[0]}" FontSize="19" Width="29" Padding="0"
+                                Command="{Binding MarkCommand}" CommandParameter="1" ToolTip="Ocena 1/5"/>
+                        <Button Content="{Binding Stars[1]}" FontSize="19" Width="29" Padding="0"
+                                Command="{Binding MarkCommand}" CommandParameter="2" ToolTip="Ocena 2/5"/>
+                        <Button Content="{Binding Stars[2]}" FontSize="19" Width="29" Padding="0"
+                                Command="{Binding MarkCommand}" CommandParameter="3" ToolTip="Ocena 3/5"/>
+                        <Button Content="{Binding Stars[3]}" FontSize="19" Width="29" Padding="0"
+                                Command="{Binding MarkCommand}" CommandParameter="4" ToolTip="Ocena 4/5"/>
+                        <Button Content="{Binding Stars[4]}" FontSize="19" Width="29" Padding="0"
+                                Command="{Binding MarkCommand}" CommandParameter="5" ToolTip="Ocena 5/5"/>
+                        <Button Content="×" FontSize="18" Command="{Binding MarkCommand}" CommandParameter="0" ToolTip="Wyczyść ocenę"/>
+                    </StackPanel>
+                    <WrapPanel>
+                        <Button Content="Ulubione" Command="{Binding ShowCommand}" CommandParameter="favorites"/>
+                        <ComboBox SelectedIndex="{Binding MinimumIndex}" Width="69" Margin="5,0" ToolTip="Minimalna ocena">
+                            <ComboBoxItem>≥ 1 ★</ComboBoxItem>
+                            <ComboBoxItem>≥ 2 ★</ComboBoxItem>
+                            <ComboBoxItem>≥ 3 ★</ComboBoxItem>
+                            <ComboBoxItem>≥ 4 ★</ComboBoxItem>
+                            <ComboBoxItem>5 ★</ComboBoxItem>
+                        </ComboBox>
+                        <Button Content="Pokaż" Command="{Binding ShowCommand}" CommandParameter="rating" ToolTip="Pokaż według oceny"/>
+                    </WrapPanel>
+                    <Separator Margin="0,7,0,0"/>
+                    <TextBlock Text="Tagi" Style="{StaticResource Heading}"/>
+                    <ComboBox x:Name="TagInput" ItemsSource="{Binding Tags}" IsEditable="True" IsTextSearchEnabled="False"
+                              Text="{Binding Tag, UpdateSourceTrigger=PropertyChanged}" md:HintAssist.Hint="Wpisz lub wybierz tag"/>
+                    <WrapPanel>
+                        <Button Content="Przypisz" Command="{Binding MarkCommand}" CommandParameter="tag+"/>
+                        <Button Content="Odepnij" Command="{Binding MarkCommand}" CommandParameter="tag-"/>
+                        <Button Content="Pokaż" Command="{Binding ShowCommand}" CommandParameter="tag"/>
+                    </WrapPanel>
+                    <Separator Margin="0,7,0,0"/>
+                    <TextBlock Text="Albumy wirtualne" Style="{StaticResource Heading}"/>
+                    <ComboBox x:Name="AlbumInput" ItemsSource="{Binding Albums}" IsEditable="True" IsTextSearchEnabled="False"
+                              Text="{Binding Album, UpdateSourceTrigger=PropertyChanged}" md:HintAssist.Hint="Wpisz lub wybierz album"/>
+                    <WrapPanel>
+                        <Button Content="Dodaj" Command="{Binding MarkCommand}" CommandParameter="album+" ToolTip="Dodaj zaznaczenie do albumu. Nowy album powstanie automatycznie."/>
+                        <Button Content="Odepnij" Command="{Binding MarkCommand}" CommandParameter="album-" ToolTip="Usuń z albumu bez usuwania zdjęć z dysku"/>
+                        <Button Content="Otwórz" Command="{Binding ShowCommand}" CommandParameter="album"/>
+                    </WrapPanel>
+                    <Expander Header="Zarządzaj albumami">
+                        <StackPanel>
+                            <WrapPanel>
+                                <Button Content="Utwórz pusty" Command="{Binding ManageCommand}" CommandParameter="create"/>
+                                <Button Content="Usuń album" Command="{Binding ManageCommand}" CommandParameter="delete"/>
+                            </WrapPanel>
+                            <TextBox Text="{Binding NewAlbum, UpdateSourceTrigger=PropertyChanged}" md:HintAssist.Hint="Nowa nazwa wybranego albumu"/>
+                            <Button Content="Zmień nazwę" Command="{Binding ManageCommand}" CommandParameter="rename"/>
+                        </StackPanel>
+                    </Expander>
+                    <TextBlock Margin="0,10,0,0" TextWrapping="Wrap" Opacity="0.8"
+                               Text="Oznaczenia dotyczą wszystkich zaznaczonych zdjęć. Odepnij usuwa tylko przypisanie. Delete przenosi plik do Kosza."/>
+                </StackPanel>
+            </ScrollViewer>
+        </DockPanel>
+    </Border>
+</UserControl>

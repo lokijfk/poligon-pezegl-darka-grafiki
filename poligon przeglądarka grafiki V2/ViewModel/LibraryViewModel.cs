@@ -1,0 +1,185 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using poligon_pezeglądarka_grafiki.Model;
+using poligon_pezeglądarka_grafiki.Services;
+
+namespace poligon_pezeglądarka_grafiki.ViewModel;
+
+/// <summary>Organizacja zaznaczonych zdjęć i widoki łączące pliki z wielu katalogów.</summary>
+public sealed partial class LibraryViewModel : ObservableObject
+{
+    private readonly PhotoLibrary store;
+    private readonly GalleryViewModel gallery;
+    private readonly Func<Photo[]> selection;
+    private readonly Action reload;
+    private readonly IDialogService dialogs;
+    private Func<PhotoLabels, bool>? matches;
+    private static readonly StringComparer Names = StringComparer.OrdinalIgnoreCase;
+
+    internal LibraryViewModel(PhotoLibrary store, GalleryViewModel gallery, Func<Photo[]> selection,
+        Action reload, IDialogService dialogs)
+    {
+        this.store = store;
+        this.gallery = gallery;
+        this.selection = selection;
+        this.reload = reload;
+        this.dialogs = dialogs;
+        Message = store.Error ?? "";
+        gallery.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(GalleryViewModel.SelectedPhoto)) RefreshSelection();
+        };
+    }
+
+    /// <summary>Widoczność narzędzi organizacji w galerii.</summary>
+    [ObservableProperty] private bool expanded;
+    [ObservableProperty] private string tag = "";
+    [ObservableProperty] private string album = "";
+    [ObservableProperty] private string newAlbum = "";
+    [ObservableProperty] private string message = "";
+    [ObservableProperty] private string title = "";
+    [ObservableProperty] private int minimumIndex;
+    /// <summary>Lista nazw dostępnych w edytowalnym polu tagów.</summary>
+    public string[] Tags => store.Tags.ToArray();
+    /// <summary>Lista albumów obejmuje także puste albumy.</summary>
+    public string[] Albums => store.Albums.ToArray();
+    /// <summary>Wybrano widok biblioteki zamiast katalogu.</summary>
+    public bool Active => matches != null;
+    internal string[]? Paths => matches == null ? null : store.Select(matches);
+    internal string Badge(string path) => store.Get(path).Badge;
+    private PhotoLabels Current => gallery.SelectedPhoto is Photo p ? store.Get(p.Path) : PhotoLabels.Empty;
+    /// <summary>Stan ulubionych aktywnego zdjęcia.</summary>
+    public string Heart => Current.Favorite ? "♥" : "♡";
+    /// <summary>Ocena aktywnego zdjęcia.</summary>
+    public string[] Stars => Enumerable.Range(1, 5).Select(n => n <= Current.Rating ? "★" : "☆").ToArray();
+    /// <summary>Podpis i wszystkie przypisania aktywnego zdjęcia.</summary>
+    public string Summary => gallery.SelectedPhoto is Photo p
+        ? $"{p.Name}   ·   Tagi: {Display(Current.Tags)}   ·   Albumy: {Display(Current.Albums)}"
+        : "Zaznacz zdjęcia, aby nadać im oznaczenia.";
+
+    private static string Display(string[] values) => values.Length == 0 ? "—" : string.Join(", ", values);
+
+    private void RefreshSelection()
+    {
+        OnPropertyChanged(nameof(Heart));
+        OnPropertyChanged(nameof(Stars));
+        OnPropertyChanged(nameof(Summary));
+    }
+
+    private void RefreshChoices()
+    {
+        var tagValue = Tag;
+        var albumValue = Album;
+        OnPropertyChanged(nameof(Tags));
+        OnPropertyChanged(nameof(Albums));
+        Tag = tagValue;
+        Album = albumValue;
+        RefreshSelection();
+    }
+
+    /// <summary>Zmienia zakres galerii bez modyfikowania zaznaczenia w drzewie.</summary>
+    private void Scope(string caption, Func<PhotoLabels, bool>? predicate)
+    {
+        matches = predicate;
+        Title = caption;
+        OnPropertyChanged(nameof(Active));
+        Message = store.Error ?? "";
+    }
+
+    internal void Reset() => Scope("", null);
+
+    [RelayCommand]
+    private void Show(string kind)
+    {
+        try
+        {
+            switch (kind)
+            {
+                case "favorites": Scope("Ulubione", p => p.Favorite); break;
+                case "rating":
+                    int min = MinimumIndex + 1;
+                    Scope($"Ocena od {min} ★", p => p.Rating >= min);
+                    break;
+                case "tag":
+                    var t = PhotoLibrary.Label(Tag);
+                    Scope("Tag: " + t, p => p.Tags.Contains(t, Names));
+                    break;
+                case "album":
+                    var a = PhotoLibrary.Label(Album);
+                    if (!Albums.Contains(a, Names)) throw new ArgumentException("Wybierz istniejący album.");
+                    Scope("Album: " + a, p => p.Albums.Contains(a, Names));
+                    break;
+                default: Reset(); break;
+            }
+            reload();
+        }
+        catch (ArgumentException ex) { Message = ex.Message; }
+    }
+
+    /// <summary>Dodaje albo odejmuje jedną nazwę bez utraty pozostałych przypisań.</summary>
+    private static string[] SetName(string[] values, string name, bool add)
+    {
+        var value = PhotoLibrary.Label(name);
+        return add ? values.Append(value).Distinct(Names).ToArray() : values.Where(x => !Names.Equals(x, value)).ToArray();
+    }
+
+    /// <summary>Wspólna ocena i operacje na całym zaznaczeniu, z pojedynczym zapisem JSON.</summary>
+    [RelayCommand]
+    private void Mark(string action)
+    {
+        try
+        {
+            var photos = selection();
+            bool favorite = !photos.All(p => store.Get(p.Path).Favorite);
+            store.Update(photos.Select(p => p.Path).ToArray(), p => action switch
+            {
+                "heart" => p with { Favorite = favorite },
+                "tag+" or "tag-" => p with { Tags = SetName(p.Tags, Tag, action == "tag+") },
+                "album+" or "album-" => p with { Albums = SetName(p.Albums, Album, action == "album+") },
+                _ => p with { Rating = int.Parse(action) }
+            });
+            foreach (var photo in photos) photo.LibraryBadge = Badge(photo.Path);
+            RefreshChoices();
+            Message = $"Zapisano oznaczenia dla zdjęć: {photos.Length}.";
+            if (matches != null && photos.Any(p => !matches(store.Get(p.Path)))) reload();
+        }
+        catch (Exception ex) { Message = ex.Message; }
+    }
+
+    /// <summary>Tworzy, przemianowuje lub usuwa album bez zmian w zdjęciach na dysku.</summary>
+    [RelayCommand]
+    private void Manage(string action)
+    {
+        try
+        {
+            string? oldName = action == "create" ? null : PhotoLibrary.Label(Album);
+            string? name = action == "delete" ? null : PhotoLibrary.Label(action == "create" ? Album : NewAlbum);
+            if (oldName != null && !Albums.Contains(oldName, Names)) throw new ArgumentException("Wybierz istniejący album.");
+            if (name == null && dialogs.Show(new("Usunąć album?", $"Album „{oldName}” zniknie z biblioteki. Zdjęcia zostaną na dysku.",
+                "Usuń album", destructive: true)) != DialogChoice.Accept) return;
+            store.EditAlbum(oldName, name);
+            Album = name ?? "";
+            NewAlbum = "";
+            foreach (var photo in gallery.Photos) photo.LibraryBadge = Badge(photo.Path);
+            RefreshChoices();
+            if (oldName != null && Names.Equals(Title, "Album: " + oldName))
+                Show(name == null ? "folder" : "album");
+            Message = name == null ? "Usunięto album." : $"Zapisano album „{name}”.";
+        }
+        catch (Exception ex) { Message = ex.Message; }
+    }
+
+    /// <summary>Wiąże zapisane oznaczenia z nowymi ścieżkami po operacjach plikowych.</summary>
+    internal void Relocate(IEnumerable<(string From, string? To)> changes, bool folder = false)
+    {
+        try
+        {
+            store.Relocate(changes, folder);
+            RefreshChoices();
+        }
+        catch (Exception ex)
+        {
+            dialogs.Show(new("Nie zaktualizowano biblioteki", "Operacja na plikach została wykonana. " + ex.Message, error: true));
+        }
+    }
+}

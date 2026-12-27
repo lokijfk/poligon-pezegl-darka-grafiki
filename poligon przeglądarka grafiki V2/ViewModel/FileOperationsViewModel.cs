@@ -119,6 +119,7 @@ public sealed partial class FileOperationsViewModel : ObservableObject
     internal void Transfer(string[] paths, TreeModel target, bool copy, bool includeFolders = true)
     {
         var changed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var moved = new List<(string, string?)>();
         var extensions = settings.ImageExtensions;
         var filter = settings.Filter;
         foreach (string path in paths)
@@ -128,6 +129,7 @@ public sealed partial class FileOperationsViewModel : ObservableObject
                 if (includeFolders && Directory.Exists(path))
                 {
                     string result = FileOperationService.TransferFolder(path, target.Path, copy);
+                    if (!copy) gallery.Library?.Relocate([(path, result)], folder: true);
                     var source = tree.Find(path);
                     var child = DirectoryService.ScanFolder(result, filter);
                     if (filter.Show(child)) target.AddChild(child);
@@ -138,8 +140,9 @@ public sealed partial class FileOperationsViewModel : ObservableObject
                         Detach(source);
                     }
                 }
-                else if (FileOperationService.TransferImage(path, target.Path, copy, extensions) != null)
+                else if (FileOperationService.TransferImage(path, target.Path, copy, extensions) is string destination)
                 {
+                    if (!copy) moved.Add((path, destination));
                     changed.Add(target.Path);
                     if (!copy && Path.GetDirectoryName(path) is string parent) changed.Add(parent);
                 }
@@ -147,6 +150,7 @@ public sealed partial class FileOperationsViewModel : ObservableObject
             catch (Exception ex) { Report(ex, "Nie ukończono operacji na pliku lub folderze"); }
         }
 
+        if (moved.Count != 0) gallery.Library?.Relocate(moved);
         foreach (string folder in changed)
         {
             var node = folder.Equals(target.Path, StringComparison.OrdinalIgnoreCase) ? target : tree.Find(folder);
@@ -182,7 +186,9 @@ public sealed partial class FileOperationsViewModel : ObservableObject
         if (photo == null) return;
         try
         {
-            PhotoHelper.Rename(photo, SafeFiles.Rename(photo.Path, newName, false));
+            string oldPath = photo.Path;
+            PhotoHelper.Rename(photo, SafeFiles.Rename(oldPath, newName, false));
+            gallery.Library?.Relocate([(oldPath, photo.Path)]);
             if (gallery.IsFiltered) { RefreshResults([photo]); return; }
             var filter = settings.Filter;
             if (!filter.AllowsFile(photo.Path) && tree.SelectedItem is TreeModel current)
@@ -218,11 +224,17 @@ public sealed partial class FileOperationsViewModel : ObservableObject
     internal void DeleteFile(Photo[] photos, bool permanently = false)
     {
         bool changed = false;
+        var removed = new List<(string, string?)>();
         foreach (var photo in photos)
         {
-            if (FileOperationService.DeleteImage(photo.Path, permanently)) changed |= gallery.Photos.Remove(photo);
+            if (FileOperationService.DeleteImage(photo.Path, permanently))
+            {
+                removed.Add((photo.Path, null));
+                changed |= gallery.Photos.Remove(photo);
+            }
             else dialogs.Show(new("Nie usunięto pliku", photo.Path, error: true));
         }
+        if (removed.Count != 0) gallery.Library?.Relocate(removed);
         if (changed && gallery.IsFiltered) { RefreshResults(photos); return; }
         if (changed && tree.SelectedItem is TreeModel current)
         {
@@ -285,6 +297,7 @@ public sealed partial class FileOperationsViewModel : ObservableObject
             bool selected = ContainsSelection(node);
             string oldPath = node.Path;
             string target = SafeFiles.Rename(oldPath, newName, true);
+            gallery.Library?.Relocate([(oldPath, target)], folder: true);
             if (node.Parent == null) tree.RenameRoot(oldPath, target);
             node.Name = newName;
             node.Path = target;
@@ -336,6 +349,7 @@ public sealed partial class FileOperationsViewModel : ObservableObject
         try
         {
             BrokerFile.DeleteDirectory(node.Path);
+            if (!Directory.Exists(node.Path)) gallery.Library?.Relocate([(node.Path, null)], folder: true);
             if (ContainsSelection(node)) SelectFolder(node.Parent);
             Detach(node);
         }

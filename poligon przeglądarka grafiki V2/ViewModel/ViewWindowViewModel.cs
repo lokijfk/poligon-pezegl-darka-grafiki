@@ -151,6 +151,15 @@ public sealed partial class ViewWindowViewModel : ObservableObject, IDisposable
         else
         {
             if (paths[Index] != CurrentPath || !BrokerFile.DeleteFile(CurrentPath)) return true;
+            try
+            {
+                string libraryPath = (System.Windows.Application.Current as App)?.LibraryPath ?? PhotoLibrary.DefaultPath;
+                new PhotoLibrary(libraryPath).Relocate([(CurrentPath, null)]);
+            }
+            catch (Exception ex)
+            {
+                new Services.DialogService().Show(new("Nie zaktualizowano biblioteki", ex.Message, error: true));
+            }
             paths.RemoveAt(Index);
         }
         if (Total == 0 || session.IsCancellationRequested) return false;

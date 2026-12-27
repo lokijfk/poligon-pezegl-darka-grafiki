@@ -30,6 +30,32 @@ Wyświetlenie obrazu wymaga obsługi danego formatu przez dekoder w systemie.
   wykluczenia, wygląd, widok i sortowanie. Zachowuje listę przeglądanych
   katalogów, rozmiar i położenie okna oraz informacje o instalacji.
 
+## Biblioteka zdjęć
+
+W widoku miniatur otwórz panel przyciskiem **♡** na górnym pasku. Serce
+w panelu dodaje zaznaczone zdjęcia do ulubionych. Jeśli wszystkie zaznaczone
+są już ulubione, ponowne kliknięcie usuwa je z ulubionych. Kliknij jedną
+z pięciu gwiazdek, aby ustawić ocenę, albo **×**, aby ją wyczyścić.
+
+- **Ulubione** wyświetla wszystkie ulubione zdjęcia. Wybierz minimalną
+  ocenę i kliknij **Pokaż**, aby przeglądać zdjęcia od tej oceny wzwyż.
+- **Tagi** pozwalają wpisać lub wybrać tag, przypisać go do zaznaczenia,
+  odpiąć albo wyświetlić oznaczone nim zdjęcia.
+- **Albumy wirtualne** mogą łączyć zdjęcia z różnych katalogów. Wpisz nazwę
+  i kliknij **Dodaj**, aby utworzyć album z zaznaczenia. W sekcji **Zarządzaj
+  albumami** można też utworzyć pusty album, zmienić nazwę lub usunąć album.
+
+Jedno zdjęcie może mieć wiele tagów i należeć do kilku albumów. **Odepnij**
+usuwa przypisanie. Usunięcie albumu pozostawia pliki na dysku. Klawisz
+**Delete** w galerii nadal przenosi zaznaczone pliki do Kosza.
+W widoku biblioteki działają sortowanie, wyszukiwanie i wykluczenia z ustawień.
+Przycisk **Wróć do katalogu** zamyka widok kolekcji.
+
+Biblioteka jest zapisywana lokalnie w `%LOCALAPPDATA%\Poligon\GrafikaV2\biblioteka.json`.
+Warto objąć ten plik kopią zapasową. Zawiera ścieżki i oznaczenia, bez kopii
+zdjęć. Zmiany nazw i przenoszenie w programie aktualizują ścieżki. Zmiany
+wykonane poza programem mogą zerwać przypisania. Brakujące pliki są pomijane.
+
 ## Wyszukiwanie i filtrowanie
 
 W galerii kliknij **lupę** obok przycisku edycji, wpisz fragment nazwy pliku
@@ -156,6 +182,14 @@ Eksport dodaje numer do zajętej nazwy. Jeśli po podglądzie pojawi się plik
 o wybranej nazwie, operacja go pominie i zgłosi błąd. **Anuluj operację**
 zatrzymuje dalsze przetwarzanie. Wykonane zmiany nazw i zapisane kopie
 pozostają na dysku. Wynik każdego pliku jest widoczny w kolumnie **Stan**.
+
+## Do poprawy w interfejsie
+
+- **Okno operacji grupowych** (`BatchWindow`) ma systemową belkę tytułową,
+  która nie zmienia koloru razem z motywem aplikacji. Zastąpić ją belką
+  w stylu okna głównego lub ramką stosowaną w oknach komunikatów.
+  Sprawdzić jasny i ciemny motyw oraz zachować przenoszenie, zmianę rozmiaru
+  i bezpieczne anulowanie pracy przy zamykaniu.
 
 ## Testy automatyczne
 

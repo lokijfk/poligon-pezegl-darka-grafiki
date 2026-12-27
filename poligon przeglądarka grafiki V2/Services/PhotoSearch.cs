@@ -18,13 +18,36 @@ internal static class PhotoSearch
 {
     /// <summary>Pomija nieczytelne elementy i dowiązania katalogów, aby uniknąć cykli.</summary>
     internal static SearchResult Find(string root, BrowsingFilter filter, SearchCriteria query,
-        string sort, string direction, CancellationToken token)
+        string sort, string direction, CancellationToken token, string[]? paths = null)
     {
         token.ThrowIfCancellationRequested();
         var pending = new Stack<DirectoryInfo>();
-        if (filter.AllowsFolder(root)) pending.Push(new(root));
+        if (paths == null && filter.AllowsFolder(root)) pending.Push(new(root));
         int skipped = 0;
         var matches = new List<FileInfo>();
+        void Consider(FileInfo file)
+        {
+            if (!filter.AllowsFile(file.FullName)) return;
+            try
+            {
+                if (!file.Exists) skipped++;
+                else if (Matches(file, query)) matches.Add(file);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException
+                or ArgumentException or FormatException or InvalidOperationException or System.Runtime.InteropServices.COMException)
+            {
+                skipped++;
+            }
+        }
+        if (paths != null)
+        {
+            foreach (string path in paths)
+            {
+                token.ThrowIfCancellationRequested();
+                if (Path.GetDirectoryName(path) is string directory && filter.AllowsFolder(directory))
+                    Consider(new FileInfo(path));
+            }
+        }
         while (pending.TryPop(out var folder))
         {
             token.ThrowIfCancellationRequested();
@@ -39,16 +62,7 @@ internal static class PhotoSearch
                             filter.AllowsFolder(child.FullName) && BrokerFile.AtrDir(child.FullName)) pending.Push(child);
                         continue;
                     }
-                    if (item is not FileInfo file || !filter.AllowsFile(file.FullName)) continue;
-                    try
-                    {
-                        if (Matches(file, query)) matches.Add(file);
-                    }
-                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException
-                        or ArgumentException or FormatException or InvalidOperationException or System.Runtime.InteropServices.COMException)
-                    {
-                        skipped++;
-                    }
+                    if (item is FileInfo file) Consider(file);
                 }
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { skipped++; }

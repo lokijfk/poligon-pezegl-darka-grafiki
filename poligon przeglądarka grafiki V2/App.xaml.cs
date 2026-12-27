@@ -13,6 +13,9 @@ namespace poligon_pezeglądarka_grafiki;
 /// <summary>Punkt startowy aplikacji WPF.</summary>
 public partial class App : Application
 {
+    /// <summary>Plik biblioteki niezależny od plików instalacji i resetu INI.</summary>
+    internal string LibraryPath { get; set; } = PhotoLibrary.DefaultPath;
+
     /// <summary>Wersja programu dostępna podczas uruchamiania.</summary>
     public readonly string Version = "2.0.0 beta";
 

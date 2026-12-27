@@ -77,6 +77,9 @@ public partial class Photo : ObservableObject, IDisposable
     }
     
     /// <summary>Numer odczytu zabezpieczający przed nadpisaniem nowszej miniatury starszym wynikiem.</summary>
+    /// <summary>Krótki opis przypisań w bibliotece wyświetlany na miniaturze.</summary>
+    [ObservableProperty] private string libraryBadge = "";
+
     /// <summary>Numer grupy identycznych plików. Zero oznacza zwykły wynik.</summary>
     public int DuplicateGroup { get; init; }
 

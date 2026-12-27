@@ -193,6 +193,12 @@
                                               IsEnabled="{Binding IsGallery}"
                                               IsChecked="{Binding ShowSearchBar, Mode=TwoWay}"
                                               ToolTip="Pokaż lub ukryj pasek wyszukiwania"/>
+                                <ToggleButton x:Name="LibraryToggle" Margin="5,0"
+                                              Style="{StaticResource MaterialDesignActionToggleButton}"
+                                              Content="{materialDesign:PackIcon Kind=HeartOutline,Size=21}"
+                                              materialDesign:ToggleButtonAssist.OnContent="{materialDesign:PackIcon Kind=Heart,Size=21}"
+                                              IsChecked="{Binding Library.Expanded, Mode=TwoWay}" IsEnabled="{Binding IsGallery}"
+                                              ToolTip="Biblioteka • ulubione, oceny, tagi i albumy"/>
                                 <Button x:Name="BatchButton" Command="{Binding BatchCommand}" IsEnabled="{Binding IsGallery}"
                                         ToolTip="Operacje grupowe na zaznaczonych zdjęciach" Margin="5,0">
                                     <materialDesign:PackIcon Kind="ImageMultipleOutline"/>

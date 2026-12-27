@@ -23,6 +23,8 @@ public partial class MainWindowViewModel : ObservableObject
     public GalleryViewModel GalleryState { get; } = new();
     /// <summary>Kryteria wyszukiwania w bieżącym katalogu galerii.</summary>
     public PhotoSearchViewModel Search { get; }
+    /// <summary>Ulubione, oceny, tagi i albumy wirtualne użytkownika.</summary>
+    public LibraryViewModel Library { get; }
     /// <summary>Model drzewa katalogów.</summary>
     public DirectoryTreeViewModel FolderTree { get; }
     /// <summary>Ustawienia interfejsu i instalacji.</summary>
@@ -90,6 +92,11 @@ public partial class MainWindowViewModel : ObservableObject
         Shell = new(settings);
         Files = new(FolderTree, GalleryState, settings, ReloadFileList);
         Search = new(() => StartGallery(GalleryState.SelectedTreeItem));
+        var libraryPath = (Application.Current as App)?.LibraryPath ?? PhotoLibrary.DefaultPath;
+        Library = new(new PhotoLibrary(libraryPath), GalleryState,
+            () => SelectedViewModel is Gallery view ? view.Lista.SelectedItems.OfType<Photo>().ToArray() : [],
+            () => { Search.Reset(); StartGallery(GalleryState.SelectedTreeItem); }, new DialogService());
+        GalleryState.Library = Library;
         GalleryState.PropertyChanged += (_, e) => OnPropertyChanged(e.PropertyName);
         FolderTree.PropertyChanged += (_, e) => OnPropertyChanged(e.PropertyName);
         Initialize(path);
@@ -192,6 +199,8 @@ public partial class MainWindowViewModel : ObservableObject
         var window = new View.BatchWindow { Owner = Application.Current.MainWindow, DataContext = model };
         window.ShowDialog();
         if (!model.Changed) return;
+        if (model.Rename)
+            Library.Relocate(model.Rows.Where(r => r.Succeeded).Select(r => (r.Source, (string?)r.Target)));
         if (!model.Rename && FolderTree.Find(model.Folder.Trim()) is TreeModel target)
         {
             var filter = settings.Filter;
@@ -247,6 +256,7 @@ public partial class MainWindowViewModel : ObservableObject
     private void OpenFolder(TreeModel parameter)
     {
         if (parameter == null) return;
+        if (Library.Active) { Library.Reset(); Search.Reset(); }
         SelectedItem = parameter;
         if (SelectedView is "Welcome" or "Settings")
         {
@@ -274,8 +284,9 @@ public partial class MainWindowViewModel : ObservableObject
     /// <summary>Dobiera tryb ładowania do widoku. Dla ustawień i ekranu powitalnego zatrzymuje galerię.</summary>
     private void StartGallery(string? path)
     {
-        GalleryRequest? request = string.IsNullOrWhiteSpace(path) || SelectedView is "Welcome" or "Settings"
-            ? null : new(path, settings.Sortowaniekryterium, settings.Sortowaniekierunek, settings.Filter, SelectedView == "Gallery");
+        if (!IsGallery) Library.Reset();
+        GalleryRequest? request = (string.IsNullOrWhiteSpace(path) && !Library.Active) || SelectedView is "Welcome" or "Settings"
+            ? null : new(path ?? "", settings.Sortowaniekryterium, settings.Sortowaniekierunek, settings.Filter, IsGallery);
         if (request?.Paged != true || !string.Equals(path, GalleryState.SelectedTreeItem, StringComparison.OrdinalIgnoreCase))
             Search.Reset();
         GalleryState.Start(request, SelectedItem, Search.Active);

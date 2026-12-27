@@ -41,7 +41,7 @@ internal static class Program
             File.WriteAllText(typeof(App).Assembly.GetName().Name + ".ini",
                 $"[Interface]\nVisibleFilesInTree=True\n[Folders]\nPathFolderTree={small};{large}\n");
 
-            var app = new App();
+            var app = new App { LibraryPath = Path.Combine(root.FullName, "biblioteka.json") };
             app.InitializeComponent();
             app.Startup += async (_, _) =>
             {
@@ -292,6 +292,53 @@ internal static class Program
         await batchTest;
         await WaitFor(() => vm.Lock == Marker.Unlock && vm.Photos.Count == 100);
         vm.CurSelectionMode = System.Windows.Controls.SelectionMode.Single;
+        var libraryToggle = (System.Windows.Controls.Primitives.ToggleButton)window.FindName("LibraryToggle");
+        libraryToggle.IsChecked = true;
+        var libraryPanel = (LibraryPanel)gallery.FindName("LibraryTools");
+        Check(libraryPanel.IsVisible && libraryPanel.DataContext == vm.Library, "otwarcie biblioteki zdjęć");
+        list.SelectedIndex = 0;
+        var lib = vm.Library;
+        var heart = (System.Windows.Controls.Button)libraryPanel.FindName("HeartButton");
+        heart.Command.Execute(heart.CommandParameter);
+        lib.MarkCommand.Execute("4");
+        ((System.Windows.Controls.ComboBox)libraryPanel.FindName("TagInput")).Text = "Góry";
+        lib.MarkCommand.Execute("tag+");
+        ((System.Windows.Controls.ComboBox)libraryPanel.FindName("AlbumInput")).Text = "Wakacje";
+        lib.MarkCommand.Execute("album+");
+        Check(vm.Photos[0].LibraryBadge == "♥  ★ 4  #  ▣" && lib.Stars.Count(s => s == "★") == 4,
+            "ulubione, gwiazdki, tag i album na miniaturze");
+        Open(small);
+        await WaitFor(() => vm.Lock == Marker.End);
+        list.SelectedIndex = 0;
+        lib.MarkCommand.Execute("album+");
+        lib.ShowCommand.Execute("album");
+        await WaitFor(() => vm.Lock == Marker.End);
+        Check(lib.Active && vm.Photos.Count == 2 && small.CountFiles == 1 && large.CountFiles == 251,
+            "album z dwóch katalogów zachowuje liczniki drzewa");
+        var storedLibrary = new PhotoLibrary(((App)Application.Current).LibraryPath);
+        Check(storedLibrary.Get(source).Albums.Contains("Wakacje"), "odczyt albumu z pliku biblioteki");
+        vm.Search.Name = "000.png";
+        vm.Search.ApplyCommand.Execute(null);
+        await WaitFor(() => vm.Lock == Marker.End);
+        Check(vm.Photos.Single().Name == "000.png", "wyszukiwanie w wirtualnym albumie");
+        foreach (var filter in new[] { "favorites", "rating", "tag" })
+        {
+            lib.MinimumIndex = 3;
+            lib.ShowCommand.Execute(filter);
+            await WaitFor(() => vm.Lock == Marker.End);
+            Check(vm.Photos.Single().Name == "000.png", "filtr biblioteki " + filter);
+        }
+        lib.ShowCommand.Execute("album");
+        await WaitFor(() => vm.Lock == Marker.End);
+        list.SelectedIndex = 0;
+        string detached = vm.Photos[0].Path;
+        lib.MarkCommand.Execute("album-");
+        await WaitFor(() => vm.Lock == Marker.End);
+        Check(vm.Photos.Count == 1 && File.Exists(detached), "odpięcie z albumu zachowuje plik");
+        libraryToggle.IsChecked = false;
+        Open(large);
+        await WaitFor(() => vm.Lock == Marker.Unlock);
+        Check(!lib.Active && vm.Photos.Count == 100, "powrót z albumu do katalogu");
         var commands = list.InputBindings.Cast<System.Windows.Input.InputBinding>().Select(binding => binding.Command).ToList();
         Check(commands.Contains(vm.Files.CopyCommand) && commands.Contains(vm.Files.CutCommand) &&
             commands.Contains(vm.Files.RecycleCommand) && commands.Contains(vm.Files.DeletePermanentlyCommand),
@@ -399,6 +446,10 @@ internal static class Program
         Open(vm.Tree[0]);
         await WaitFor(() => vm.Lock == Marker.End);
         vm.Files.Transfer([source], vm.Tree[1], false);
+        var relocatedLibrary = new PhotoLibrary(((App)Application.Current).LibraryPath);
+        Check(relocatedLibrary.Get(source).IsEmpty &&
+            relocatedLibrary.Get(Path.Combine(large.Path, Path.GetFileName(source))).Albums.Contains("Wakacje"),
+            "przeniesienie zdjęcia zachowuje album");
         Check(vm.Tree.Count == 1 && vm.FolderTree.Roots.Length == 2 && vm.Photos.Count == 0,
             "przeniesienie ostatniego zdjęcia ukrywa pusty korzeń bez usuwania ustawień");
         File.Move(Path.Combine(large.Path, Path.GetFileName(source)), source);

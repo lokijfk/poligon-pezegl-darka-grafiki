@@ -11,6 +11,7 @@ internal sealed partial class BatchRow(BatchItem item) : ObservableObject
 {
     public string Source => item.Source;
     public string Target => item.Target;
+    internal bool Succeeded { get; set; }
     [ObservableProperty] private string status = "Oczekuje";
 }
 
@@ -130,9 +131,11 @@ internal sealed partial class BatchViewModel(string[] sources, IDialogService di
         Message = "Przetwarzanie zdjęć…";
         var progress = new Progress<BatchUpdate>(update =>
         {
-            Rows[update.Index].Status = update.Status;
+            var row = Rows[update.Index];
+            row.Succeeded = update.Error == null;
+            row.Status = row.Succeeded ? "Gotowe" : "Błąd: " + update.Error;
             Completed = update.Index + 1;
-            if (update.Status == "Gotowe") Changed = true;
+            if (row.Succeeded) Changed = true;
             if (Busy && !source.IsCancellationRequested && Completed < Total)
                 Message = "Przetwarzanie: " + Path.GetFileName(current.Items[Completed].Source);
         });

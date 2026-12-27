@@ -143,6 +143,14 @@
             <local:PhotoDetails x:Name="DetailsPanel" PhotoPath="{Binding SelectedItem.Path, ElementName=Lista}"
                                 Visibility="{Binding IsChecked, ElementName=ShowDetails, Converter={StaticResource ExifVisible}}"/>
         </StackPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="8,4" Visibility="{Binding Library.Active, Converter={StaticResource ExifVisible}}">
+            <Button DockPanel.Dock="Right" Content="Wróć do katalogu" Command="{Binding Library.ShowCommand}"
+                    CommandParameter="folder" Style="{StaticResource MaterialDesignFlatButton}"/>
+            <TextBlock DockPanel.Dock="Right" Text="{Binding GalleryState.SearchStatus}" VerticalAlignment="Center" Margin="10,0"/>
+            <TextBlock Text="{Binding Library.Title}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" VerticalAlignment="Center"/>
+        </DockPanel>
+        <local:LibraryPanel x:Name="LibraryTools" DockPanel.Dock="Left" DataContext="{Binding Library}"
+                            Visibility="{Binding Expanded, Converter={StaticResource ExifVisible}}"/>
         <ListBox x:Name="Lista" 
                  VirtualizingStackPanel.IsVirtualizing="True"
                  ScrollViewer.CanContentScroll="True"
@@ -245,6 +253,19 @@
                         <Grid>
                             <Image Source="{Binding Image,Mode=OneWay}"
                                    Height="{Binding DataContext.ThumbnailHeight, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                            <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="4"
+                                    Background="#DC321056" Padding="5,2" CornerRadius="3" IsHitTestVisible="False">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding LibraryBadge}" Value="">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <TextBlock Text="{Binding LibraryBadge}" FontSize="11" Foreground="White"/>
+                            </Border>
                             <Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="4"
                                     Background="Indigo" Padding="5,2" CornerRadius="3" IsHitTestVisible="False">
                                 <Border.Style>

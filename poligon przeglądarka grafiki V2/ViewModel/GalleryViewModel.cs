@@ -24,7 +24,7 @@ public sealed partial class GalleryViewModel : ObservableObject
     /// <summary>Pusta ikona przypisywana nowym zdjęciom.</summary>
     private readonly ImageSource icon = PhotoHelper.CreateEmtpyBitmapSource();
     /// <summary>Obraz zastępczy używany przed dekodowaniem i po zwolnieniu miniatury.</summary>
-    private readonly ImageSource placeholder = new BitmapImage(new Uri("pack://application:,,,/img/g1.png"));
+    private readonly Lazy<ImageSource> placeholder = new(() => new BitmapImage(new Uri("pack://application:,,,/img/g1.png")));
     /// <summary>Źródło anulowania bieżącej sesji galerii.</summary>
     private CancellationTokenSource? cts;
     /// <summary>Zdjęcia udostępnione widokowi po przygotowaniu miniatur.</summary>
@@ -49,6 +49,7 @@ public sealed partial class GalleryViewModel : ObservableObject
     /// <summary>Sygnalizuje wyszukiwanie plików do chwili ustalenia listy wyników.</summary>
     [ObservableProperty] private bool isSearching;
     private SearchResult? results;
+    internal LibraryViewModel? Library { get; set; }
     internal bool IsFiltered { get; private set; }
 
     private FileInfo[] galleryFiles = [];
@@ -103,7 +104,7 @@ public sealed partial class GalleryViewModel : ObservableObject
         Cancel();
         SelectedPhoto = null;
         results = null;
-        IsFiltered = query != null;
+        IsFiltered = request != null && (query != null || Library?.Active == true);
         IsSearching = IsFiltered;
         SearchStatus = IsFiltered ? "Wyszukiwanie…" : "";
         Lock = Marker.End;
@@ -113,7 +114,7 @@ public sealed partial class GalleryViewModel : ObservableObject
         SelectedTreeItem = request?.Folder ?? string.Empty;
         if (request == null) return;
 
-        if (request.Paged) Thumbnails = new ThumbnailCache(placeholder);
+        if (request.Paged) Thumbnails = new ThumbnailCache(placeholder.Value);
         cts = new CancellationTokenSource();
         Lock = Marker.Lock;
         galleryTask = LoadGalleryAsync(cts.Token, request, selected, query);
@@ -147,8 +148,9 @@ public sealed partial class GalleryViewModel : ObservableObject
         {
             if (request != null)
             {
-                var found = query == null ? null : await Task.Run(() => PhotoSearch.Find(request.Folder,
-                    request.Filter, query, request.Sort, request.Direction, token), token);
+                var paths = Library?.Paths;
+                var found = query == null && paths == null ? null : await Task.Run(() => PhotoSearch.Find(request.Folder,
+                    request.Filter, query ?? new SearchCriteria(), request.Sort, request.Direction, token, paths), token);
                 var files = found?.Files ?? await BrokerFile.ReadGalleryAsync(request.Folder, request.Sort,
                     request.Direction, request.Filter, token);
                 token.ThrowIfCancellationRequested();
@@ -174,10 +176,11 @@ public sealed partial class GalleryViewModel : ObservableObject
                     var file = galleryFiles[nextFile++];
                     var photo = new Photo(file.FullName)
                     {
+                        LibraryBadge = Library?.Badge(file.FullName) ?? "",
                         DuplicateGroup = results?.Groups.GetValueOrDefault(file.FullName) ?? 0,
                         AutoRotateExif = autoRotate,
                         Size = file.Length, DateModified = file.LastWriteTime,
-                        Icon = icon, Image = placeholder, IsSelected = nextFile == 1,
+                        Icon = icon, Image = placeholder.Value, IsSelected = nextFile == 1,
                         Ctoken = token, Cache = Thumbnails
                     };
                     page.Add(photo);

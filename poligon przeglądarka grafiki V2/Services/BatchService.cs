@@ -12,7 +12,7 @@ internal sealed record ExportOptions(string Folder, bool Jpeg, int? LongEdge, in
 /// <summary>Ścieżki zaakceptowane w podglądzie oraz stan źródła przed wykonaniem.</summary>
 internal sealed record BatchItem(string Source, string Target, long Size, DateTime Modified);
 internal sealed record BatchPlan(BatchOptions Options, BatchItem[] Items);
-internal sealed record BatchUpdate(int Index, string Status);
+internal sealed record BatchUpdate(int Index, string? Error);
 internal sealed record BatchResult(int Successful, int Failed, int Remaining);
 
 /// <summary>Planuje i przetwarza zaznaczone zdjęcia pojedynczo, bez podmiany istniejących plików.</summary>
@@ -80,7 +80,7 @@ internal static class BatchService
         for (int i = 0; i < plan.Items.Length && !token.IsCancellationRequested; i++)
         {
             var item = plan.Items[i];
-            string status;
+            string? error = null;
             try
             {
                 var file = new FileInfo(item.Source);
@@ -90,7 +90,6 @@ internal static class BatchService
                 if (plan.Options is ExportOptions options) Export(item, options, token);
                 else SafeFiles.Rename(item.Source, Path.GetFileName(item.Target), false);
                 successful++;
-                status = "Gotowe";
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested) { break; }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException
@@ -98,9 +97,9 @@ internal static class BatchService
                 or InvalidDataException or System.Runtime.InteropServices.COMException)
             {
                 failed++;
-                status = "Błąd: " + ex.Message;
+                error = ex.Message;
             }
-            progress.Report(new(i, status));
+            progress.Report(new(i, error));
         }
         return new(successful, failed, plan.Items.Length - successful - failed);
     }
