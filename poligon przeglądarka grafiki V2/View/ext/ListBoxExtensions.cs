@@ -7,14 +7,10 @@ using System.Windows.Media;
 
 namespace poligon_pezeglądarka_grafiki.View.ext;
 
+/// <summary>Wyszukuje elementy wizualne listy.</summary>
 public static class ListBoxExtensions
 {
-    /// <summary>
-    /// zwraca ListBoxItem spod pozycji kursora 
-    /// </summary>
-    /// <param name="listBox"></param>
-    /// <param name="position"></param>
-    /// <returns></returns>
+    /// <summary>Znajduje kontener elementu pod kursorem.</summary>
     public static ListBoxItem? GetListBoxItem(this ListBox listBox, System.Windows.Point position)
     {
         // tu jest problem jak jest urzywany suwak z boku to szaleje
@@ -47,11 +43,13 @@ public static class ListBoxExtensions
 
     #region Test ScrollViewer
 
+    /// <summary>Wyszukuje kontrolkę przewijania listy.</summary>
     public static ScrollViewer? GetScrollViewer(this ListBox listBox)
     {
         return xGetVisualChild<ScrollViewer>(listBox);
     }
 
+    /// <summary>Przeszukuje drzewo wizualne w poszukiwaniu pierwszego elementu danego typu.</summary>
     private static T? xGetVisualChild<T>(DependencyObject parent) where T : Visual
     {
         T? child = null;

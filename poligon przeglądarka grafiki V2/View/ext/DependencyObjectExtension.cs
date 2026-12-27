@@ -5,6 +5,8 @@ using System.Windows.Media;
 
 namespace poligon_pezeglądarka_grafiki.View.ext;
 
+/// <summary>Wyszukuje elementy w drzewach kontrolek WPF.</summary>
+/// <remarks>Źródło metod przeszukiwania drzewa: <see href="http://www.hardcodet.net/2009/06/finding-elements-in-wpf-tree-both-ways">Hardcodet</see>.</remarks>
 public static class DependencyObjectExtension
 {
    /*
@@ -18,11 +20,7 @@ public static class DependencyObjectExtension
         return item as Grid;
     }
    */
-    /// <summary>
-    /// Zwraca pierwszy znaleziony TreeViewItem z parent DependencyObject.
-    /// </summary>
-    /// <param name="item"></param>
-    /// <returns></returns>
+    /// <summary>Wyszukuje nadrzędny kontener węzła katalogu.</summary>
     public static TreeViewItem? GetTreeViewItem(this DependencyObject item)
     {
         //DependencyObject item = block;
@@ -70,6 +68,7 @@ public static class DependencyObjectExtension
     }
     */
 
+    /// <summary>Szuka etykiety tekstowej pod tym samym rodzicem co pole edycji.</summary>
     public static TextBlock? GetSisTextBlock(this DependencyObject item)
     {
         //DependencyObject item = block;
@@ -103,16 +102,10 @@ public static class DependencyObjectExtension
     */
     //dodać listbox i listboxitem
 
-    /// <summary> 
-    /// Znajduje element nadrzędny danego elementu w drzewie wizualnym. 
-    /// </summary> 
-    /// <typeparam name="T">Typ elementu zapytania.</typeparam> 
-    /// <param name="child">Bezpośredni lub pośredni element podrzędny 
-    /// elementu zapytania.</param> 
-    /// <returns>Pierwszy element nadrzędny, który pasuje do przesłanego 
-    /// parametru typu. Jeśli zostanie znaleziony element niezgodny, 
-    ///zwracane jest odwołanie null.</returns> 
-    /// source:  http://www.hardcodet.net/2009/06/finding-elements-in-wpf-tree-both-ways
+    /// <summary>Wyszukuje najbliższego przodka wskazanego typu.</summary>
+    /// <typeparam name="T">Szukany typ przodka.</typeparam>
+    /// <param name="child">Element początkowy, pomijany przy porównywaniu typu.</param>
+    /// <returns>Najbliższy pasujący przodek lub <see langword="null"/>.</returns>
     public static T? TryFindParent<T>(this DependencyObject child)
         where T : DependencyObject
     {
@@ -135,16 +128,7 @@ public static class DependencyObjectExtension
         }
     }
 
-    /// <summary> 
-    /// Ta metoda jest alternatywą dla metody WPF 
-    /// <see cref="VisualTreeHelper.GetParent"/>, która również 
-    /// obsługuje elementy treści. Należy pamiętać, że w przypadku elementu treści 
-    /// ta metoda odwołuje się do drzewa logicznego elementu! 
-    /// </summary> 
-    /// <param name="child">Element do przetworzenia.</param> 
-    /// <returns>Element nadrzędny przesłanego elementu, jeśli jest dostępny. W przeciwnym razie 
-    /// null.</returns> 
-    /// source:  http://www.hardcodet.net/2009/06/finding-elements-in-wpf-tree-both-ways
+    /// <summary>Odczytuje rodzica elementu wizualnego lub elementu treści.</summary>
     public static DependencyObject? GetParentObject(this DependencyObject child)
     {
         if (child == null) return null;
@@ -172,15 +156,9 @@ public static class DependencyObjectExtension
         return VisualTreeHelper.GetParent(child);
     }
 
-    /// <summary> 
-    /// Analizuje zarówno drzewo wizualne, jak i logiczne, aby znaleźć wszystkie elementy danego 
-    /// typu, które są potomkami elementu <paramref name="source"/> . 
-    /// </summary> 
-    /// <typeparam name="T">Typ elementów zapytania.</typeparam> 
-    /// <param name="source">Element główny oznaczający źródło wyszukiwania. Jeśli 
-    /// źródło jest już żądanego typu, nie zostanie uwzględnione w wyniku.</param> 
-    /// <returns>Wszyscy potomkowie <paramref name="source"/>, którzy pasują do żądanego typu.</returns> 
-    /// source:  http://www.hardcodet.net/2009/06/finding-elements-in-wpf-tree-both-ways
+    /// <summary>Wylicza potomków pasujących do podanego typu.</summary>
+    /// <typeparam name="T">Typ zwracanych potomków.</typeparam>
+    /// <param name="source">Korzeń wyszukiwania. Sam nie trafia do wyniku.</param>
     public static IEnumerable<T> FindChildren<T>(this DependencyObject source) where T : DependencyObject
     {
         if (source != null)
@@ -202,15 +180,7 @@ public static class DependencyObjectExtension
     }
 
 
-    /// <summary> 
-    /// Ta metoda jest alternatywą dla metody WPF 
-    /// <see cref="VisualTreeHelper.GetChild"/>, która również 
-    /// obsługuje elementy treści. Należy pamiętać, że w przypadku elementów treści 
-    /// ta metoda odwołuje się do drzewa logicznego elementu. 
-    /// </summary> 
-    /// <param name="parent">Element do przetworzenia.</param> 
-    /// <returns>Elementy podrzędne przesłanego elementu, jeśli są dostępne.</returns>
-    /// /// source:  http://www.hardcodet.net/2009/06/finding-elements-in-wpf-tree-both-ways
+    /// <summary>Udostępnia bezpośrednie elementy potomne kontrolki.</summary>
     public static IEnumerable<DependencyObject> GetChildObjects(this DependencyObject parent)
     {
         if (parent == null) yield break;
@@ -235,16 +205,11 @@ public static class DependencyObjectExtension
         }
     }
 
-    /// <summary> 
-    /// Próbuje zlokalizować dany element w drzewie wizualnym, 
-    /// zaczynając od obiektu zależności w danej pozycji. 
-    /// </summary> 
-    /// <typeparam name="T">Typ elementu, który ma zostać znaleziony 
-    /// w drzewie wizualnym elementu w danej lokalizacji.</typeparam> 
-    /// <param name="reference">Główny element, który jest używany do przeprowadzania 
-    /// testów trafień.</param> 
-    /// <param name="point">Pozycja, która ma zostać oceniona w źródle.</param> 
-    /// source:  http://www.hardcodet.net/2009/06/finding-elements-in-wpf-tree-both-ways
+    /// <summary>Wyszukuje kontrolkę wskazanego typu w miejscu trafienia kursora.</summary>
+    /// <typeparam name="T">Typ szukanego elementu.</typeparam>
+    /// <param name="reference">Kontrolka wyznaczająca układ współrzędnych.</param>
+    /// <param name="point">Położenie kursora względem tej kontrolki.</param>
+    /// <returns>Trafiony element, jego pasujący przodek lub <see langword="null"/>.</returns>
     public static T? TryFindFromPoint<T>(UIElement reference, Point point)
         where T : DependencyObject
     {

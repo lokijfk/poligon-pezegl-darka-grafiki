@@ -4,9 +4,11 @@ using Microsoft.Win32;
 
 namespace poligon_pezeglądarka_grafiki.Model;
 
+/// <summary>Obsługuje wartości rejestru Windows dla użytkownika lub komputera.</summary>
 internal class BrokerRegistry
 {
 
+    /// <summary>Sprawdza istnienie wskazanej wartości w rejestrze.</summary>
     public static bool RegistryValueExists(string hive_HKLM_or_HKCU, string registryRoot, string valueName)
     {
         RegistryKey? root;
@@ -46,6 +48,7 @@ internal class BrokerRegistry
     //    return root.GetValue(valueName)?.ToString() ?? string.Empty;
     //}
 
+    /// <summary>Zwraca wartość rejestru lub <see langword="null"/>, gdy jej nie znaleziono.</summary>
     public static object? RegistryGetValue(string hive_HKLM_or_HKCU, string registryRoot, string valueName)
     {
         RegistryKey? root;
@@ -65,6 +68,7 @@ internal class BrokerRegistry
         return root.GetValue(valueName) ?? null;
     }
 
+    /// <summary>Zapisuje wartość pod wskazanym kluczem rejestru.</summary>
     public static void RegistrySetValue(string hive_HKLM_or_HKCU, string registryRoot, string valueName, object value, RegistryValueKind valueKind)
     {
         RegistryKey? root;

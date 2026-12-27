@@ -9,15 +9,11 @@ namespace poligon_pezeglądarka_grafiki.Model;
 
 
 
+/// <summary>Tworzy obrazy pomocnicze i aktualizuje dane zdjęcia.</summary>
 static internal class PhotoHelper
 {
 
-    /// <summary>
-    /// próba odczytania z exif komentarza
-    /// przenieść do brokera?
-    /// </summary>
-    /// <param name="inFullPath"></param>
-    /// <returns></returns>
+    /// <summary>Odczytuje komentarz z metadanych obrazu.</summary>
     public static String getComment(string inFullPath)
     {
         //DateTime returnDateTime = DateTime.MinValue;
@@ -38,15 +34,12 @@ static internal class PhotoHelper
         return Comment;
     }
 
+    /// <summary>Tworzy przezroczystą bitmapę o wymiarach 16 na 16 pikseli.</summary>
     public static BitmapSource CreateEmtpyBitmapSource() =>
         BitmapSource.Create(16, 16, 96, 96, PixelFormats.Indexed1,
             new BitmapPalette([Colors.Transparent]), new byte[32], 2);
 
-    /// <summary>
-    /// zwraca przeroczystą bitmapę o wymarach 16x16
-    /// przerobić tak żeby wymary trzeba było podać
-    /// </summary>
-    /// <returns></returns>
+    /// <summary>Przygotowuje pusty obraz do wyświetlenia.</summary>
     public static BitmapImage GetBitmapImage()
     {
         // before encoding/decoding, check if bitmapSource is already a BitmapImage
@@ -73,6 +66,7 @@ static internal class PhotoHelper
         return bitmapImage;
     }
 
+    /// <summary>Renderuje przeskalowany obraz lub zwraca <see langword="null"/> po błędzie.</summary>
     public static BitmapFrame? CreateResizedImage(ImageSource source, int width, int height, int margin)
     {
         try
@@ -104,6 +98,7 @@ static internal class PhotoHelper
 
     
     //trzeba pomysleć co zrobić z Path skoro zrobiłem ją właściwość tylko do odczytu
+    /// <summary>Aktualizuje dane zdjęcia po zmianie nazwy na dysku.</summary>
     public static void Rename(Photo myImage,string newName)
     {
         myImage.Path = newName;

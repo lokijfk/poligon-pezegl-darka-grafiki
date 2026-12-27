@@ -6,18 +6,27 @@ using System.Diagnostics;
 
 namespace poligon_pezeglądarka_grafiki.ViewModel;
 
+/// <summary>Zarządza drzewem katalogów, zaznaczeniem i odtwarzaniem widoku po uruchomieniu.</summary>
 public sealed partial class DirectoryTreeViewModel : ObservableObject, IDisposable
 {
+    /// <summary>Ustawienia katalogów i rozszerzeń obrazów.</summary>
     private readonly BrokerIni settings;
+    /// <summary>Wspólne źródło anulowania skanów na czas życia drzewa.</summary>
     private readonly CancellationTokenSource treeLifetime = new();
 
+    /// <summary>Wiąże drzewo z ustawieniami użytkownika.</summary>
     internal DirectoryTreeViewModel(BrokerIni settings) => this.settings = settings;
 
+    /// <summary>Węzły główne widoczne w panelu katalogów.</summary>
     public ObservableCollection<TreeModel> Tree { get; } = [];
+    /// <summary>Węzeł wybrany w interfejsie lub <see langword="null"/> przed wyborem.</summary>
     [ObservableProperty] private TreeModel? selectedItem;
 
+    /// <summary>Ścieżki korzeni odczytane z ustawień, bez pustych wpisów.</summary>
     private string[] Roots => settings.PathFolderTree.Split(';', StringSplitOptions.RemoveEmptyEntries);
+    /// <summary>Określa, czy użytkownik nie dodał jeszcze żadnego katalogu.</summary>
     public bool FirstAdd => Roots.Length == 0;
+    /// <summary>Ścieżka zapamiętana do odtworzenia zaznaczenia przy następnym uruchomieniu.</summary>
     internal string SelectedPath
     {
         get => settings.SelectedPathFolderTree;
@@ -27,6 +36,9 @@ public sealed partial class DirectoryTreeViewModel : ObservableObject, IDisposab
         }
     }
 
+    /// <summary>Zapisuje nowy korzeń i rozpoczyna skanowanie. Odrzuca pustą lub powtórzoną ścieżkę.</summary>
+    /// <param name="folder">Ścieżka nowego korzenia.</param>
+    /// <returns>Informacja o przyjęciu ścieżki. Skanowanie kończy się asynchronicznie.</returns>
     public bool AddRoot(string folder)
     {
         if (string.IsNullOrWhiteSpace(folder) || Roots.Contains(folder, StringComparer.OrdinalIgnoreCase))
@@ -37,10 +49,12 @@ public sealed partial class DirectoryTreeViewModel : ObservableObject, IDisposab
         return true;
     }
 
+    /// <summary>Aktualizuje zapisaną ścieżkę korzenia po zmianie nazwy na dysku.</summary>
     internal void RenameRoot(string source, string destination) =>
         settings.PathFolderTree = string.Join(";", Roots.Select(path =>
             path.Equals(source, StringComparison.OrdinalIgnoreCase) ? destination : path));
 
+    /// <summary>Usuwa korzeń z widoku i ustawień, pozostawiając katalog na dysku.</summary>
     public void RemoveRoot(string folder)
     {
         settings.PathFolderTree = string.Join(";", Roots.Where(path =>
@@ -50,15 +64,18 @@ public sealed partial class DirectoryTreeViewModel : ObservableObject, IDisposab
         OnPropertyChanged(nameof(FirstAdd));
     }
 
+    /// <summary>Wyszukuje węzeł po ścieżce we wszystkich drzewach.</summary>
     public TreeModel? Find(string path) =>
         Tree.Select(root => root.GetElementByPath(path)).FirstOrDefault(node => node != null);
 
+    /// <summary>Anuluje skanowanie i zwalnia źródło tokenów.</summary>
     public void Dispose()
     {
         treeLifetime.Cancel();
         treeLifetime.Dispose();
     }
 
+    /// <summary>Wczytuje zapisane korzenie po kolei i odtwarza zaznaczenie.</summary>
     internal async Task BuildTreeAsync(string? initialPath)
     {
         var token = treeLifetime.Token;
@@ -69,6 +86,7 @@ public sealed partial class DirectoryTreeViewModel : ObservableObject, IDisposab
         }
     }
 
+    /// <summary>Skanuje katalog w tle. Przed dodaniem wyniku sprawdza, czy korzeń nadal jest potrzebny.</summary>
     private async Task AddTreeAsync(string path, string? initialPath, CancellationToken token)
     {
         try

@@ -10,23 +10,32 @@ using System.Windows.Media;
 
 namespace poligon_pezeglądarka_grafiki.ViewModel;
 
+/// <summary>Udostępnia ustawienia interfejsu i polecenia zarządzania instalacją.</summary>
 public sealed partial class SettingsViewModel : ObservableObject
 {
+    /// <summary>Źródło ustawień użytkownika.</summary>
     private readonly BrokerIni settings;
+    /// <summary>Wiąże panel preferencji z konfiguracją programu.</summary>
     internal SettingsViewModel(BrokerIni settings) => this.settings = settings;
 
+    /// <summary>Bieżący katalog roboczy procesu.</summary>
     public string ActualPath => Directory.GetCurrentDirectory();
+    /// <summary>Katalog instalacji w profilu użytkownika.</summary>
     public string InstallPath => InstallationService.Target;
+    /// <summary>Numer wersji uruchomionego zestawu.</summary>
     public string Version => Assembly.GetExecutingAssembly().GetName().Version!.ToString();
+    /// <summary>Komunikat porównujący wersję programu z wersją zapisaną w ustawieniach.</summary>
     public string StatusVersion => System.Version.TryParse(settings.Version, out var installed) && installed.ToString() == Version
         ? $"Wersja: {Version} - posiadasz najnowszą wersję programu!"
         : $"Wersja: {Version} - program można zaktualizować!";
 
+    /// <summary>Widoczność separatora po ukryciu paska narzędzi.</summary>
     public bool VisibleSeparator
     {
         get => !settings.VisibleToolBar;
     }
 
+    /// <summary>Widoczność paska narzędzi.</summary>
     public bool VisibleToolBar
     {
         get => settings.VisibleToolBar;
@@ -38,26 +47,32 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
 
 
+    /// <summary>Kolor wyróżnienia katalogu podczas przeciągania.</summary>
     public Brush DropCollor
     {
         get => settings.DropCollor;
         set => SetProperty(settings.DropCollor, value, settings, static (u, n) => u.DropCollor = n);
     }
+    /// <summary>Widoczność paska stanu.</summary>
     public bool VisibleStatusBar
     {
         get => settings.VisibleStatusBar;
         set => SetProperty(settings.VisibleStatusBar, value, settings, static (u, n) => u.VisibleStatusBar = n);
     }
 
+    /// <summary>Widoczność liczników zdjęć w drzewie.</summary>
     public bool VisibleFilesInTree
     {
         get => settings.VisibleFilesInTree;
         set => SetProperty(settings.VisibleFilesInTree, value, settings, static (u, n) => u.VisibleFilesInTree = n);
     }
 
+    /// <summary>Dostępność pierwszej instalacji.</summary>
     private bool canInstall;
+    /// <summary>Dostępność poleceń obsługi istniejącej instalacji.</summary>
     private bool canManage;
 
+    /// <summary>Sprawdza katalog docelowy i odświeża stan przycisków.</summary>
     [RelayCommand]
     private void RefreshCommands()
     {
@@ -70,11 +85,15 @@ public sealed partial class SettingsViewModel : ObservableObject
         ShortcutCallCommand.NotifyCanExecuteChanged();
     }
 
+    /// <summary>Instaluje program i uruchamia zainstalowaną kopię.</summary>
     [RelayCommand(CanExecute = nameof(CanInstall))]
     private void Install() => MovingFilesUI();
+    /// <summary>Sprawdza dostępność instalacji.</summary>
     private bool CanInstall() => canInstall;
+    /// <summary>Sprawdza dostępność aktualizacji, odinstalowania i tworzenia skrótu.</summary>
     private bool CanManage() => canManage;
 
+    /// <summary>Prosi o potwierdzenie i usuwa instalację z zachowaniem plików INI.</summary>
     [RelayCommand(CanExecute = nameof(CanManage))]
     private void Deinstall()
     {
@@ -93,6 +112,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
     }
 
+    /// <summary>Kopiuje pliki i zapisuje numer wersji po udanej instalacji lub aktualizacji.</summary>
     private void MovingFilesUI(bool update = false)
     {
         try
@@ -113,6 +133,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
     }
 
+    /// <summary>Sprawdza inne instancje programu przed aktualizacją.</summary>
     [RelayCommand(CanExecute = nameof(CanManage))]
     private void Update()
     {
@@ -126,9 +147,11 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
 
 
+    /// <summary>Tworzy na pulpicie skrót do zainstalowanego programu.</summary>
     [RelayCommand(CanExecute = nameof(CanManage))]
     private void ShortcutCall() => InstallationService.CreateShortcut();
 
+    /// <summary>Otwiera wskazany katalog lub folder instalacji w Eksploratorze plików.</summary>
     [RelayCommand]
     private void OpenExplorer(string? path)
     {

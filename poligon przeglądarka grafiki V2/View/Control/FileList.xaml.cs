@@ -13,12 +13,12 @@ using System.Windows.Input;
 
 namespace poligon_pezeglądarka_grafiki.View.Control;
 
-/// <summary>
-/// Logika interakcji dla klasy FileList.xaml
-/// </summary>
+/// <summary>Widok plików w postaci listy.</summary>
 public partial class FileList : UserControl
 {
+    /// <summary>Tytuł listy plików.</summary>
     public string Title { get; set; } = "File List Control";
+    /// <summary>Inicjuje kontrolki listy.</summary>
     public FileList()
     {
         //Debug.WriteLine("-- jest: FileList");
@@ -26,6 +26,7 @@ public partial class FileList : UserControl
         InitializeComponent();
     }
 
+    /// <summary>Otwiera podgląd zdjęcia wybranego na liście.</summary>
     private void ListBox_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
         if (((ListView)sender).SelectedItem is Photo photo)
@@ -35,6 +36,7 @@ public partial class FileList : UserControl
         }
     }
 
+    /// <summary>Punkt obsługi polecenia zmiany nazwy.</summary>
     private void MenuItem_Rename(object sender, RoutedEventArgs e)
     {
 

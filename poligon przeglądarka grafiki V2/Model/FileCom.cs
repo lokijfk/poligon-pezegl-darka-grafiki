@@ -9,42 +9,49 @@ using System.Windows.Media.Imaging;
 
 namespace poligon_pezeglądarka_grafiki.Model;
 
-/// <summary>
-/// to objekt teoretyczny, w trakcie ... jeszcze nie wykożystywany
-/// stanowi połączenie Photo i FilesIO
-/// </summary>
+/// <summary>Reprezentuje plik i dane jego podglądu na liście.</summary>
 public partial class FileCom : ObservableObject
 {
 
+    /// <summary>Ścieżka pliku.</summary>
     public string Path { get; set; } = string.Empty;
     //public string Name { get; set; } = string.Empty;
+    /// <summary>Rozszerzenie nazwy pliku.</summary>
     public string Extension { get; set; } = string.Empty;
+    /// <summary>Ikona typu pliku.</summary>
     public ImageSource? Icon { get; set; }
+    /// <summary>Rozmiar do wyświetlenia.</summary>
     public string Size { get; set; } = string.Empty;
+    /// <summary>Tekstowa wartość rozmiaru źródłowego.</summary>
     public string RealSize { get; set; } = string.Empty;
+    /// <summary>Identyfikator pliku w widoku.</summary>
     public string File { get; set; } = string.Empty;
     //dodać rozmiar i czas tworzenia
     //zobaczyć co z FileInfo można zaimportować
     //jak by się dało z fileinfo wyeksportować do listy lub tablicy a tu zaimportować to
     //lista by była chyba lepsza
     
+    /// <summary>Nazwa widoczna na liście.</summary>
     [ObservableProperty]
     private string _Name;
 
-    /// <summary>
-    /// ściezka do pliku zastępczego
-    /// </summary>
+    /// <summary>Ścieżka grafiki zastępczej przy błędzie odczytu.</summary>
     public string maska = string.Empty;
+    /// <summary>Obraz wyświetlany na liście.</summary>
     [ObservableProperty]
     private ImageSource image;
     //dodać typ odpowiadający za plik filmu o ile taki jest
 
+    /// <summary>Stan zaznaczenia elementu.</summary>
     [ObservableProperty]
     private bool isSelected = false;
         
+    /// <summary>Zwraca ścieżkę pliku.</summary>
     public override string ToString() => Path;
+    /// <summary>Token anulowania odczytu.</summary>
     private CancellationToken ctoken;
 
+    /// <summary>Czyści dane elementu i odwołania do grafiki.</summary>
     public void Clear()
     {
         //Select  = false;
@@ -59,6 +66,7 @@ public partial class FileCom : ObservableObject
     }
 
 
+    /// <summary>Przygotowuje element listy dla podanej ścieżki.</summary>
     public FileCom(string path)
     {
         Path = path;
@@ -68,17 +76,14 @@ public partial class FileCom : ObservableObject
         Image = CreateEmtpyBitmapSource();
     }
 
+    /// <summary>Tworzy przezroczystą bitmapę zastępczą.</summary>
     public static BitmapSource CreateEmtpyBitmapSource()
     {
         return BitmapImage.Create(16, 16, 96, 96, PixelFormats.Indexed1,
                     new BitmapPalette([Colors.Transparent]), new byte[32], 2);
     }
 
-    /// <summary>
-    /// zwraca przeroczystą bitmapę o wymarach 16x16
-    /// przerobić tak żeby wymary trzeba było podać
-    /// </summary>
-    /// <returns></returns>
+    /// <summary>Tworzy pusty obraz do użycia w widoku.</summary>
     public static BitmapImage GetBitmapImage()
     {
         // before encoding/decoding, check if bitmapSource is already a BitmapImage
@@ -107,10 +112,7 @@ public partial class FileCom : ObservableObject
 
    
 
-    /// <summary>
-    /// to będzie chyba do usunięcia, urzyteczność znikoma
-    /// </summary>
-    /// <param name="newName"></param>
+    /// <summary>Aktualizuje nazwę pliku w modelu.</summary>
     public void rename(string newName)
     {
         Path = newName;
@@ -118,20 +120,13 @@ public partial class FileCom : ObservableObject
         _ = Load(new(), false);
     }
 
+    /// <summary>Przypisuje token anulowania.</summary>
     public void AddToken(CancellationToken Ctoken)
     {
         ctoken = Ctoken;
     }
 
-    /// <summary>
-    /// asynchroniczne łądowanie obrazów do postaci miniatury
-    /// w formacie BitmapFrame do zmiennej Image
-    /// </summary>
-    /// <param name="token">tokem do anulowania ładowania 
-    /// urzywany przy łądowaniu większej ilości obrazów</param>
-    /// <param name="x">umożliwia pominięcie sprawdzania tokena, 
-    /// jednak nalezy go utworzyć</param>
-    /// <returns></returns>
+    /// <summary>Wczytuje podgląd, korzystając z grafiki zastępczej w razie błędu.</summary>
     public async Task Load(CancellationToken token = default(CancellationToken), bool x = true)
     {
         bool errored = false;
@@ -189,6 +184,7 @@ public partial class FileCom : ObservableObject
     }
 
 
+    /// <summary>Renderuje obraz w podanych wymiarach z marginesem.</summary>
     private static BitmapFrame CreateResizedImage(ImageSource source, int width, int height, int margin)
     {
         var rect = new Rect(margin, margin, width - margin * 2, height - margin * 2);

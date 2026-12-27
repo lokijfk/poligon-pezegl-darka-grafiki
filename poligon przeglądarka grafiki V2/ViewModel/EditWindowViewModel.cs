@@ -13,35 +13,38 @@ using static System.Net.Mime.MediaTypeNames;
 
 namespace poligon_pezeglądarka_grafiki.ViewModel;
 
+/// <summary>Udostępnia obraz roboczy i polecenia edytora.</summary>
 public partial class EditWindowViewModel : ObservableObject
 {
     // zmiana podejścia
     // osobno obraz do edycji i jego kopia jako obraz wyświetlany
     // ten do edycji ma być zapisywany i z niego są brane dane do zmiany rozmiaru
+    /// <summary>Tytuł okna z bieżącą nazwą pliku.</summary>
     public string WindowTitle => $"Edytor - {System.IO.Path.GetFileName(path)}";
     //[ObservableProperty]
     //private BitmapImage myBitmapImage = new();
-    /// <summary>
-    /// obraz publiczny
-    /// </summary>
+    /// <summary>Obraz wyświetlany po ostatniej operacji.</summary>
     [ObservableProperty]
     private ImageSource? _Image;
 
-    /// <summary>
-    /// obraz roboczy
-    /// </summary>
+    /// <summary>Źródło pikseli do następnego przekształcenia lub zapisu.</summary>
     private BitmapSource? destImage;
+    /// <summary>Szerokość obrazu w edytorze.</summary>
     [ObservableProperty]
     double myWidth;
+    /// <summary>Wysokość obrazu w edytorze.</summary>
     [ObservableProperty]
     double myHeight;
 
+    /// <summary>Określa, czy edytor zapisał obraz na dysku.</summary>
     [ObservableProperty]
     private bool isSaved = false;
+    /// <summary>Ścieżka bieżącego pliku, aktualizowana po zapisie.</summary>
     private string path = string.Empty;
 
     #region konstruktory
 
+    /// <summary>Otwiera wskazany plik, jeśli istnieje.</summary>
     public EditWindowViewModel(string path)
     {
         if ((path != null) && (File.Exists(path)))
@@ -52,6 +55,7 @@ public partial class EditWindowViewModel : ObservableObject
         
     }
 
+    /// <summary>Wczytuje obraz do pamięci bez korzystania z poprzedniej wersji w pamięci podręcznej.</summary>
     private void LoadImageX(string path)
     {        
         BitmapImage MyBitmapImage = new();
@@ -76,6 +80,7 @@ public partial class EditWindowViewModel : ObservableObject
 
     #region metody
 
+    /// <summary>Po potwierdzeniu zastępuje bieżący plik.</summary>
     [RelayCommand]
     private void Seve()
     {
@@ -86,6 +91,7 @@ public partial class EditWindowViewModel : ObservableObject
         SaveTo(path);
     }
 
+    /// <summary>Zapisuje obraz i dopiero po powodzeniu aktualizuje ścieżkę i stan edytora.</summary>
     private void SaveTo(string filename)
     {
         try
@@ -102,6 +108,7 @@ public partial class EditWindowViewModel : ObservableObject
         }
     }
 
+    /// <summary>Pozwala wybrać nową nazwę, katalog i format zapisu.</summary>
     [RelayCommand]
     private void SaveAs()
     {        
@@ -124,6 +131,7 @@ public partial class EditWindowViewModel : ObservableObject
         }
     }
 
+    /// <summary>Obraca obraz o 90 stopni w lewo.</summary>
     [RelayCommand]
     private void RotateLeft()
     {
@@ -131,6 +139,7 @@ public partial class EditWindowViewModel : ObservableObject
         Image = destImage;
     }
 
+    /// <summary>Obraca obraz o 90 stopni w prawo.</summary>
     [RelayCommand]
     private void RotateRight()
     {       
@@ -138,16 +147,19 @@ public partial class EditWindowViewModel : ObservableObject
         Image = destImage;
     }
 
+    /// <summary>Tworzy obraz obrócony o zadany kąt w stopniach.</summary>
     private BitmapSource? RotateImage(double angle)
     {
          return TransformImage(true, angle, false);  
     }
 
+    /// <summary>Tworzy odbicie obrazu w wybranym kierunku.</summary>
     private BitmapSource? FlipImage(bool horizontal)
     {
         return TransformImage(false, 0, horizontal); 
     }
 
+    /// <summary>Stosuje obrót lub odbicie. W razie błędu zachowuje poprzedni obraz.</summary>
     private BitmapSource? TransformImage(bool action,double angle, bool horizontal)
     {
         try
@@ -175,12 +187,14 @@ public partial class EditWindowViewModel : ObservableObject
         }
     }
 
+    /// <summary>Odbija obraz w poziomie.</summary>
     [RelayCommand]
     private void FlipHorizontal()
     {
         destImage = FlipImage(true);
         Image = destImage;
     }
+    /// <summary>Odbija obraz w pionie.</summary>
     [RelayCommand]
     private void FlipVertical()
     {
@@ -188,6 +202,7 @@ public partial class EditWindowViewModel : ObservableObject
         Image = destImage;
     }
 
+    /// <summary>Zastępuje obraz roboczy wersją w odcieniach szarości.</summary>
     [RelayCommand]
     private void ToGrayScale()
     {
@@ -195,6 +210,7 @@ public partial class EditWindowViewModel : ObservableObject
         Image = destImage;
     }
 
+    /// <summary>Konwertuje piksele do formatu Gray32Float, o ile obraz jest dostępny.</summary>
     private BitmapSource? TransformToGrayScale()
     {
         if (destImage == null) return null;
@@ -208,11 +224,13 @@ public partial class EditWindowViewModel : ObservableObject
     }
 
 
+    /// <summary>Polecenie kadrowania zarezerwowane do przyszłej implementacji.</summary>
     [RelayCommand]
     private void Crop()
     {
     }
 
+    /// <summary>Polecenie zmiany rozmiaru zarezerwowane do przyszłej implementacji.</summary>
     [RelayCommand]
     private void Resize()
     {

@@ -4,6 +4,7 @@ using System.IO;
 
 namespace poligon_pezeglądarka_grafiki.Model;
 
+/// <summary>Przechowuje sekcje i klucze pliku INI oraz obsługuje ich zapis.</summary>
 internal class IniFile //: IDisposable
 {
    
@@ -37,20 +38,23 @@ internal class IniFile //: IDisposable
     #endregion
 
     //public bool Transaction { get; set; }
+    /// <summary>Blokuje automatyczny zapis zmian na dysku.</summary>
     public bool ReadOnly { get; set; }
+    /// <summary>Flaga zarezerwowana dla ograniczeń edycji konfiguracji.</summary>
     public bool Restriction { get; set; }
+    /// <summary>Ścieżka bieżącego pliku konfiguracyjnego.</summary>
     public string IniPath { get { return iniPath; } }
 
     #region ptivate
+    /// <summary>Lokalizacja pliku używana przy odczycie i zapisie.</summary>
     private string iniPath;
     //ma określać czy klucze i sekcje będą sprawdzane dokładnie czy też wpisywane tak jak je pamięta wprowadzający
     //private bool restriction = false;
     // ta konstrukcja w przybliżeniu odzwierciedla wygląd pliku ini
+    /// <summary>Słowniki wartości pogrupowane według sekcji.</summary>
     private readonly Dictionary<string, Dictionary<string, string>> ListAdw = [];
 
-    /// <summary>
-    /// załadowanie danych z pliku do struktury
-    /// </summary>
+    /// <summary>Wczytuje sekcje i klucze, pomijając puste wiersze oraz komentarze.</summary>
     private bool LoadIni()
     {
         Debug.WriteLine("Load INI");
@@ -95,9 +99,7 @@ internal class IniFile //: IDisposable
         return false;
     }
 
-    /// <summary>
-    /// usuwa wszystkie dane i podklucze ze struktury przed ponownym załadowaniem pliku ini
-    /// </summary>
+    /// <summary>Czyści konfigurację w pamięci.</summary>
     private void ClearAll()
     {
         foreach (KeyValuePair<string, Dictionary<string, string>> item in ListAdw)
@@ -116,11 +118,7 @@ internal class IniFile //: IDisposable
         }
     }
 
-    /// <summary>       
-    /// przepisanie danych ze struktury do tablicy jednowymiarowej        
-    /// uzupełnia nawiasy w nagłówku sekcji, łączy klucz z danymi        
-    /// </summary>        
-    /// <returns></returns>
+    /// <summary>Tworzy wiersze pliku INI na podstawie zawartości sekcji.</summary>
     private string[] IniToArray()
     {
         if (ListAdw.Count > 0)
@@ -140,15 +138,10 @@ internal class IniFile //: IDisposable
     }
 
     #region Find private
-    /// <summary>
-    /// zwraca poprawną nazwę sekcji patrząc pod względem wielkości liter
-    /// search - to nazwa poszukiwanej sekcji
-    /// selector - to przełącznik, true - jak nie znaleziono pasującej sekcji to zwraca szukaną
-    /// - pozwala to kontrolować wprowadzane sekcje
-    /// </summary>
-    /// <param name="search"></param>
-    /// <param name="selector"></param>
-    /// <returns></returns>
+    /// <summary>Wyszukuje nazwę sekcji, uwzględniając oryginalną pisownię.</summary>
+    /// <param name="search">Szukana nazwa sekcji.</param>
+    /// <param name="selector">Po nieudanym wyszukiwaniu zwraca nazwę wejściową zamiast pustego tekstu.</param>
+    /// <returns>Nazwa sekcji z zachowaniem pisowni zapisanej w pliku lub wynik zastępczy.</returns>
     private string FindSection(string search, bool selector = false)
     {
         if (ExistsSection(search))
@@ -172,6 +165,7 @@ internal class IniFile //: IDisposable
         return string.Empty;
     }
 
+    /// <summary>Wyszukuje klucz w podanej sekcji.</summary>
     private string FindKey(string search, string section, bool selector = false)
     {
         if (ExistsKey(search))
@@ -196,6 +190,7 @@ internal class IniFile //: IDisposable
     }
 
 
+    /// <summary>Szuka nazwy klucza w dostępnych sekcjach.</summary>
     private string FindKey(string search, bool selector = false)
     {
         if (ExistsKey(search))
@@ -222,11 +217,7 @@ internal class IniFile //: IDisposable
 
 
     #endregion private
-    /// <summary>
-    /// Sprawdza czy istnieje taka sekcja lub klucz
-    /// </summary>
-    /// <param name="search"></param>
-    /// <returns></returns>
+    /// <summary>Sprawdza, czy istnieje sekcja lub klucz o podanej nazwie.</summary>
     public bool Exists(string search)
     {
         if (ExistsSection(search))
@@ -240,11 +231,7 @@ internal class IniFile //: IDisposable
       
         return false;
     }
-    /// <summary>
-    /// sprawdza czy istnieje taki klucz w jakiej kolwiek sekcji
-    /// </summary>
-    /// <param name="search"></param>
-    /// <returns></returns>
+    /// <summary>Sprawdza obecność sekcji.</summary>
     public bool ExistsSection(string search)
     {
         if (ListAdw.ContainsKey(search))
@@ -253,11 +240,7 @@ internal class IniFile //: IDisposable
         }
         return false;
     }
-    /// <summary>
-    /// sprawdza czy istnieje taka sekcja
-    /// </summary>
-    /// <param name="search"></param>
-    /// <returns></returns>
+    /// <summary>Sprawdza obecność klucza w konfiguracji.</summary>
     public bool ExistsKey(string search)
     {
         var sekcje = GetSectionList();
@@ -273,6 +256,7 @@ internal class IniFile //: IDisposable
 
     #region Get
 
+    /// <summary>Wyszukuje sekcję zawierającą klucz.</summary>
     public string GetSectionKey(string search)
     {
         var sekcje = GetSectionList();
@@ -286,6 +270,7 @@ internal class IniFile //: IDisposable
         return string.Empty;
     }
 
+    /// <summary>Uzupełnia brakujące ustawienia bez zastępowania wartości użytkownika.</summary>
     internal void ApplyDefaults(IniFile defaults)
     {
         foreach (var (section, values) in defaults.ListAdw)
@@ -297,6 +282,7 @@ internal class IniFile //: IDisposable
         }
     }
 
+    /// <summary>Odczytuje wartość klucza z podanej sekcji.</summary>
     public string GetValue(string section, string key)
     {
         if (ListAdw.ContainsKey(section) && ListAdw[section].ContainsKey(key))
@@ -307,11 +293,13 @@ internal class IniFile //: IDisposable
         return string.Empty;
     }
 
+    /// <summary>Zwraca ustawienie tekstowe.</summary>
     public string GetStringValue(string section, string key)
     {
         return GetValue(section, key);
     }
 
+    /// <summary>Odczytuje ustawienie jako liczbę całkowitą.</summary>
     public int GetIniValue(string section, string key)
     {
         string x = GetValue(section, key);
@@ -320,6 +308,7 @@ internal class IniFile //: IDisposable
         return Convert.ToInt32(x);
     }
 
+    /// <summary>Odczytuje ustawienie jako liczbę zmiennoprzecinkową.</summary>
     public double GetDoubleValue(string section, string key)
     {
         string x = GetValue(section, key);
@@ -330,6 +319,7 @@ internal class IniFile //: IDisposable
         return Convert.ToDouble(x);
     }
 
+    /// <summary>Wyszukuje wartość według klucza bez podania sekcji.</summary>
     public string GetValue(string key)
     {
         string section;
@@ -341,6 +331,7 @@ internal class IniFile //: IDisposable
         return "";
     }
 
+    /// <summary>Odczytuje ustawienie logiczne, przyjmując fałsz dla pustej wartości.</summary>
     public bool GetBoolValue(string section, string key)
     {
         string x = GetValue(section, key);
@@ -352,11 +343,7 @@ internal class IniFile //: IDisposable
     }
 
 
-    /// <summary>
-    /// zwraca zawartość całej sekcji w postaci obiektu Dictionary<string,string>
-    /// </summary>
-    /// <param name="section"></param>
-    /// <returns></returns>
+    /// <summary>Udostępnia słownik sekcji lub <see langword="null"/>, gdy sekcja nie istnieje.</summary>
     public Dictionary<string, string>? GetSection(string section)
     {
         if (ListAdw.ContainsKey(section))
@@ -367,31 +354,20 @@ internal class IniFile //: IDisposable
     }
 
 
-    /// <summary>
-    /// Zwraca listę kluczy sekcji
-    /// </summary>
-    /// <returns></returns>
+    /// <summary>Zwraca nazwy wszystkich sekcji.</summary>
     public string[] GetSectionList()
     {
         return [.. ListAdw.Keys];
         // return Array.Empty<string>();
     }
 
-    /// <summary>
-    /// Zwraca listę kluczy w wybranej sekcji
-    /// </summary>
-    /// <param name="Section"></param>
-    /// <returns></returns>
+    /// <summary>Zwraca klucze wskazanej sekcji.</summary>
     public string[] GetKeysList(string Section)
     {
         return [.. ListAdw[Section].Keys];
     }
 
-    /// <summary>
-    /// zwraca listę wszystkich kluczy se struktury
-    /// !!! przetestować !!!
-    /// </summary>
-    /// <returns></returns>
+    /// <summary>Zbiera klucze ze wszystkich sekcji.</summary>
     public string[] GetKeysList()
     {
         var section = GetSectionList();
@@ -409,6 +385,7 @@ internal class IniFile //: IDisposable
 
 
     //czy tu dodać parametr wywołania?? pominiemy wtedy saveAs
+    /// <summary>Zapisuje konfigurację, jeśli nie jest włączony tryb tylko do odczytu.</summary>
     public void SaveIni()
     {
         if (!ReadOnly)
@@ -420,10 +397,7 @@ internal class IniFile //: IDisposable
         }
     }
 
-    /// <summary>
-    /// zmiana pliku docelowego na nowy
-    /// </summary>
-    /// <param name="path"></param>
+    /// <summary>Zapisuje konfigurację pod podaną ścieżką i tworzy brakujący katalog.</summary>
     public void SaveAs(string path = "")
     {
         if(path == null || path == string.Empty) 
@@ -445,6 +419,7 @@ internal class IniFile //: IDisposable
     }
 
     //---- initialize, open the file and load the ini if it exists
+    /// <summary>Przygotowuje konfigurację dla wskazanego pliku.</summary>
     public IniFile(string path = "")
     {
         //Transaction = false;
@@ -468,10 +443,7 @@ internal class IniFile //: IDisposable
 
     //~IniFile() => Dispose();
 
-    /// <summary>
-    /// usuwa istniejącą strukturę i wczytuje nową z podanego pliku ini
-    /// </summary>
-    /// <param name="path"></param>
+    /// <summary>Wczytuje konfigurację z nowej ścieżki.</summary>
     public void LoadIni(String path)
     {
         bool result = false;
@@ -499,6 +471,7 @@ internal class IniFile //: IDisposable
 
     //dodać get i set jednoparametrowe
 
+    /// <summary>Dodaje lub aktualizuje wartość. W trybie zapisu utrwala zmianę na dysku.</summary>
     public void SetValue(string section, string key, string value)
     {
         if (ListAdw.ContainsKey(section))
@@ -535,11 +508,7 @@ internal class IniFile //: IDisposable
     #endregion Set do zmiany
 
 
-    /// <summary>
-    /// zapis danych do struktury, nadpisuje istniejące dane
-    /// </summary>
-    /// <param name="section"></param>
-    /// <param name="KeyVal"></param>
+    /// <summary>Przypisuje sekcji cały przekazany słownik.</summary>
     public void WriteAppendAll(string section, Dictionary<string, string> KeyVal)
     {
         if (ListAdw.ContainsKey(section))
@@ -551,11 +520,7 @@ internal class IniFile //: IDisposable
         SaveIni();
     }
 
-    /// <summary>
-    /// zapis danych do struktury, dopisuje do istniejącej struktury
-    /// </summary>
-    /// <param name="section"></param>
-    /// <param name="KeyVal"></param>
+    /// <summary>Wprowadza przekazane pary kluczy i wartości do sekcji.</summary>
     public void Write(string section, Dictionary<string, string> KeyVal)
     {
         if (!ListAdw.ContainsKey(section))
@@ -573,10 +538,7 @@ internal class IniFile //: IDisposable
 
     //---- Remove (delete) keys and section
 
-    /// <summary>
-    /// usuwa całą wskazaną sekcję
-    /// </summary>
-    /// <param name="section"></param>
+    /// <summary>Usuwa wskazaną sekcję.</summary>
     public void Remove(string section)
     {
         if (ListAdw.ContainsKey(section))
@@ -586,11 +548,7 @@ internal class IniFile //: IDisposable
         }
     }
 
-    /// <summary>
-    /// usuwa klucz 'key' z wartością z sekcji 'section"
-    /// </summary>
-    /// <param name="section"></param>
-    /// <param name="key"></param>
+    /// <summary>Usuwa klucz z podanej sekcji.</summary>
     public void Remove(string section, string key)
     {
         if (ListAdw.ContainsKey(section) && ListAdw[section].ContainsKey(key))

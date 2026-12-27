@@ -6,8 +6,10 @@ using System.Windows.Media;
 
 namespace poligon_pezeglądarka_grafiki.View.ext;
 
+/// <summary>Wyszukuje edytor nazwy w szablonie kontrolki.</summary>
 public static class TreeViewItemExtension
 {
+    /// <summary>Sprawdza element i jego potomków, zwracając pierwsze pole tekstowe lub <see langword="null"/>.</summary>
     public static TextBox? FindTextBox(this DependencyObject? item)
     {
         if (item == null) return null;

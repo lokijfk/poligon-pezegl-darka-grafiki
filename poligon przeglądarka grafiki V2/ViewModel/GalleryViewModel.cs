@@ -10,38 +10,62 @@ using System.Windows.Threading;
 
 namespace poligon_pezeglądarka_grafiki.ViewModel;
 
+/// <summary>Parametry odczytu katalogu ustalone przed rozpoczęciem ładowania.</summary>
+/// <param name="Folder">Ścieżka katalogu źródłowego.</param>
+/// <param name="Sort">Kryterium sortowania zdjęć.</param>
+/// <param name="Direction">Kierunek sortowania zdjęć.</param>
+/// <param name="Extensions">Rozszerzenia z kropką, porównywane bez rozróżniania wielkości liter.</param>
+/// <param name="Paged">Określa, czy po pierwszej stronie czekać na żądania widoku.</param>
 internal sealed record GalleryRequest(string Folder, string Sort, string Direction, string[] Extensions, bool Paged);
 
+/// <summary>Zarządza asynchronicznym ładowaniem stron zdjęć i pamięcią miniatur.</summary>
 public sealed partial class GalleryViewModel : ObservableObject
 {
+    /// <summary>Pusta ikona przypisywana nowym zdjęciom.</summary>
     private readonly ImageSource icon = PhotoHelper.CreateEmtpyBitmapSource();
+    /// <summary>Obraz zastępczy używany przed dekodowaniem i po zwolnieniu miniatury.</summary>
     private readonly ImageSource placeholder = new BitmapImage(new Uri("pack://application:,,,/img/g1.png"));
+    /// <summary>Źródło anulowania bieżącej sesji galerii.</summary>
     private CancellationTokenSource? cts;
+    /// <summary>Zdjęcia udostępnione widokowi po przygotowaniu miniatur.</summary>
     public ObservableCollection<Photo> Photos { get; } = [];
 
+    /// <summary>Łączna liczba plików spełniających filtr.</summary>
     [ObservableProperty] private int filesToLoad;
+    /// <summary>Liczba przetworzonych plików pokazywana na pasku postępu.</summary>
     [ObservableProperty] private int fileLoaded;
+    /// <summary>Ścieżka katalogu używana przez bieżącą sesję.</summary>
     [ObservableProperty] private string selectedTreeItem = string.Empty;
 
+    /// <summary>Maksymalna liczba zdjęć przygotowywanych na jednej stronie.</summary>
     private const int PageSize = 100;
+    /// <summary>Pamięć miniatur aktywnej galerii stronicowanej.</summary>
     internal ThumbnailCache? Thumbnails { get; private set; }
+    /// <summary>Posortowany wykaz plików z chwili otwarcia katalogu.</summary>
     private FileInfo[] galleryFiles = [];
+    /// <summary>Indeks pierwszego pliku oczekującego na przetworzenie.</summary>
     private int nextFile;
+    /// <summary>Indeks za ostatnim zdjęciem, które widok zlecił do wczytania.</summary>
     private int requestedEnd;
+    /// <summary>Zadanie współdzielone przez równoczesne żądania ładowania.</summary>
     private Task galleryTask = Task.CompletedTask;
+    /// <summary>Stan ładowania ostatnio przekazany widokowi.</summary>
     private Marker _lock = Marker.End;
+    /// <summary>Informuje, czy trwa ładowanie i czy pozostały kolejne strony.</summary>
     public Marker Lock
     {
         get => _lock;
         private set => SetProperty(ref _lock, value);
     }
 
+    /// <summary>Uzgadnia licznik galerii z liczbą plików pozostałych na dysku.</summary>
     internal void UpdateCount(int count)
     {
         FilesToLoad = count;
         FileLoaded = Math.Min(Photos.Count, count);
     }
 
+    /// <summary>Anuluje sesję i usuwa odwołania do jej miniatur.</summary>
     internal void Cancel()
     {
         var old = cts;
@@ -53,12 +77,16 @@ public sealed partial class GalleryViewModel : ObservableObject
         _ = DisposeAfterLoadAsync(old, galleryTask);
     }
 
+    /// <summary>Zwalnia źródło tokenów po zakończeniu korzystającego z niego zadania.</summary>
     private static async Task DisposeAfterLoadAsync(CancellationTokenSource source, Task load)
     {
         try { await load; }
         finally { source.Dispose(); }
     }
 
+    /// <summary>Kończy poprzednią sesję, resetuje liczniki i opcjonalnie rozpoczyna nowy odczyt.</summary>
+    /// <param name="request">Parametry odczytu lub <see langword="null"/> w celu wyczyszczenia galerii.</param>
+    /// <param name="selected">Węzeł do aktualizacji licznika plików.</param>
     internal void Start(GalleryRequest? request, TreeModel? selected)
     {
         Cancel();
@@ -75,6 +103,9 @@ public sealed partial class GalleryViewModel : ObservableObject
         galleryTask = LoadGalleryAsync(cts.Token, request, selected);
     }
 
+    /// <summary>Zleca następną stronę lub dołącza do trwającego ładowania.</summary>
+    /// <param name="fullsize">Wartość <see langword="true"/> zleca wczytanie całej pozostałej listy.</param>
+    /// <returns>Stan galerii po zakończeniu bieżącego zadania.</returns>
     public async Task<Marker> LoadPartFileList(bool fullsize = false)
     {
         if (cts == null || cts.IsCancellationRequested)
@@ -92,6 +123,7 @@ public sealed partial class GalleryViewModel : ObservableObject
         return Lock;
     }
 
+    /// <summary>Odczytuje listę plików i publikuje całe strony po ustaleniu proporcji miniatur.</summary>
     private async Task LoadGalleryAsync(CancellationToken token, GalleryRequest? request = null, TreeModel? selected = null)
     {
         try

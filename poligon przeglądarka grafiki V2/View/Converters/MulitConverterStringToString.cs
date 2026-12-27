@@ -4,9 +4,11 @@ using System.Windows.Data;
 
 namespace poligon_pezeglądarka_grafiki.View.Converters;
 
+/// <summary>Buduje etykietę katalogu na podstawie kilku powiązań.</summary>
 [ValueConversion(typeof(string[]), typeof(string))]
 public class MulitConverterStringToString : IMultiValueConverter
 {
+    /// <summary>Dołącza licznik do nazwy, jeśli ustawienia zezwalają na jego wyświetlenie.</summary>
     public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
     {
         string name;
@@ -29,6 +31,7 @@ public class MulitConverterStringToString : IMultiValueConverter
         return name;
     }
 
+    /// <summary>Konwersja odwrotna nie jest obsługiwana.</summary>
     public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture)
     {
         throw new NotImplementedException();

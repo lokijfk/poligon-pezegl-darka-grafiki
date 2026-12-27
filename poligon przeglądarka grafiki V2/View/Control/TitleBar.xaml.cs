@@ -17,11 +17,10 @@ using System.Windows.Shapes;
 
 namespace poligon_pezeglądarka_grafiki.View.Control
 {
-    /// <summary>
-    /// Logika interakcji dla klasy TitleBar.xaml
-    /// </summary>
+    /// <summary>Pasek tytułowy z przyciskami sterowania oknem i motywem.</summary>
     public partial class TitleBar : UserControl
     {
+        /// <summary>Inicjuje elementy paska tytułowego.</summary>
         public TitleBar()
         {
             InitializeComponent();

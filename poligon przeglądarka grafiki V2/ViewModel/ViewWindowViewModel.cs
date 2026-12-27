@@ -15,30 +15,41 @@ using System.Windows.Media.Imaging;
 
 namespace poligon_pezeglądarka_grafiki.ViewModel;
 
+/// <summary>Obsługuje podgląd zdjęcia i nawigację między plikami.</summary>
 public partial class ViewWindowViewModel : ObservableObject
 {
+    /// <summary>Aktualnie wyświetlana bitmapa.</summary>
     [ObservableProperty]
     private BitmapImage myBitmapImage = new();
+    /// <summary>Szerokość obrazu w podglądzie.</summary>
     [ObservableProperty]
     double myWidth;
+    /// <summary>Wysokość obrazu w podglądzie.</summary>
     [ObservableProperty]
     double myHeight;
     //private ImageSource myBitmapImage;// = new();
+    /// <summary>Kolor tła podglądu.</summary>
     [ObservableProperty]
     private Color _Bacground_C;
+    /// <summary>Stopień krycia tła podglądu.</summary>
     [ObservableProperty]
     private double _Opacity_C;
     //czy to jest potrzebne??
+    /// <summary>Ścieżki obrazów dostępnych przy otwarciu pliku spoza galerii.</summary>
     private List<string> ImagePaths = [];
 
+    /// <summary>Kolekcja zdjęć przekazana przez galerię.</summary>
     public ObservableCollection<Photo> Photos = [];
 
+    /// <summary>Indeks bieżącego obrazu liczony od zera.</summary>
     public int currentImageIndex = 0;
+    /// <summary>Inicjuje podgląd bez wskazania pliku.</summary>
     public ViewWindowViewModel()
     {
         // Create a new instance of the model
         // Model = new Model.Model();
     }
+    /// <summary>Otwiera podgląd pliku pod podaną ścieżką.</summary>
     public ViewWindowViewModel(string path)
     {
         if ((path != null) && (File.Exists(path)))
@@ -52,6 +63,7 @@ public partial class ViewWindowViewModel : ObservableObject
 
 
 
+    /// <summary>Otwiera zdjęcie o wskazanym indeksie w kolekcji galerii.</summary>
     public ViewWindowViewModel(int index, ref readonly ObservableCollection<Photo> Photos_X)
     {
         this.Photos = Photos_X;
@@ -61,6 +73,7 @@ public partial class ViewWindowViewModel : ObservableObject
         Init();
     }
 
+    /// <summary>Przygotowuje początkowe ustawienia podglądu.</summary>
     private void Init()
     {
         var vx = Application.Current.Resources["MaterialDesign.Brush.Background"];
@@ -81,6 +94,7 @@ public partial class ViewWindowViewModel : ObservableObject
     }
     */
 
+    /// <summary>Wczytuje bitmapę wskazanego pliku.</summary>
     private void LoadImage(string path)
     {
         /*
@@ -124,6 +138,7 @@ public partial class ViewWindowViewModel : ObservableObject
     // i wyszukuje index podanego pliku 
     // czy dało by się wykożystać Photos do tego ?? zamiast od początku skanować i pobierać dane bez autoryzacji
     // inaczej mają się sprawy jak to okno jest otworzone jko pierwsze a więc treba badać jak to jest...
+    /// <summary>Buduje listę plików do nawigacji w katalogu.</summary>
     private void LoadFiles(string path)
     {
 
@@ -165,6 +180,7 @@ public partial class ViewWindowViewModel : ObservableObject
     }
 
 
+    /// <summary>Wyszukuje okno powiązane z podglądem.</summary>
     private Window GetWindow()
     {
         foreach (Window item in Application.Current.Windows)
@@ -178,6 +194,7 @@ public partial class ViewWindowViewModel : ObservableObject
         //return null;// może tu przed nulem wywalić wyjątek ?? 
     }
 
+    /// <summary>Sprawdza, czy okno główne jest wyświetlane.</summary>
     private bool MainIsShow()
     {
         foreach (Window item in Application.Current.Windows)
@@ -187,6 +204,7 @@ public partial class ViewWindowViewModel : ObservableObject
         return false;
     }
 
+    /// <summary>Obsługuje nawigację strzałkami, zamknięcie klawiszem Escape i przejście do okna głównego klawiszem Enter.</summary>
     [RelayCommand]
     private void BTClick(object? parameter)
     {

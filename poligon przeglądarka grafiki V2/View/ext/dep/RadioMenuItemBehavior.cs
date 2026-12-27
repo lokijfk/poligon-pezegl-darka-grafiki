@@ -7,11 +7,10 @@ using System.Windows.Data;
 
 namespace poligon_pezeglądarka_grafiki.View.ext;
 
-/// <summary>
-/// nie urzywane, ale zostawione na wszelki wypadek, bo może się przydać
-/// </summary>
+/// <summary>Łączy pozycję menu z przyciskiem jednokrotnego wyboru.</summary>
 class RadioMenuItemBehaviorX : Behavior<MenuItem>
 {
+    /// <summary>Właściwość zależności dla nazwy grupy.</summary>
     public static readonly DependencyProperty GroupNameProperty =
         DependencyProperty.Register(
             nameof(GroupName),
@@ -19,6 +18,7 @@ class RadioMenuItemBehaviorX : Behavior<MenuItem>
             typeof(RadioMenuItemBehaviorX),
             new PropertyMetadata(null));
 
+    /// <summary>Właściwość zależności dla stanu zaznaczenia.</summary>
     public static readonly DependencyProperty IsCheckedProperty =
         DependencyProperty.Register(
             nameof(IsChecked),
@@ -28,20 +28,24 @@ class RadioMenuItemBehaviorX : Behavior<MenuItem>
                 false,
                 FrameworkPropertyMetadataOptions.BindsTwoWayByDefault));
 
+    /// <summary>Przycisk reprezentujący zaznaczenie pozycji.</summary>
     private RadioButton? _radioButton;
 
+    /// <summary>Nazwa grupy wykluczających się opcji.</summary>
     public string GroupName
     {
         get => (string)GetValue(GroupNameProperty);
         set => SetValue(GroupNameProperty, value);
     }
 
+    /// <summary>Stan zaznaczenia pozycji menu.</summary>
     public bool IsChecked
     {
         get => (bool)GetValue(IsCheckedProperty);
         set => SetValue(IsCheckedProperty, value);
     }
 
+    /// <summary>Przygotowuje przycisk wyboru i obsługę kliknięcia.</summary>
     protected override void OnAttached()
     {
         base.OnAttached();
@@ -66,6 +70,7 @@ class RadioMenuItemBehaviorX : Behavior<MenuItem>
         AssociatedObject.Click += OnMenuItemClick;
     }
 
+    /// <summary>Odłącza obsługę kliknięcia pozycji.</summary>
     protected override void OnDetaching()
     {
         base.OnDetaching();
@@ -78,6 +83,7 @@ class RadioMenuItemBehaviorX : Behavior<MenuItem>
         _radioButton = null;
     }
 
+    /// <summary>Aktualizuje wybór po kliknięciu pozycji menu.</summary>
     private void OnMenuItemClick(object sender, RoutedEventArgs e)
     {
         IsChecked = true;

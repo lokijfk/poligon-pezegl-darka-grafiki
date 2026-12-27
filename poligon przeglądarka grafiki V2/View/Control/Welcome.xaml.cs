@@ -12,17 +12,17 @@ using System.Windows.Resources;
 
 namespace poligon_pezeglądarka_grafiki.View.Control;
 
-/// <summary>
-/// Logika interakcji dla klasy Welcome.xaml
-/// </summary>
+/// <summary>Ekran powitalny aplikacji.</summary>
 public partial class Welcome : UserControl
 {
+    /// <summary>Inicjuje ekran powitalny.</summary>
     public Welcome()
     {
         InitializeComponent();
 
     }
 
+    /// <summary>Otwiera odnośnik w aplikacji skojarzonej przez system.</summary>
     private void Hyperlink_RequestNavigate(object sender, System.Windows.Navigation.RequestNavigateEventArgs e)
     {
         //System.Diagnostics.Process.Start(e.Uri.AbsoluteUri);

@@ -7,20 +7,23 @@ using System.Windows.Input;
 
 namespace poligon_pezeglądarka_grafiki.View;
 
-/// <summary>
-/// 
-/// </summary>
+/// <summary>Okno podglądu z powiększaniem i przesuwaniem obrazu.</summary>
 public partial class ViewWindow : Window //czemu musi być partial ??
 {
     /*
      * dodać ogranicnie miejszania bo wywala błędy
      * 
      */
+    /// <summary>Położenie kursora w chwili przechwycenia myszy.</summary>
     private Point mousePositionAfterCapture;
 
+    /// <summary>Poziome przesunięcie obrazu na płótnie.</summary>
     public double CanvasLeft { get; set; } = 30;
+    /// <summary>Pionowe przesunięcie obrazu na płótnie.</summary>
     public double CanvasTop { get; set; } = 30;
+    /// <summary>Wysokość obrazu z możliwością automatycznego dopasowania.</summary>
     public double MyImageHeight { get; set; } = double.NaN;
+    /// <summary>Inicjuje widok podglądu.</summary>
     public ViewWindow()
     {
         InitializeComponent();
@@ -30,6 +33,7 @@ public partial class ViewWindow : Window //czemu musi być partial ??
         //Debug.WriteLine("CanvasLeft 1: " + CanvasLeft + ", CanvasTop 1: " + CanvasTop);
     }
 
+    /// <summary>Zmienia skalę obrazu kółkiem myszy.</summary>
     private void Image_MouseWheel(object sender, System.Windows.Input.MouseWheelEventArgs e)
     {
         // Debug.WriteLine("Mouse wheel event detected."+ e.Delta+", "+ImageS.Source.ToString());        
@@ -55,6 +59,7 @@ public partial class ViewWindow : Window //czemu musi być partial ??
 
     }
 
+    /// <summary>Przesuwa obraz zgodnie z ruchem kursora.</summary>
     private void Image_MouseMove(object sender, MouseEventArgs e)
     {
         //ImageS.HorizontalAlignment = HorizontalAlignment.Stretch;
@@ -91,12 +96,14 @@ public partial class ViewWindow : Window //czemu musi być partial ??
         }
     }
 
+    /// <summary>Kończy przesuwanie po utracie przechwycenia myszy.</summary>
     private void Image_LostMouseCapture(object sender, MouseEventArgs e)
     {
         mousePositionAfterCapture = e.GetPosition(WindowView);
         //Debug.WriteLine("mousePositionAfterCapture X: " + mousePositionAfterCapture.X + ", Y:" + mousePositionAfterCapture.Y);
     }
 
+    /// <summary>Dopasowuje początkowe wymiary obrazu do okna.</summary>
     private void Image_Loaded(object sender, RoutedEventArgs e)
     {
         ImageS.Height = WindowView.ActualHeight;
@@ -122,6 +129,7 @@ public partial class ViewWindow : Window //czemu musi być partial ??
 
     }
 
+    /// <summary>Wyśrodkowuje obraz po zmianie jego rozmiaru.</summary>
     private void Image_SizeChanged(object sender, SizeChangedEventArgs e)
     {
         CanvasLeft = (WindowView.ActualWidth / 2) - (ImageS.ActualWidth / 2);
@@ -130,6 +138,7 @@ public partial class ViewWindow : Window //czemu musi być partial ??
         Canvas.SetTop(ImageS, CanvasTop);
     }
 
+    /// <summary>Zapamiętuje punkt początkowy przeciągania.</summary>
     private void Image_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         // tu jako punkt odniesienia może dać okno a nie image to może być inaczej

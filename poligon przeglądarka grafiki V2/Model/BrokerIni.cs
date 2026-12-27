@@ -8,12 +8,7 @@ using System.Windows.Media;
 
 namespace poligon_pezeglądarka_grafiki.Model;
 
-/// <summary>
-/// Klasa pośrednicząca pomiędzy obiektem udostępniającym dane z plików ini a resztą programu, która korzysta z tych danych,
-/// głównie z ustawień interfejsu użytkownika, ale nie tylko, docelowo może być też wykorzystywana do innych plików ini, np. z ustawieniami kolorów czy schematami bazy danych
-/// ma na celu ułatwienie dostępu do tych danych, zapewnie konwersję typów na te wymagane przez program, oraz dostarcza właściwości odpowiaddające pobieranym lub zapisywanym danym, 
-/// a także zapewnienie, że dane są ładowane tylko raz i są dostępne dla całego programu, czyli implementacja wzorca singletona 
-/// </summary>
+/// <summary>Udostępnia ustawienia aplikacji jako właściwości powiązane z plikiem INI.</summary>
 internal class BrokerIni //: IBrokerIni
 {
     //interfejs  jest niepotrzebny, zastosowany do testowania DI, ale na razie nie widzę zastosowanie dla DI i na razie chyba odpuszczę  to rozwiązanie, ale zostawię ten interfejs na wszelki wypadek, może kiedyś się przyda
@@ -29,11 +24,14 @@ internal class BrokerIni //: IBrokerIni
     string PathToExe = Path.Combine(env, "poligon przeglądarka grafiki V2.exe");
     string PathToIco = Path.Combine(env, @"img\73042biohazard_109537(1).ico");
     */
+    /// <summary>Konfiguracja używana przez bieżącą instancję.</summary>
     private readonly IniFile iniFile;
+    /// <summary>Wspólna instancja udostępniana modelom widoków.</summary>
     private static BrokerIni? brokerini;
 
     #region HEAD
 
+    /// <summary>Ustala ścieżkę konfiguracji i wczytuje ustawienia użytkownika.</summary>
     public static IniFile LoadIni(string inis, string? previous = null)
     {
         string local = Path.Combine(Directory.GetCurrentDirectory(), inis);
@@ -41,6 +39,7 @@ internal class BrokerIni //: IBrokerIni
         return LoadSettings(path, previous);
     }
 
+    /// <summary>Przy pierwszym uruchomieniu uwzględnia poprzednią konfigurację i uzupełnia brakujące wartości domyślne.</summary>
     internal static IniFile LoadSettings(string path, string? previous)
     {
         string defaults = Path.Combine(AppContext.BaseDirectory, "Config", "default.ini");
@@ -52,6 +51,7 @@ internal class BrokerIni //: IBrokerIni
         return ini;
     }
 
+    /// <summary>Dobiera plik INI do nazwy programu i uwzględnia poprzednią wersję.</summary>
     public static IniFile LoadIniProject()
     {
         const string oldName = "poligon pezeglądarka grafiki - AI CODEX";
@@ -59,6 +59,7 @@ internal class BrokerIni //: IBrokerIni
             oldName, oldName + ".ini");
         return LoadIni(BrokerFile.GetProjectName + ".ini", previous);
     }
+    /// <summary>Zwraca konfigurację lub wczytuje ją, jeśli nie jest dostępna.</summary>
     private IniFile GetIni()
     {
         if (iniFile == null)
@@ -70,11 +71,7 @@ internal class BrokerIni //: IBrokerIni
         return iniFile;
     }
     
-    /// <summary>
-    /// zwraca zainicjowany obiekt BrokerIni tak żeby był jeden dla całego projektu
-    /// nie jest to wałściwe rozwiązanie ale jak na razie musi wystarczyć
-    /// </summary>
-    /// <returns></returns>
+    /// <summary>Zwraca wspólną instancję ustawień, tworząc ją przy pierwszym użyciu.</summary>
     public static BrokerIni GetBroker()
     {
         if(brokerini == null)
@@ -88,6 +85,7 @@ internal class BrokerIni //: IBrokerIni
         }
     }
 
+    /// <summary>Wczytuje konfigurację aplikacji.</summary>
     public BrokerIni()
     {
         iniFile = GetIni();
@@ -97,15 +95,18 @@ internal class BrokerIni //: IBrokerIni
 
     #region Metody publiczne
     #region Global
+    /// <summary>Numer wersji zapisany przy instalacji.</summary>
     public string Version
     {
         get => GetStringValue(GetCurrentMethod()) == string.Empty ? "0.0.0.0" : GetStringValue(GetCurrentMethod());
         set => SetStringValue(GetCurrentMethod(), value);
     }
 
+    /// <summary>Rozszerzenia bez pustych wpisów i spacji, zapisane małymi literami.</summary>
     internal string[] ImageExtensions => Extension.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
         .Select(e => e.ToLowerInvariant()).ToArray();
 
+    /// <summary>Lista rozszerzeń plików rozdzielonych przecinkami.</summary>
     public string Extension
     {
         get => string.IsNullOrWhiteSpace(GetStringValue(nameof(Extension)))
@@ -117,18 +118,21 @@ internal class BrokerIni //: IBrokerIni
 
 
     #region interface
+    /// <summary>Widoczność paska narzędzi.</summary>
     public bool VisibleToolBar
     {
         get => GetBoolValue(GetCurrentMethod(), "Interface");
         set => SetBoolValue(GetCurrentMethod(), value, "Interface");
     }
 
+    /// <summary>Widoczność paska stanu.</summary>
     public bool VisibleStatusBar
     {
         get => GetBoolValue(GetCurrentMethod(), "Interface");
         set => SetBoolValue(GetCurrentMethod(), value, "Interface");
     }
 
+    /// <summary>Widoczność liczby obrazów przy nazwach katalogów.</summary>
     public bool VisibleFilesInTree
     {
         get => !bool.TryParse(GetStringValue(nameof(VisibleFilesInTree), "Interface"), out bool visible) || visible;
@@ -145,24 +149,28 @@ internal class BrokerIni //: IBrokerIni
     #endregion interface
 
     #region Tree 
+    /// <summary>Ścieżki korzeni drzewa oddzielone średnikami.</summary>
     public string PathFolderTree
     {
         get => GetStringValue(GetCurrentMethod(), "Folders");
         set => SetStringValue(GetCurrentMethod(), value, "Folders");
     }
 
+    /// <summary>Zapisane ścieżki wykluczonych katalogów.</summary>
     public string PathFolderExcluded
     {
         get => GetStringValue(GetCurrentMethod(), "Folders");
         set => SetStringValue(GetCurrentMethod(), value, "Folders");
     }
 
+    /// <summary>Ścieżka ostatnio wybranego katalogu.</summary>
     public string SelectedPathFolderTree
     {
         get => GetStringValue(GetCurrentMethod(), "Folders");
         set => SetStringValue(GetCurrentMethod(), value, "Folders");
     }
 
+    /// <summary>Identyfikator ostatniego widoku plików.</summary>
     public string SelectedView
     {
         get => GetStringValue(GetCurrentMethod(), "Interface");
@@ -172,6 +180,7 @@ internal class BrokerIni //: IBrokerIni
     #endregion Tree
 
     #region Collor and switch
+    /// <summary>Zapisany kolor podstawowy motywu.</summary>
     public Color PrimaryColor
     {
         get
@@ -184,6 +193,7 @@ internal class BrokerIni //: IBrokerIni
         set { SetStringValue(GetCurrentMethod(), value.ToString()); }
     }
 
+    /// <summary>Zapisany kolor dodatkowy motywu.</summary>
     public Color SecondaryColor
     {
         get
@@ -197,6 +207,7 @@ internal class BrokerIni //: IBrokerIni
     }
 
 
+    /// <summary>Stan przełącznika ciemnego motywu.</summary>
     public bool SwitchToggleButton
     {
         get => GetBoolValue(GetCurrentMethod(), "Interface");
@@ -207,6 +218,7 @@ internal class BrokerIni //: IBrokerIni
 
     #region Window
 
+    /// <summary>Położenie górnej krawędzi okna.</summary>
     public double WindowTop
     {
         get => GetDoubleValue(GetCurrentMethod(), "Window") == 0 ? 5 : GetDoubleValue(GetCurrentMethod(), "Window");
@@ -214,6 +226,7 @@ internal class BrokerIni //: IBrokerIni
     }
 
 
+    /// <summary>Położenie lewej krawędzi okna.</summary>
     public double WindowLeft
     {
         get => GetDoubleValue(GetCurrentMethod(), "Window") == 0 ? 5 : GetDoubleValue(GetCurrentMethod(), "Window");
@@ -222,12 +235,14 @@ internal class BrokerIni //: IBrokerIni
 
 
 
+    /// <summary>Wysokość okna.</summary>
     public double WindowHeight
     {
         get => GetDoubleValue(GetCurrentMethod(), "Window") == 0 ? 450 : GetDoubleValue(GetCurrentMethod(), "Window");
         set => SetDoubleValue(GetCurrentMethod(), value, "Window");
     }
 
+    /// <summary>Szerokość okna.</summary>
     public double WindowWidth
     {
         get => GetDoubleValue(GetCurrentMethod(), "Window") == 0 ? 800 : GetDoubleValue(GetCurrentMethod(), "Window");
@@ -235,6 +250,7 @@ internal class BrokerIni //: IBrokerIni
     }
 
 
+    /// <summary>Stan okna odczytany jako wartość wyliczenia WPF.</summary>
     public WindowState CurMainWindowState
     {
         get => GetStringValue(GetCurrentMethod(), "Window") == string.Empty ? WindowState.Normal : Enum.Parse<WindowState>(GetStringValue(GetCurrentMethod(), "Window"), true);
@@ -247,30 +263,35 @@ internal class BrokerIni //: IBrokerIni
         set => SetStringValue(GetCurrentMethod(), value.ToString(), "Window");
     }
 
+    /// <summary>Tekstowa reprezentacja stanu okna.</summary>
     public string CurMainWindowStateString
     {
         get => GetStringValue(GetCurrentMethod(), "Window");
         set => SetStringValue(GetCurrentMethod(), value, "Window");
     }
 
+    /// <summary>Szerokość sprzed maksymalizacji.</summary>
     public double LastWidth
     {
         get => GetDoubleValue(GetCurrentMethod(), "Window") == 0 ? 800 : GetDoubleValue(GetCurrentMethod(), "Window");
         set => SetDoubleValue(GetCurrentMethod(), value, "Window");
     }
 
+    /// <summary>Wysokość sprzed maksymalizacji.</summary>
     public double LastHeihgt
     {
         get => GetDoubleValue(GetCurrentMethod(), "Window") == 0 ? 450 : GetDoubleValue(GetCurrentMethod(), "Window");
         set => SetDoubleValue(GetCurrentMethod(), value, "Window");
     }
 
+    /// <summary>Położenie lewej krawędzi sprzed maksymalizacji.</summary>
     public double LastLeft
     {
         get => GetDoubleValue(GetCurrentMethod(), "Window") == 0 ? 5 : GetDoubleValue(GetCurrentMethod(), "Window");
         set => SetDoubleValue(GetCurrentMethod(), value, "Window");
     }
 
+    /// <summary>Położenie górnej krawędzi sprzed maksymalizacji.</summary>
     public double LastTop
     {
         get => GetDoubleValue(GetCurrentMethod(), "Window") == 0 ? 5 : GetDoubleValue(GetCurrentMethod(), "Window");
@@ -280,18 +301,21 @@ internal class BrokerIni //: IBrokerIni
 
     #region sortowanie
 
+    /// <summary>Kryterium sortowania zdjęć.</summary>
     public string Sortowaniekryterium
     {
         get => GetStringValue(GetCurrentMethod(), "Sortowanie") == string.Empty ? "Nazwa" : GetStringValue(GetCurrentMethod(), "Sortowanie");
         set => SetStringValue(GetCurrentMethod(), value, "Sortowanie");
     }
 
+    /// <summary>Kierunek sortowania zdjęć.</summary>
     public string Sortowaniekierunek
     {
         get => GetStringValue(GetCurrentMethod(), "Sortowanie") == string.Empty ? "Rosnąco" : GetStringValue(GetCurrentMethod(), "Sortowanie");
         set => SetStringValue(GetCurrentMethod(), value, "Sortowanie");
     }
 
+    /// <summary>Pędzel podświetlenia celu przeciągania z domyślnym kolorem dla brakującego lub błędnego wpisu.</summary>
     public Brush DropCollor
     {
         get
@@ -317,21 +341,36 @@ internal class BrokerIni //: IBrokerIni
 
     #region Metordy dostępowe prywatne
 
+    /// <summary>Wyznacza nazwę klucza na podstawie właściwości wywołującej.</summary>
     private static string GetCurrentMethod([CallerMemberName] string property = "") => property;
 
+    /// <summary>Odczytuje liczbę całkowitą.</summary>
     private int GetIntValue(string met) => iniFile.GetIniValue("General", met);
+    /// <summary>Odczytuje liczbę całkowitą ze wskazanej sekcji.</summary>
     private int GetIntValue(string met, string sec) => iniFile.GetIniValue(sec, met);
+    /// <summary>Odczytuje liczbę zmiennoprzecinkową.</summary>
     private Double GetDoubleValue(string met, string sec) => iniFile.GetDoubleValue(sec, met);
+    /// <summary>Zapisuje liczbę całkowitą.</summary>
     private void SetIntValue(string met, int val) => iniFile.SetValue("General", met, val.ToString());
+    /// <summary>Zapisuje liczbę całkowitą we wskazanej sekcji.</summary>
     private void SetIntValue(string met, int val, string sec) => iniFile.SetValue(sec, met, val.ToString());
+    /// <summary>Zapisuje liczbę zmiennoprzecinkową.</summary>
     private void SetDoubleValue(string met, double val, string sec) => iniFile.SetValue(sec, met, val.ToString());
+    /// <summary>Odczytuje ustawienie logiczne.</summary>
     private bool GetBoolValue(string met) => iniFile.GetBoolValue("General", met);
+    /// <summary>Odczytuje ustawienie logiczne ze wskazanej sekcji.</summary>
     private bool GetBoolValue(string met, string sec) => iniFile.GetBoolValue(sec, met);
+    /// <summary>Zapisuje ustawienie logiczne.</summary>
     private void SetBoolValue(string met, bool val) => iniFile.SetValue("General", met, val.ToString());
+    /// <summary>Zapisuje ustawienie logiczne we wskazanej sekcji.</summary>
     private void SetBoolValue(string met, bool val, string sec) => iniFile.SetValue(sec, met, val.ToString());
+    /// <summary>Odczytuje ustawienie tekstowe.</summary>
     private string GetStringValue(string met) => iniFile.GetStringValue("General", met);
+    /// <summary>Odczytuje tekst ze wskazanej sekcji.</summary>
     private string GetStringValue(string met, string sec) => iniFile.GetStringValue(sec, met);
+    /// <summary>Zapisuje ustawienie tekstowe.</summary>
     private void SetStringValue(string met, string val) => iniFile.SetValue("General", met, val);
+    /// <summary>Zapisuje tekst we wskazanej sekcji.</summary>
     private void SetStringValue(string met, string val, string sec) => iniFile.SetValue(sec, met, val);
 
     #endregion Metordy dostępowe prywatne

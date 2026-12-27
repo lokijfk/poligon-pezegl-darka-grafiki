@@ -6,8 +6,10 @@ using System.Windows.Media;
 
 namespace poligon_pezeglądarka_grafiki.View.ext;
 
+/// <summary>Rozpoznaje kontrolki pod kursorem w elemencie listy.</summary>
 public static class ListBoxItemExtensions
 {
+    /// <summary>Szuka pola edycji w punkcie kliknięcia.</summary>
     public static TextBox? GetTexBox(this ListBoxItem listBoxItem, System.Windows.Point position)
     {
         //kliknięty element wizualny
@@ -43,6 +45,7 @@ public static class ListBoxItemExtensions
         //return null;
     }
 
+    /// <summary>Szuka etykiety tekstowej w punkcie kliknięcia.</summary>
     public static TextBlock? GetTexBlock(this ListBoxItem listBoxItem, System.Windows.Point position)
     {
         //kliknięty element wizualny

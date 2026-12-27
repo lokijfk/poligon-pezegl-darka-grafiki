@@ -4,8 +4,14 @@ using System.Windows.Media.Imaging;
 
 namespace poligon_pezeglądarka_grafiki.Model;
 
+/// <summary>Wykonuje operacje plikowe z kontrolą kolizji i zabezpieczeniem zapisu.</summary>
 internal static class SafeFiles
 {
+    /// <summary>Kopiuje lub przenosi plik, dodając numer do nazwy w razie kolizji.</summary>
+    /// <param name="source">Ścieżka pliku źródłowego.</param>
+    /// <param name="folder">Katalog docelowy.</param>
+    /// <param name="copy">Wartość <see langword="true"/> oznacza kopiowanie, a <see langword="false"/> przenoszenie.</param>
+    /// <returns>Rzeczywista ścieżka docelowa po rozstrzygnięciu kolizji nazw.</returns>
     public static string TransferFile(string source, string folder, bool copy)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(source);
@@ -23,6 +29,11 @@ internal static class SafeFiles
         return destination;
     }
 
+    /// <summary>Wybiera koder JPEG lub PNG na podstawie rozszerzenia pliku docelowego.</summary>
+    /// <param name="image">Piksele obrazu do zapisania.</param>
+    /// <param name="path">Ścieżka pliku obrazu.</param>
+    /// <param name="quality">Jakość kompresji JPEG. Koder PNG pomija ten parametr.</param>
+    /// <exception cref="System.NotSupportedException">Rozszerzenie nie odpowiada formatowi JPEG ani PNG.</exception>
     public static void Save(BitmapSource image, string path, int quality = 92)
     {
         BitmapEncoder encoder = Path.GetExtension(path).ToLowerInvariant() switch
@@ -35,6 +46,10 @@ internal static class SafeFiles
         Write(path, encoder.Save);
     }
 
+    /// <summary>Zapisuje zawartość do pliku tymczasowego przed zastąpieniem pliku docelowego.</summary>
+    /// <param name="path">Ścieżka docelowa.</param>
+    /// <param name="write">Funkcja zapisująca dane do otwartego strumienia pliku tymczasowego.</param>
+    /// <remarks>Plik tymczasowy powstaje w katalogu docelowym. Jeśli zapis się nie powiedzie, poprzednia wersja pozostaje na miejscu.</remarks>
     internal static void Write(string path, Action<Stream> write)
     {
         path = Path.GetFullPath(path);
@@ -60,6 +75,11 @@ internal static class SafeFiles
         }
     }
 
+    /// <summary>Zmienia nazwę pliku lub katalogu w obrębie tego samego katalogu nadrzędnego.</summary>
+    /// <param name="source">Dotychczasowa ścieżka.</param>
+    /// <param name="name">Nowa nazwa bez katalogu nadrzędnego.</param>
+    /// <param name="directory">Określa, czy źródło jest katalogiem.</param>
+    /// <returns>Pełna ścieżka po zmianie nazwy.</returns>
     public static string Rename(string source, string name, bool directory)
     {
         if (string.IsNullOrWhiteSpace(name) || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 ||
@@ -73,6 +93,7 @@ internal static class SafeFiles
         return target;
     }
 
+    /// <summary>Odrzuca ścieżkę prowadzącą do dowiązania.</summary>
     private static void RejectLink(string path)
     {
         var attributes = File.GetAttributes(path);
@@ -83,6 +104,11 @@ internal static class SafeFiles
             throw new IOException($"Operacja na dowiązaniu jest niedozwolona: {path}");
     }
 
+    /// <summary>Przenosi lub kopiuje katalog, chroniąc przed zapisem we własnym poddrzewie.</summary>
+    /// <param name="source">Ścieżka katalogu źródłowego.</param>
+    /// <param name="destination">Pełna ścieżka nowego katalogu, łącznie z jego nazwą.</param>
+    /// <param name="copy">Wartość <see langword="true"/> oznacza kopiowanie, a <see langword="false"/> przenoszenie.</param>
+    /// <exception cref="System.IO.IOException">Cel istnieje, wskazuje źródło lub jego podkatalog albo kopiowanie nie powiodło się.</exception>
     public static void TransferDirectory(string source, string destination, bool copy)
     {
         source = Path.TrimEndingDirectorySeparator(Path.GetFullPath(source));
@@ -122,6 +148,7 @@ internal static class SafeFiles
         }
     }
 
+    /// <summary>Zbiera ścieżki, rozmiary i czasy modyfikacji do kontroli zmian podczas kopiowania.</summary>
     private static IEnumerable<(string Path, long Size, DateTime Modified)> Snapshot(string folder)
     {
         RejectLink(folder);
@@ -137,6 +164,7 @@ internal static class SafeFiles
         }
     }
 
+    /// <summary>Kopiuje strukturę katalogów i sprawdza, czy źródło zmieniło się podczas operacji.</summary>
     private static void CopyTree(string source, string target)
     {
         var entries = Snapshot(source).ToArray();
@@ -150,6 +178,11 @@ internal static class SafeFiles
             throw new IOException("Zawartość źródła zmieniła się podczas kopiowania.");
     }
 
+    /// <summary>Przygotowuje instalację w oddzielnym katalogu i zachowuje pliki INI poprzedniej wersji.</summary>
+    /// <param name="source">Katalog z plikami programu.</param>
+    /// <param name="target">Katalog docelowy.</param>
+    /// <param name="name">Nazwa zestawu bez rozszerzenia.</param>
+    /// <returns>Ścieżka zainstalowanego pliku wykonywalnego.</returns>
     public static string Install(string source, string target, string name)
     {
         source = Path.TrimEndingDirectorySeparator(Path.GetFullPath(source));

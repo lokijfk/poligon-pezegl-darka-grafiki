@@ -6,25 +6,31 @@ using System.Windows.Input;
 
 namespace poligon_pezeglądarka_grafiki.View.ext;
 
+/// <summary>Przenosi skróty klawiaturowe kontrolki do okna nadrzędnego.</summary>
 public class InputBindingBehavior
 {
+    /// <summary>Właściwość dołączona włączająca propagację skrótów.</summary>
     public static readonly DependencyProperty PropagateInputBindingsToWindowProperty =
         DependencyProperty.RegisterAttached("PropagateInputBindingsToWindow", typeof(bool), typeof(InputBindingBehavior),
             new PropertyMetadata(false, OnPropagateInputBindingsToWindowChanged));
 
+    /// <summary>Powiązania przypisane do kontrolek na czas ich obecności w oknie.</summary>
     private static readonly Dictionary<int, Tuple<WeakReference<FrameworkElement>, List<InputBinding>>> trackedFrameWorkElementsToBindings =
         new Dictionary<int, Tuple<WeakReference<FrameworkElement>, List<InputBinding>>>();
 
+    /// <summary>Odczytuje stan propagacji skrótów.</summary>
     public static bool GetPropagateInputBindingsToWindow(FrameworkElement obj)
     {
         return (bool)obj.GetValue(PropagateInputBindingsToWindowProperty);
     }
 
+    /// <summary>Włącza lub wyłącza propagację skrótów.</summary>
     public static void SetPropagateInputBindingsToWindow(FrameworkElement obj, bool value)
     {
         obj.SetValue(PropagateInputBindingsToWindowProperty, value);
     }
 
+    /// <summary>Aktualizuje subskrypcje zdarzeń kontrolki.</summary>
     private static void OnPropagateInputBindingsToWindowChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         Debug.WriteLine("InputBindingBehavior: OnPropagateInputBindingsToWindowChanged called");
@@ -32,6 +38,7 @@ public class InputBindingBehavior
         ((FrameworkElement)d).Unloaded += OnFrameworkElementUnLoaded;
     }
 
+    /// <summary>Rejestruje skróty po załadowaniu kontrolki.</summary>
     private static void OnFrameworkElementLoaded(object sender, RoutedEventArgs e)
     {
         Debug.WriteLine("InputBindingBehavior: OnFrameworkElementLoaded called");
@@ -61,6 +68,7 @@ public class InputBindingBehavior
         }
     }
 
+    /// <summary>Wycofuje skróty po usunięciu kontrolki z widoku.</summary>
     private static void OnFrameworkElementUnLoaded(object sender, RoutedEventArgs e)
     {
         var frameworkElement = (FrameworkElement)sender;
@@ -86,6 +94,7 @@ public class InputBindingBehavior
         }
     }
 
+    /// <summary>Usuwa nieaktualne wpisy śledzonych powiązań.</summary>
     private static void CleanupBindingsDictionary(Window window, Dictionary<int, Tuple<WeakReference<FrameworkElement>, List<InputBinding>>> bindingsDictionary)
     {
         foreach (var hashCode in bindingsDictionary.Keys.ToList())

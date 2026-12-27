@@ -11,12 +11,14 @@ using System.Windows.Media;
 
 namespace poligon_pezeglądarka_grafiki.View.ext;
 
+/// <summary>Rozszerza obsługę zaznaczania i przewijania listy.</summary>
 public static class ListBoxBehavior
 {
     #region bool ShouldSelectItemOnMouseUp
 
     //sam pomysł z dołączeniem zachowania nie jest zły ale wymaga modyfikacji
     // pozwala poprawnie zaznaczać elementy z listy
+    /// <summary>Właściwość dołączona sterująca wyborem po zwolnieniu przycisku.</summary>
     public static readonly DependencyProperty SelectItemOnMouseUpProperty =
         DependencyProperty.RegisterAttached(
             "SelectItemOnMouseUp",
@@ -25,18 +27,22 @@ public static class ListBoxBehavior
             new PropertyMetadata(default(bool), onSelectItemOnMouseUpChange)
         );
 
+    /// <summary>Ustawia tryb opóźnionego zaznaczania.</summary>
     public static void SetSelectItemOnMouseUp(DependencyObject element, bool value)
     {
         element.SetValue(SelectItemOnMouseUpProperty, value);
     }
 
+    /// <summary>Odczytuje tryb opóźnionego zaznaczania.</summary>
     public static bool GetSelectItemOnMouseUp(DependencyObject element)
     {
         return (bool)element.GetValue(SelectItemOnMouseUpProperty);
     }
 
+    /// <summary>Zdjęcie wskazane przy naciśnięciu przycisku myszy.</summary>
     private static Photo? element;
 
+    /// <summary>Aktualizuje obsługę zdarzeń zaznaczenia.</summary>
     private static void onSelectItemOnMouseUpChange(
         DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
@@ -54,6 +60,7 @@ public static class ListBoxBehavior
     }
 
 
+    /// <summary>Kończy wybór elementu po zwolnieniu przycisku.</summary>
     private static void HandleSelectMouseUp(object sender, MouseButtonEventArgs e)
     {
         var selector = (Selector)sender;
@@ -83,6 +90,7 @@ public static class ListBoxBehavior
     }
 
 
+    /// <summary>Zapamiętuje element przed ewentualnym przeciągnięciem.</summary>
     private static void HandleSelectMouseDown(object sender, MouseButtonEventArgs e)
     {
         var selector = (Selector)sender;
@@ -229,6 +237,7 @@ public static class ListBoxBehavior
 
     #region ScrollToTopOnItemsSourceChange Property
     // po zmianie ItemsSource przewija listę do góry 
+    /// <summary>Właściwość dołączona sterująca przewijaniem po zmianie źródła.</summary>
     public static readonly DependencyProperty ScrollToTopOnItemsSourceChangeProperty =
         DependencyProperty.RegisterAttached(
             "ScrollToTopOnItemsSourceChange",
@@ -236,16 +245,19 @@ public static class ListBoxBehavior
             typeof(ListBoxBehavior),
             new UIPropertyMetadata(false, OnScrollToTopOnItemsSourceChangePropertyChanged));
 
+    /// <summary>Odczytuje ustawienie powrotu na początek listy.</summary>
     public static bool GetScrollToTopOnItemsSourceChange(DependencyObject obj)
     {
         return (bool)obj.GetValue(ScrollToTopOnItemsSourceChangeProperty);
     }
 
+    /// <summary>Ustawia powrót na początek przy zmianie źródła.</summary>
     public static void SetScrollToTopOnItemsSourceChange(DependencyObject obj, bool value)
     {
         obj.SetValue(ScrollToTopOnItemsSourceChangeProperty, value);
     }
 
+    /// <summary>Podłącza lub odłącza obserwację źródła danych.</summary>
     static void OnScrollToTopOnItemsSourceChangePropertyChanged(DependencyObject obj, DependencyPropertyChangedEventArgs e)
     {
         var itemsControl = obj as ItemsControl;
@@ -270,6 +282,7 @@ public static class ListBoxBehavior
         }
     }
 
+    /// <summary>Reaguje na zmianę źródła i obserwuje nową kolekcję.</summary>
     static void ItemsSourceChanged(object? sender, EventArgs e)
     {
         if (sender is not ItemsControl itemsControl) return;
@@ -281,6 +294,7 @@ public static class ListBoxBehavior
         }
     }
 
+    /// <summary>Po wygenerowaniu kontenerów krótkiej listy przewija ją do początku.</summary>
     static void DoScrollToTop(ItemsControl itemsControl)
     {
         if (itemsControl.Items.Count < 10)
@@ -300,6 +314,7 @@ public static class ListBoxBehavior
         }
     }
 
+    /// <summary>Wyszukuje potomka określonego typu w drzewie wizualnym.</summary>
     static T? xGetVisualChild<T>(DependencyObject parent) where T : Visual
     {
         T? child = null;

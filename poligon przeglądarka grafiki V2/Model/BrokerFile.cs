@@ -16,25 +16,21 @@ using Path = System.IO.Path;
 namespace poligon_pezeglądarka_grafiki.Model;
 
 // zmienić na PathHelper
+/// <summary>Udostępnia ścieżki programu i operacje na plikach obrazów.</summary>
 internal class BrokerFile
 {
     //private static ModelPB model = null;
+    /// <summary>Katalog danych programu w profilu użytkownika.</summary>
     public static string GetUserAppDataPath =>
 
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData) + "\\" +
             GetProjectName;
 
+    /// <summary>Nazwa zestawu używana do budowy nazw plików programu.</summary>
     public static string GetProjectName
         => Assembly.GetExecutingAssembly().GetName().Name ?? throw new InvalidOperationException("Brak nazwy aplikacji.");
 
-    /// <summary>
-    /// podaje ścieżki do plików w wybranym katalogu zgodnie z kryterium i kierunkiem wyszukiwania oraz z podanymi poaszeżeniami
-    /// </summary>
-    /// <param name="folder">katalog</param>
-    /// <param name="kryterium">nazwa,adata lub wielkość</param>
-    /// <param name="kierunek">rosnąco lub malejącoa</param>
-    /// <param name="patternArray">np.: .jpg .gif</param>
-    /// <returns></returns>
+    /// <summary>Zwraca ścieżki pasujących plików w wybranej kolejności.</summary>
     public static string[] GetFiles(string folder, string kryterium, string kierunek, string[] patternArray)
     {
         string[] files = [];
@@ -77,15 +73,7 @@ internal class BrokerFile
         return files;
     }
 
-    /// <summary>
-    /// muszę doczytać jaka jest różnica między GetFiles a EnumerateFiles
-    /// to moze powoadować problemy z otwieraniem dużych katalogów
-    /// </summary>
-    /// <param name="folder">ściezka do katalogu</param>
-    /// <param name="kryterium">po czym sortujemy: nazwa,data,wielkość</param>
-    /// <param name="kierunek">rosnąco czy malejąco</param>
-    /// <param name="patternArray">tablica zawierając dozwolone rozszeżenia plików</param>
-    /// <returns></returns>
+    /// <summary>Udostępnia sekwencję plików po filtrowaniu i sortowaniu.</summary>
     public static IEnumerable<string> IGetFiles(string folder, string kryterium, string kierunek, string[] patternArray)
     {
         //może zrobić lustrzaną metodę ale jako astnc task<IEnumerable<string>> żeby nie blokować wątku UI przy dużych katalogach??
@@ -137,6 +125,13 @@ internal class BrokerFile
         return Directory.EnumerateFiles(folder);
     }
 
+    /// <summary>Odczytuje metadane i sortuje cały katalog przed podziałem galerii na strony.</summary>
+    /// <param name="folder">Ścieżka katalogu źródłowego.</param>
+    /// <param name="sort">Kryterium sortowania zdjęć.</param>
+    /// <param name="direction">Kierunek sortowania zdjęć.</param>
+    /// <param name="extensions">Rozszerzenia z kropką, porównywane bez rozróżniania wielkości liter.</param>
+    /// <param name="token">Token anulowania bieżącej operacji.</param>
+    /// <returns>Metadane wszystkich pasujących plików w kolejności wyświetlania.</returns>
     public static Task<FileInfo[]> ReadGalleryAsync(string folder, string sort, string direction,
         string[] extensions, CancellationToken token) => Task.Run(() =>
     {
@@ -162,18 +157,13 @@ internal class BrokerFile
         return sorted.ThenBy(f => f.Name).ToArray();
     }, token);
 
+    /// <summary>Wybiera pierwszy pasujący plik z listy uporządkowanej według daty.</summary>
     public static string GetNewFile(string folder, string[] patternArray)
     {
         return BrokerFile.GetFiles(folder, "Data", "", patternArray).First();
         //return string.Empty;
     }
 
-    /// <summary>
-    /// ma zwracać pliki z wybranego katalogu zgodnie z podanym sortowaniem
-    /// Przestarzałe do usunięcia!!
-    /// </summary>
-    /// <param name="path"></param>
-    /// <returns></returns>
     //public static string[] GetFiles(string folder, string kryterium, string kierunek)
     //{
     //    //trzeba wymyśleć jak to ma być zrobione żeby brał to z jakiejś zmiennej globalnej
@@ -182,12 +172,7 @@ internal class BrokerFile
         
     //}
 
-    /// <summary>
-    /// sprawdza czy podany katalog nie ma atrybutu "ukryty"
-    /// lub nie jest koszem albo volume inf..
-    /// </summary>
-    /// <param name="pathx">Scieżka do sprawdzenia</param>
-    /// <returns>nie jest ukryty?</returns>
+    /// <summary>Odrzuca katalogi brakujące, ukryte i wybrane katalogi systemowe.</summary>
     public static bool AtrDir(string pathx)
     {
         if (string.IsNullOrEmpty(pathx) || !Directory.Exists(pathx)) return false;
@@ -209,11 +194,7 @@ internal class BrokerFile
         return ret;
     }
 
-    /// <summary>
-    /// sprawdza czy urzytkownik może odczytać podany katalog
-    /// </summary>
-    /// <param name="path"></param>
-    /// <returns></returns>
+    /// <summary>Sprawdza reguły dostępu do katalogu dla wbudowanej grupy użytkowników.</summary>
     public static bool AccessDirectory(string path)
     {
         if (string.IsNullOrEmpty(path) || !Directory.Exists(path)) return false;
@@ -255,6 +236,7 @@ internal class BrokerFile
     }
 
     #region kalkulacj MD5 i double to string z przeliczeniem na KB,MG i GB
+    /// <summary>Oblicza sumę MD5 tekstu.</summary>
     static public string CalculateMD5Sting(string input)
     {
 
@@ -267,6 +249,7 @@ internal class BrokerFile
             return Convert.ToHexString(hashBytes); // .NET 5 +
         }
     }
+    /// <summary>Oblicza sumę MD5 zawartości pliku.</summary>
     static public string CalculateMD5(string filename)
     {
         using (var md5 = MD5.Create())
@@ -281,6 +264,7 @@ internal class BrokerFile
         }
     }
 
+    /// <summary>Formatuje rozmiar pliku do wyświetlenia.</summary>
     static public string Prdouble(double size)
     {
         double kb = 0.0;
@@ -306,10 +290,7 @@ internal class BrokerFile
 
     #endregion 
 
-    /// <summary>
-    /// przenosi usuwane pliki do kosza
-    /// </summary>
-    /// <param name="FileToDele"></param>
+    /// <summary>Przenosi plik do Kosza i sprawdza, czy zniknął ze ścieżki źródłowej.</summary>
     public static bool DeleteFile(string FileToDele)
     {
         //dodać sprawdzanie czy plik można usunąć
@@ -332,11 +313,7 @@ internal class BrokerFile
         return false;
     }
 
-    /// <summary>
-    /// usuwa pliki z pominięciem kosza
-    /// </summary>
-    /// <param name="FileToDele"></param>
-    /// <returns></returns>
+    /// <summary>Usuwa plik trwale, bez użycia Kosza.</summary>
     public static bool DeleteFileStrong(string FileToDele)
     {
         try
@@ -352,6 +329,7 @@ internal class BrokerFile
     }
 
 
+    /// <summary>Przenosi katalog z zawartością do Kosza i zgłasza błąd, jeśli katalog pozostał na dysku.</summary>
     public static void DeleteDirectory(string path)
     {
         FileSystem.DeleteDirectory(path, UIOption.OnlyErrorDialogs,

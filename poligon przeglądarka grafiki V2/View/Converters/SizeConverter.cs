@@ -8,8 +8,10 @@ using System.Windows.Data;
 
 namespace poligon_pezeglądarka_grafiki.View.Converters;
 
+/// <summary>Formatuje rozmiary plików dla widoku.</summary>
 internal class SizeConverter : IValueConverter
 {
+    /// <summary>Odczytuje rozmiar w bajtach lub zwraca pusty tekst.</summary>
     object IValueConverter.Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
         
@@ -28,6 +30,7 @@ internal class SizeConverter : IValueConverter
     }
 
 
+    /// <summary>Dobiera jednostkę rozmiaru i formatuje wynik z dwoma miejscami po przecinku.</summary>
     private string convert(long sizeInBytes)
     {
         double kb = 0.0;
@@ -51,6 +54,7 @@ internal class SizeConverter : IValueConverter
     }
 
 
+    /// <summary>Konwersja odwrotna nie jest obsługiwana.</summary>
     object IValueConverter.ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
     {
         throw new NotImplementedException();

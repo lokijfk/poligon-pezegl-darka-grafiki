@@ -10,10 +10,13 @@ using System.Windows;
 
 namespace poligon_pezeglądarka_grafiki;
 
+/// <summary>Punkt startowy aplikacji WPF.</summary>
 public partial class App : Application
 {
+    /// <summary>Wersja programu dostępna podczas uruchamiania.</summary>
     public readonly string Version = "2.0.0 beta";
 
+    /// <summary>Wybiera okno startowe zależnie od argumentów wywołania.</summary>
     private void Application_Startup(object sender, StartupEventArgs e)
     {
         {

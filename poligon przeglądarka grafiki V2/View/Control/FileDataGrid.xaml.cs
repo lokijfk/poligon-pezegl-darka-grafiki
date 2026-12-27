@@ -15,16 +15,16 @@ using System.Windows.Shapes;
 
 namespace poligon_pezeglądarka_grafiki.View.Control
 {
-    /// <summary>
-    /// Logika interakcji dla klasy FileDataGrid.xaml
-    /// </summary>
+    /// <summary>Widok plików w tabeli.</summary>
     public partial class FileDataGrid : UserControl
     {
+        /// <summary>Inicjuje kolumny i powiązania tabeli.</summary>
         public FileDataGrid()
         {
             InitializeComponent();
         }
 
+        /// <summary>Punkt obsługi dwukrotnego kliknięcia w tabeli.</summary>
         private void DataGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)
         {
 

@@ -21,9 +21,7 @@ using Path = System.IO.Path;
 
 namespace poligon_pezeglądarka_grafiki;
 
-/// <summary>
-/// Interaction logic for MainWindow.xaml
-/// </summary>
+/// <summary>Główne okno przeglądarki z drzewem katalogów i wymiennym widokiem plików.</summary>
 public partial class MainWindow : Window
 {
     /*NOTATKI
@@ -41,7 +39,9 @@ public partial class MainWindow : Window
      * 
      */
     #region Zmienne prywatne
+    /// <summary>Węzeł wskazany przy otwieraniu menu kontekstowego.</summary>
     private TreeViewItem? menuSelectedItem = null;
+    /// <summary>Oryginalny pędzel tekstu przywracany po przeciąganiu.</summary>
     private System.Windows.Media.Brush? temp;
 
     //protected override void OnContentRendered(EventArgs e)
@@ -50,22 +50,22 @@ public partial class MainWindow : Window
 
     //}
 
-    /// <summary>
-    /// zmienne pomocnicze do rozwijania drzewa katalogów
-    /// zapobieganie rozwinięciu się natychmiast, tylko po pewnym czasie
-    /// wspólny timer
-    /// </summary>
+    /// <summary>Zegar opóźniający działania zależne od zdarzeń myszy.</summary>
     private System.Windows.Threading.DispatcherTimer? dispatcherTimer = null;
+    /// <summary>Węzeł oczekujący na automatyczne rozwinięcie.</summary>
     private TreeViewItem? treeViewItemToEx = null;
+    /// <summary>Sygnalizuje upływ czasu wymaganego do rozpoczęcia przeciągania.</summary>
     private bool TimerTest = false;
 
     #endregion Zmienne prywatne
 
+    /// <summary>Inicjuje elementy głównego okna.</summary>
     public MainWindow()
     {
         InitializeComponent();
     }
 
+    /// <summary>Zatrzymuje ładowanie danych przy zamknięciu okna.</summary>
     protected override void OnClosed(EventArgs e)
     {
         if (DataContext is MainWindowViewModel vm) vm.StopLoading();
@@ -74,17 +74,14 @@ public partial class MainWindow : Window
 
     #region Window
 
-    /// <summary>
-    /// występuje tylko w oknie i jest wywoływane po utworzeniu okna, ale przed jego pokazaniem
-    /// tylko tu da się ją wywołać, opcjonalnie można zrobić własne okno dziedziczące po Window
-    /// </summary>
-    /// <param name="e"></param>
+    /// <summary>Rejestruje obsługę komunikatów po utworzeniu uchwytu okna.</summary>
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
         ((HwndSource)PresentationSource.FromVisual(this)).AddHook(HookProc);
     }
 
+    /// <summary>Dopasowuje obszar maksymalizacji do obszaru roboczego monitora.</summary>
     public static IntPtr HookProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
         if (msg == WM_GETMINMAXINFO)
@@ -111,50 +108,73 @@ public partial class MainWindow : Window
         return IntPtr.Zero;
     }
 
+    /// <summary>Komunikat Windows żądający ograniczeń rozmiaru i położenia okna.</summary>
     private const int WM_GETMINMAXINFO = 0x0024;
 
+    /// <summary>Flaga wyboru najbliższego monitora dla okna poza ekranem.</summary>
     private const uint MONITOR_DEFAULTTONEAREST = 0x00000002;
 
+    /// <summary>Pobiera uchwyt monitora dla okna.</summary>
     [DllImport("user32.dll")]
     private static extern IntPtr MonitorFromWindow(IntPtr handle, uint flags);
 
+    /// <summary>Odczytuje wymiary monitora i jego obszaru roboczego.</summary>
     [DllImport("user32.dll")]
     private static extern bool GetMonitorInfo(IntPtr hMonitor, ref MONITORINFO lpmi);
 
+    /// <summary>Prostokąt w układzie współrzędnych systemu Windows.</summary>
     [Serializable]
     [StructLayout(LayoutKind.Sequential)]
     public struct RECT(int left, int top, int right, int bottom)
     {
+        /// <summary>Współrzędna lewej krawędzi.</summary>
         public int Left = left;
+        /// <summary>Współrzędna górnej krawędzi.</summary>
         public int Top = top;
+        /// <summary>Współrzędna prawej krawędzi.</summary>
         public int Right = right;
+        /// <summary>Współrzędna dolnej krawędzi.</summary>
         public int Bottom = bottom;
     }
 
+    /// <summary>Dane monitora przekazywane przez interfejs Win32.</summary>
     [StructLayout(LayoutKind.Sequential)]
     public struct MONITORINFO
     {
+        /// <summary>Rozmiar struktury w bajtach.</summary>
         public int cbSize;
+        /// <summary>Granice całego monitora.</summary>
         public RECT rcMonitor;
+        /// <summary>Obszar dostępny po uwzględnieniu paska zadań.</summary>
         public RECT rcWork;
+        /// <summary>Flagi monitora, w tym oznaczenie monitora głównego.</summary>
         public uint dwFlags;
     }
 
+    /// <summary>Para współrzędnych lub wymiarów używana przez Win32.</summary>
     [Serializable]
     [StructLayout(LayoutKind.Sequential)]
     public struct POINT(int x, int y)
     {
+        /// <summary>Składowa pozioma.</summary>
         public int X = x;
+        /// <summary>Składowa pionowa.</summary>
         public int Y = y;
     }
 
+    /// <summary>Ograniczenia rozmiaru i położenia okna systemowego.</summary>
     [StructLayout(LayoutKind.Sequential)]
     public struct MINMAXINFO
     {
+        /// <summary>Pole zarezerwowane przez system.</summary>
         public POINT ptReserved;
+        /// <summary>Wymiary zmaksymalizowanego okna.</summary>
         public POINT ptMaxSize;
+        /// <summary>Położenie zmaksymalizowanego okna.</summary>
         public POINT ptMaxPosition;
+        /// <summary>Minimalny rozmiar przy przeciąganiu krawędzi.</summary>
         public POINT ptMinTrackSize;
+        /// <summary>Maksymalny rozmiar przy przeciąganiu krawędzi.</summary>
         public POINT ptMaxTrackSize;
     }
 
@@ -162,10 +182,7 @@ public partial class MainWindow : Window
 
     #region zdarzenia textbox   
 
-    /// <summary>
-    /// aktywuje textbox na potrzeby zmiany nazwy w podanym treeviewitem
-    /// </summary>
-    /// <param name="textBox"></param>
+    /// <summary>Przygotowuje pole do edycji nazwy katalogu.</summary>
     private void TextBoxActivate(TextBox textBox)
     {
         try
@@ -197,6 +214,7 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>Zatwierdza lub anuluje zmianę nazwy katalogu.</summary>
     private void TextBox_KeyDown(object sender, KeyEventArgs e)
     {
         if (sender is not TextBox { DataContext: TreeModel model } textBox) return;
@@ -222,6 +240,7 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>Przywraca nazwę z modelu po opuszczeniu pola.</summary>
     private void TextBox_LostFocus(object sender, RoutedEventArgs e)
     {
         if (sender is not TextBox { DataContext: TreeModel model } textBox) return;
@@ -237,11 +256,7 @@ public partial class MainWindow : Window
     #endregion zdarzenia
 
     #region Widoki i przyciski główne
-    /// <summary>
-    /// wywołuje okno edycji
-    /// </summary>
-    /// <param name="sender"></param>
-    /// <param name="e"></param>
+    /// <summary>Obsługuje żądanie otwarcia edytora.</summary>
     private void EditWindow_Click(object sender, RoutedEventArgs e)
     {
         //MainWindowViewModel vm = this.DataContext as MainWindowViewModel;
@@ -281,11 +296,7 @@ public partial class MainWindow : Window
     }
 
 
-    /// <summary>
-    /// zdażenie kliknięcia na elementy menu sortowania na pasku narzędziowym
-    /// </summary>
-    /// <param name="sender"></param>
-    /// <param name="e"></param>
+    /// <summary>Przekazuje wybraną opcję sortowania do modelu.</summary>
     private void MenuItem_ClickSort(object sender, RoutedEventArgs e)
     {
         if (sender is MenuItem MI)
@@ -294,13 +305,7 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>
-    /// obsługa przycisku dodawania folderu do drzewa
-    /// przycisk w oknie drzewa i na pasku narzędziowym
-    /// otwiera okno systemowe wyboru folderu
-    /// </summary>
-    /// <param name="sender"></param>
-    /// <param name="e"></param>
+    /// <summary>Otwiera wybór katalogu głównego.</summary>
     private void Button_AddFolder(object sender, RoutedEventArgs e)
     {
         var ofd = new OpenFolderDialog();
@@ -317,6 +322,7 @@ public partial class MainWindow : Window
 
     #region Tree DragDrop
 
+    /// <summary>Przywraca kolor tekstu węzła po przeciąganiu.</summary>
     private void SetForeground(object sender)
     {
         if ((sender is TreeViewItem treeViewItem) && temp != null)
@@ -325,6 +331,7 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>Usuwa wyróżnienie celu po upuszczeniu.</summary>
     private void TreeViewItem_Drop(object sender, DragEventArgs e)
     {
         SetForeground(sender);
@@ -332,11 +339,7 @@ public partial class MainWindow : Window
 
     
 
-    /// <summary>
-    /// zmiana kolory napisu podczas przeciągania pliku nad elementem drzewa
-    /// </summary>
-    /// <param name="sender"></param>
-    /// <param name="e"></param>
+    /// <summary>Wyróżnia cel i planuje rozwinięcie podkatalogów.</summary>
     private void TreeViewItem_DragEnter(object sender, DragEventArgs e)
     {
         if(sender  is TreeViewItem treeViewItem)
@@ -364,6 +367,7 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>Rozwija węzeł po upływie czasu oczekiwania.</summary>
     private void TreeExpand(object? sender, EventArgs e)
     {
         if (treeViewItemToEx != null && dispatcherTimer != null)
@@ -376,11 +380,7 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>
-    /// sprzątaie, czyli przywraca kolor napisu po opuszczeniu elementu drzewa
-    /// </summary>
-    /// <param name="sender"></param>
-    /// <param name="e"></param>
+    /// <summary>Przywraca wygląd węzła i anuluje opóźnione rozwijanie.</summary>
     private void TreeViewItem_DragLeave(object sender, DragEventArgs e)
     {
         SetForeground(sender);
@@ -392,21 +392,18 @@ public partial class MainWindow : Window
 
     
 
-    /// <summary>
-    /// zwraca informację o tym czy można upuścić plik w dane miejsce
-    /// ale nie ogranicza tego co się stanie przy upuszczeniu
-    /// </summary>
-    /// <param name="sender"></param>
-    /// <param name="e"></param>
+    /// <summary>Sprawdza dozwolony sposób upuszczenia nad drzewem.</summary>
     private void TreeView_DragOver(object sender, DragEventArgs e) =>
         GalleryDragDrop.Handle(sender, e);
 
+    /// <summary>Przekazuje upuszczone elementy do katalogu pod kursorem.</summary>
     private void TreeView_Drop(object sender, DragEventArgs e)
     {
         if (sender is TreeView tree && tree.GetItem(e.GetPosition(tree)) is TreeViewItem item)
             SetForeground(item);
         GalleryDragDrop.Handle(sender, e, drop: true);
     }
+    /// <summary>Rozpoczyna przeciąganie zaznaczonego katalogu po przytrzymaniu przycisku.</summary>
     private void TreeView_MouseMove(object sender, MouseEventArgs e)
     {        
         try
@@ -438,6 +435,7 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>Rozpoczyna pomiar czasu przytrzymania myszy.</summary>
     private void TreeViewItem_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {        
         if((sender is TreeViewItem item) &&(e.LeftButton == MouseButtonState.Pressed))
@@ -454,6 +452,7 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>Zatrzymuje odmierzanie czasu przytrzymania.</summary>
     private void StopTimer()
     {
         if (dispatcherTimer != null)
@@ -466,16 +465,13 @@ public partial class MainWindow : Window
     }
 
 
-    /// <summary>
-    /// wstrzymuje Timer i ustawia test na true
-    /// </summary>
-    /// <param name="sender"></param>
-    /// <param name="e"></param>
+    /// <summary>Zezwala na przeciąganie po upływie wymaganego czasu.</summary>
     private void mouseDownX(object? sender, EventArgs e)
     {
         StopTimer();
     }
     
+    /// <summary>Kończy obsługę przytrzymania lewego przycisku.</summary>
     private void TreeViewItem_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
         StopTimer();
@@ -487,12 +483,7 @@ public partial class MainWindow : Window
 
     #region TreeView
 
-    /// <summary>
-    /// potrzebne do zaznaczenia elementu do metod wywoływanych z menu kontekstowego
-    /// zmiana nazwy, usuwanie folderu, dodawanie folderu
-    /// </summary>
-    /// <param name="sender"></param>
-    /// <param name="e"></param>
+    /// <summary>Zapamiętuje katalog dla poleceń menu kontekstowego.</summary>
     private void TreeViewItem_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
     {
         menuSelectedItem = (sender as TreeViewItem);
@@ -504,11 +495,7 @@ public partial class MainWindow : Window
 
     #region Menu Context
 
-    /// <summary>
-    /// jeszcze nie dokończone
-    /// </summary>
-    /// <param name="sender"></param>
-    /// <param name="e"></param>
+    /// <summary>Tworzy podkatalog i planuje edycję jego nazwy.</summary>
     private void MenuItem_AddDir(object sender, RoutedEventArgs e)
     {
     //#pragma warning disable CS8602 // Wyłuskanie odwołania, które może mieć wartość null.
@@ -534,6 +521,7 @@ public partial class MainWindow : Window
     }
 
 
+    /// <summary>Po utworzeniu kontenera węzła włącza edycję nazwy.</summary>
     private void TickEvent(object? sender, EventArgs e, TreeModel newItem)
     {
         if (dispatcherTimer != null)
@@ -547,6 +535,7 @@ public partial class MainWindow : Window
         }
     }
     
+    /// <summary>Włącza edycję nazwy katalogu z menu kontekstowego.</summary>
     private void MenuItem_Rename(object sender, RoutedEventArgs e)
     {
         if (menuSelectedItem != null)
@@ -557,6 +546,7 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>Ustawia katalog docelowy i sprawdza zawartość schowka.</summary>
     private void MenuItem_Paste(object sender, RoutedEventArgs e)
     {
         //czy to da się zastąpić komendą w mv? na przykład PreviewMouseRightButtonDown

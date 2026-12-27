@@ -7,14 +7,21 @@ using System.Windows;
 
 namespace poligon_pezeglądarka_grafiki.ViewModel;
 
+/// <summary>Koordynuje operacje na dysku ze zmianami w galerii i drzewie katalogów.</summary>
 public sealed partial class FileOperationsViewModel : ObservableObject
 {
+    /// <summary>Drzewo źródeł i miejsc docelowych.</summary>
     private readonly DirectoryTreeViewModel tree;
+    /// <summary>Galeria wyświetlająca zawartość wybranego katalogu.</summary>
     private readonly GalleryViewModel gallery;
+    /// <summary>Ustawienia obsługiwanych formatów obrazów.</summary>
     private readonly BrokerIni settings;
+    /// <summary>Funkcja ponownego wczytania zawartości katalogu.</summary>
     private readonly Action<TreeModel?> reload;
+    /// <summary>Rozpoznaje pliki wycięte w tej instancji programu.</summary>
     private readonly ImageClipboard clipboard = new();
 
+    /// <summary>Łączy operacje plikowe z bieżącym drzewem i galerią.</summary>
     internal FileOperationsViewModel(DirectoryTreeViewModel tree, GalleryViewModel gallery,
         BrokerIni settings, Action<TreeModel?> reload)
     {
@@ -24,25 +31,32 @@ public sealed partial class FileOperationsViewModel : ObservableObject
         this.reload = reload;
     }
 
+    /// <summary>Katalog wskazany prawym przyciskiem myszy, niezależny od zaznaczenia.</summary>
     internal TreeModel? MenuTarget { get; set; }
 
+    /// <summary>Zapisuje przyczynę błędu w dzienniku i wyświetla komunikat.</summary>
     private static void Report(Exception error, string title)
     {
         Log.Write(LogLevel.Error, $"{title}: {error.Message}");
         MessageBox.Show(error.Message, title);
     }
 
+    /// <summary>Rozszerzenia dopuszczone przy przeciąganiu plików.</summary>
     internal string[] ImageExtensions => settings.ImageExtensions;
 
+    /// <summary>Tworzy kopię zaznaczenia przed modyfikacją kolekcji.</summary>
     private Photo[] Selection(object? parameter) => parameter is System.Collections.IList items
         ? items.OfType<Photo>().ToArray() : gallery.Photos.Where(photo => photo.IsSelected).ToArray();
 
+    /// <summary>Umieszcza ścieżki zdjęć w schowku do skopiowania.</summary>
     [RelayCommand]
     private void Copy(object? parameter) => SetClipboard(parameter, false);
 
+    /// <summary>Oznacza zdjęcia do przeniesienia przy wklejaniu.</summary>
     [RelayCommand]
     private void Cut(object? parameter) => SetClipboard(parameter, true);
 
+    /// <summary>Zapisuje niepuste zaznaczenie w schowku i odświeża dostępność poleceń.</summary>
     private void SetClipboard(object? parameter, bool cut)
     {
         string[] paths = Selection(parameter).Select(photo => photo.Path).ToArray();
@@ -52,10 +66,12 @@ public sealed partial class FileOperationsViewModel : ObservableObject
         RefreshClipboard();
     }
 
+    /// <summary>Określa dostępność wklejania w menu.</summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(PasteCommand), nameof(PasteToFolderCommand))]
     private bool canPaste;
 
+    /// <summary>Sprawdza, czy schowek zawiera obsługiwane obrazy.</summary>
     internal void RefreshClipboard()
     {
         try { CanPaste = clipboard.Read(Clipboard.GetDataObject(), settings.ImageExtensions).Paths.Length > 0; }
@@ -66,15 +82,19 @@ public sealed partial class FileOperationsViewModel : ObservableObject
         }
     }
 
+    /// <summary>Wkleja do aktualnie wybranego katalogu.</summary>
     [RelayCommand(CanExecute = nameof(CanPaste))]
     private void Paste() => PasteInto(tree.SelectedItem);
 
+    /// <summary>Wkleja do katalogu wskazanego w menu kontekstowym.</summary>
     [RelayCommand(CanExecute = nameof(CanPaste))]
     private void PasteToFolder() => PasteInto(MenuTarget);
 
+    /// <summary>Obsługuje skrót wklejania niezależnie od stanu menu.</summary>
     [RelayCommand]
     private void PasteShortcut() => Paste();
 
+    /// <summary>Wkleja pliki i czyści schowek tylko po zakończonym przeniesieniu tych samych danych.</summary>
     private void PasteInto(TreeModel? destination)
     {
         if (destination == null) return;
@@ -90,6 +110,11 @@ public sealed partial class FileOperationsViewModel : ObservableObject
         RefreshClipboard();
     }
 
+    /// <summary>Kopiuje lub przenosi elementy, po czym aktualizuje liczniki zmienionych katalogów.</summary>
+    /// <param name="paths">Ścieżki zaznaczonych elementów.</param>
+    /// <param name="target">Węzeł docelowy w drzewie.</param>
+    /// <param name="copy">Wartość <see langword="true"/> oznacza kopiowanie, a <see langword="false"/> przenoszenie.</param>
+    /// <param name="includeFolders">Określa, czy oprócz obrazów przyjmować całe katalogi.</param>
     internal void Transfer(string[] paths, TreeModel target, bool copy, bool includeFolders = true)
     {
         var changed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -128,12 +153,14 @@ public sealed partial class FileOperationsViewModel : ObservableObject
         if (tree.SelectedItem is TreeModel current && changed.Contains(current.Path)) reload(current);
     }
 
+    /// <summary>Odświeża galerię, jeśli przeciągnięty plik zniknął z dysku pod poprzednią ścieżką.</summary>
     internal void ReconcileDrag(IEnumerable<Photo> photos)
     {
         if (photos.Any(photo => gallery.Photos.Contains(photo) && !File.Exists(photo.Path)))
             reload(tree.SelectedItem);
     }
 
+    /// <summary>Zmienia nazwę pliku i aktualizuje powiązany obiekt zdjęcia.</summary>
     internal void RenameFile(Photo? photo, string newName)
     {
         if (photo == null) return;
@@ -141,12 +168,14 @@ public sealed partial class FileOperationsViewModel : ObservableObject
         catch (Exception ex) { Report(ex, "Błąd zmiany nazwy pliku"); }
     }
 
+    /// <summary>Przenosi zaznaczone zdjęcia do Kosza.</summary>
     [RelayCommand]
     private void Recycle(object? parameter)
     {
         if (parameter is System.Collections.IList) DeleteFile(Selection(parameter));
     }
 
+    /// <summary>Wymaga potwierdzenia przed usunięciem zdjęć z pominięciem Kosza.</summary>
     [RelayCommand]
     private void DeletePermanently(object? parameter)
     {
@@ -157,6 +186,7 @@ public sealed partial class FileOperationsViewModel : ObservableObject
             DeleteFile(photos, true);
     }
 
+    /// <summary>Usuwa zdjęcia i aktualizuje licznik na podstawie zawartości dysku.</summary>
     internal void DeleteFile(Photo[] photos, bool permanently = false)
     {
         bool changed = false;
@@ -172,6 +202,7 @@ public sealed partial class FileOperationsViewModel : ObservableObject
         }
     }
 
+    /// <summary>Tworzy podkatalog i dodaje odpowiadający mu węzeł.</summary>
     internal TreeModel? AddFolder(TreeModel parent)
     {
         try
@@ -185,6 +216,7 @@ public sealed partial class FileOperationsViewModel : ObservableObject
         catch (Exception ex) { Report(ex, "Nie utworzono folderu"); return null; }
     }
 
+    /// <summary>Sprawdza, czy zaznaczenie wskazuje dany katalog lub jego potomka.</summary>
     private bool ContainsSelection(TreeModel folder)
     {
         for (var item = tree.SelectedItem; item != null; item = item.Parent)
@@ -192,6 +224,7 @@ public sealed partial class FileOperationsViewModel : ObservableObject
         return false;
     }
 
+    /// <summary>Ustawia zaznaczenie i wczytuje odpowiadającą mu galerię.</summary>
     private void SelectFolder(TreeModel? node)
     {
         tree.SelectedItem = node;
@@ -200,6 +233,7 @@ public sealed partial class FileOperationsViewModel : ObservableObject
         reload(node);
     }
 
+    /// <summary>Zmienia nazwę katalogu i odtwarza gałąź z aktualnymi ścieżkami.</summary>
     internal void RenameFolder(TreeModel? node, string newName)
     {
         if (node == null) return;
@@ -218,6 +252,7 @@ public sealed partial class FileOperationsViewModel : ObservableObject
         catch (Exception ex) { Report(ex, "Błąd zmiany nazwy folderu"); }
     }
 
+    /// <summary>Odłącza węzeł od rodzica lub usuwa go z listy korzeni.</summary>
     private void Detach(TreeModel node)
     {
         if (node.Parent is TreeModel parent)
@@ -228,6 +263,7 @@ public sealed partial class FileOperationsViewModel : ObservableObject
         else tree.RemoveRoot(node.Path);
     }
 
+    /// <summary>Przenosi katalog z menu kontekstowego do Kosza i aktualizuje drzewo.</summary>
     [RelayCommand]
     private void DeleteFolder()
     {

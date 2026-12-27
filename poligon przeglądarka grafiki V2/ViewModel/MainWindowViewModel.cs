@@ -10,41 +10,70 @@ using System.Windows.Controls;
 using poligon_pezeglądarka_grafiki.Services;
 
 namespace poligon_pezeglądarka_grafiki.ViewModel;
+/// <summary>Łączy modele okna, drzewa, galerii i ustawień oraz przełącza widoki.</summary>
 public partial class MainWindowViewModel : ObservableObject
 {
+    /// <summary>Wspólne ustawienia programu.</summary>
     private readonly BrokerIni settings = BrokerIni.GetBroker();
+    /// <summary>Stan okna i motyw interfejsu.</summary>
     public WindowViewModel Shell { get; }
+    /// <summary>Polecenia schowka oraz operacji na plikach.</summary>
     public FileOperationsViewModel Files { get; }
+    /// <summary>Stan ładowania zdjęć dla bieżącego katalogu.</summary>
     public GalleryViewModel GalleryState { get; } = new();
+    /// <summary>Model drzewa katalogów.</summary>
     public DirectoryTreeViewModel FolderTree { get; }
+    /// <summary>Ustawienia interfejsu i instalacji.</summary>
     public SettingsViewModel Preferences { get; }
+    /// <summary>Korzenie udostępniane kontrolce drzewa.</summary>
     public ObservableCollection<TreeModel> Tree => FolderTree.Tree;
+    /// <summary>Zdjęcia udostępniane aktywnemu widokowi.</summary>
     public ObservableCollection<Photo> Photos => GalleryState.Photos;
+    /// <summary>Opcje kryterium i kierunku sortowania.</summary>
     public ObservableCollection<MenuRadioButton> MenuSort { get; } = [];
 
+    /// <summary>Tryb zaznaczania zdjęć w widoku listy.</summary>
     [ObservableProperty]
     private SelectionMode curSelectionMode = SelectionMode.Single;
+    /// <summary>Wysokość miniatur używana przy układaniu galerii.</summary>
     [ObservableProperty]
     private int thumbnailHeight = 200;
+    /// <summary>Określa, czy wyświetlać podpisy miniatur.</summary>
     [ObservableProperty]
     private bool writings = true;
+    /// <summary>Węzeł wybrany w drzewie katalogów.</summary>
     public TreeModel? SelectedItem { get => FolderTree.SelectedItem; set => FolderTree.SelectedItem = value; }
+    /// <summary>Ścieżka katalogu przypisana do sesji galerii.</summary>
     public string SelectedTreeItem => GalleryState.SelectedTreeItem;
+    /// <summary>Identyfikator aktywnego widoku.</summary>
     [ObservableProperty]
     private string selectedView = string.Empty;
+    /// <summary>Kontrolka umieszczana w obszarze zawartości okna.</summary>
     [ObservableProperty]
     private object selectedViewModel = new();
+    /// <summary>Tekst paska tytułowego.</summary>
     [ObservableProperty]
     private string windowTitle = "Poligon - Przeglądarka Grafiki";
+    /// <summary>Wersja uruchomionego programu.</summary>
     public string Version => Preferences.Version;
+    /// <summary>Postęp przetwarzania zdjęć.</summary>
     public int FileLoaded => GalleryState.FileLoaded;
+    /// <summary>Liczba plików do przetworzenia.</summary>
     public int FilesToLoad => GalleryState.FilesToLoad;
+    /// <summary>Stan ładowania kolejnych stron galerii.</summary>
     public Marker Lock => GalleryState.Lock;
+    /// <summary>Pamięć miniatur używana przez panel wirtualizujący.</summary>
     internal ThumbnailCache? Thumbnails => GalleryState.Thumbnails;
+    /// <summary>Przekazuje do galerii żądanie kolejnej strony lub całej pozostałej listy.</summary>
+    /// <param name="fullsize">Wartość <see langword="true"/> zleca wczytanie całej pozostałej listy.</param>
+    /// <returns>Stan galerii po zakończeniu bieżącego zadania.</returns>
     public Task<Marker> LoadPartFileList(bool fullsize = false) => GalleryState.LoadPartFileList(fullsize);
+    /// <summary>Określa, czy pokazać zachętę do dodania pierwszego katalogu.</summary>
     public bool FirstAdd => FolderTree.FirstAdd;
 
+    /// <summary>Przywraca widok z zapisanych ustawień.</summary>
     public MainWindowViewModel() : this(string.Empty) { }
+    /// <summary>Tworzy modele składowe i uwzględnia ścieżkę pliku przekazaną przy uruchomieniu.</summary>
     public MainWindowViewModel(string path)
     {
         FolderTree = new(settings);
@@ -56,6 +85,7 @@ public partial class MainWindowViewModel : ObservableObject
         Initialize(path);
     }
 
+    /// <summary>Odtwarza sortowanie i widok oraz uruchamia wczytywanie katalogów.</summary>
     private void Initialize(string path)
     {
         LoadSortOptions(settings.Sortowaniekryterium, settings.Sortowaniekierunek);
@@ -65,6 +95,7 @@ public partial class MainWindowViewModel : ObservableObject
         _ = FolderTree.BuildTreeAsync(initialPath);
     }
 
+    /// <summary>Tworzy kontrolkę widoku, uwzględniając dawne nazwy galerii.</summary>
     private void ShowView(string? name)
     {
         (string id, UserControl control) = name?.Trim() switch
@@ -80,10 +111,12 @@ public partial class MainWindowViewModel : ObservableObject
         SelectedViewModel = control;
     }
 
+    /// <summary>Wyświetla przykładowe okno postępu.</summary>
     [RelayCommand]
     private async Task ShowDialogAsync() =>
         await DialogHost.Show(new ProgresDialog { WindowName = "Copy Or Move File To Folder" }, "WindowDialogHost");
 
+    /// <summary>Przywraca ostatni zapisany widok plików.</summary>
     [RelayCommand]
     private void ReloadView()
     {
@@ -91,11 +124,13 @@ public partial class MainWindowViewModel : ObservableObject
         SelectionChanged(SelectedView);
     }
 
+    /// <summary>Odświeża zawartość katalogu po edycji zdjęcia.</summary>
     public void RefreshGalleryAfterEdit(string pathToPhoto)
     {
         if (!string.IsNullOrEmpty(pathToPhoto)) ReloadFileList(SelectedItem);
     }
 
+    /// <summary>Przełącza widok, zachowując możliwość powrotu z ustawień lub ekranu powitalnego.</summary>
     [RelayCommand]
     private void SelectionChanged(object sel)
     {
@@ -108,9 +143,11 @@ public partial class MainWindowViewModel : ObservableObject
         ReloadFileList(SelectedItem);
     }
 
+    /// <summary>Ponownie wczytuje zaznaczony katalog.</summary>
     [RelayCommand]
     private void MenuRefresh() => ReloadFileList(SelectedItem);
 
+    /// <summary>Zaznacza wszystkie wczytane zdjęcia lub czyści pełne zaznaczenie.</summary>
     [RelayCommand]
     private void SelectAll(object? parameter)
     {
@@ -120,6 +157,7 @@ public partial class MainWindowViewModel : ObservableObject
         foreach (var photo in Photos) photo.IsSelected = select;
     }
 
+    /// <summary>Buduje grupy opcji sortowania i zaznacza zapisane wartości.</summary>
     private void LoadSortOptions(string kryterium, string kierunek)
     {
         MenuSort.Add(new("Nazwa", (kryterium == "Nazwa"),  "kryterium"));
@@ -129,6 +167,7 @@ public partial class MainWindowViewModel : ObservableObject
         MenuSort.Add(new("Malejąco", (kierunek == "Malejąco"),  "kierunek"));
     }
 
+    /// <summary>Zapisuje wybraną opcję sortowania i ponownie odczytuje katalog.</summary>
     public void ApplySort(object? option)
     {
         if (option is not MenuRadioButton selected) return;
@@ -139,6 +178,7 @@ public partial class MainWindowViewModel : ObservableObject
         ReloadFileList(SelectedItem);
     }
 
+    /// <summary>Wybiera katalog i w razie potrzeby otwiera widok galerii.</summary>
     [RelayCommand]
     private void OpenFolder(TreeModel parameter)
     {
@@ -153,17 +193,21 @@ public partial class MainWindowViewModel : ObservableObject
         ReloadFileList(parameter);
     }
 
+    /// <summary>Zmniejsza wysokość miniatur o jedną jednostkę.</summary>
     [RelayCommand]
     private void ThumbnailHeightMinus() { ThumbnailHeight--; }
+    /// <summary>Zwiększa wysokość miniatur o jedną jednostkę.</summary>
     [RelayCommand]
     private void ThumbnailHeightPlus() { ThumbnailHeight++; }
 
+    /// <summary>Zapamiętuje wybraną ścieżkę i odświeża listę plików.</summary>
     private void ReloadFileList(TreeModel? treeModel)
     {
         if (treeModel != null) FolderTree.SelectedPath = treeModel.Path;
         StartGallery(treeModel?.Path ?? SelectedTreePath);
     }
 
+    /// <summary>Dobiera tryb ładowania do widoku. Dla ustawień i ekranu powitalnego zatrzymuje galerię.</summary>
     private void StartGallery(string? path)
     {
         GalleryRequest? request = string.IsNullOrWhiteSpace(path) || SelectedView is "Welcome" or "Settings"
@@ -171,15 +215,20 @@ public partial class MainWindowViewModel : ObservableObject
         GalleryState.Start(request, SelectedItem);
     }
 
+    /// <summary>Dodaje katalog do listy przeglądanych korzeni.</summary>
     public bool AddRootFolderToTree(string folder) => FolderTree.AddRoot(folder);
+    /// <summary>Usuwa katalog z listy przeglądania bez zmian na dysku.</summary>
     public void RemoveFolder(string folder) => FolderTree.RemoveRoot(folder);
+    /// <summary>Zatrzymuje ładowanie zdjęć i drzewa przed zamknięciem okna.</summary>
     public void StopLoading()
     {
         GalleryState.Cancel();
         FolderTree.Dispose();
     }
 
+    /// <summary>Ostatnia ścieżka zapisana w ustawieniach drzewa.</summary>
     private string SelectedTreePath => FolderTree.SelectedPath;
+    /// <summary>Widok plików przywracany po ponownym otwarciu programu.</summary>
     private string SelectedViewWindow
     {
         get => settings.SelectedView;

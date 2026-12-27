@@ -10,13 +10,19 @@ namespace poligon_pezeglądarka_grafiki.View.Control;
 
 // Zachowujemy pozycje wszystkich miniatur, ale tworzymy kontrolki tylko
 // dla widocznych wierszy i po jednym wierszu zapasu z każdej strony.
+/// <summary>Układa miniatury w wierszach i tworzy kontrolki tylko dla potrzebnego fragmentu listy.</summary>
 public sealed class GalleryPanel : VirtualizingPanel, IScrollInfo
 {
+    /// <summary>Prostokąty wszystkich wczytanych zdjęć w układzie panelu.</summary>
     private Rect[] bounds = [];
+    /// <summary>Indeks pierwszego utworzonego kontenera.</summary>
     private int first;
+    /// <summary>Wysokość używana do wyliczenia układu.</summary>
     private double height;
+    /// <summary>Określa, czy zarezerwować miejsce na podpisy.</summary>
     private bool captions;
 
+    /// <summary>Wyznacza pozycje na podstawie proporcji zdjęć i szerokości widoku.</summary>
     private void LayoutItems(ItemCollection items)
     {
         double x = 0, y = 0;
@@ -37,6 +43,7 @@ public sealed class GalleryPanel : VirtualizingPanel, IScrollInfo
         ExtentHeight = items.Count == 0 ? 0 : y + row;
     }
 
+    /// <summary>Oblicza zakres widocznych elementów oraz wymiary przewijanej zawartości.</summary>
     protected override Size MeasureOverride(Size size)
     {
         var owner = ItemsControl.GetItemsOwner(this);
@@ -61,6 +68,9 @@ public sealed class GalleryPanel : VirtualizingPanel, IScrollInfo
         return size;
     }
 
+    /// <summary>Uzgadnia kontenery WPF z wymaganym zakresem indeksów.</summary>
+    /// <param name="start">Indeks pierwszego potrzebnego kontenera.</param>
+    /// <param name="end">Indeks za ostatnim potrzebnym kontenerem.</param>
     private void Realize(int start, int end)
     {
         var children = InternalChildren;
@@ -92,6 +102,7 @@ public sealed class GalleryPanel : VirtualizingPanel, IScrollInfo
         }
     }
 
+    /// <summary>Rozmieszcza utworzone kontenery z uwzględnieniem przewinięcia.</summary>
     protected override Size ArrangeOverride(Size size)
     {
         for (int i = 0; i < InternalChildren.Count && first + i < bounds.Length; i++)
@@ -103,6 +114,7 @@ public sealed class GalleryPanel : VirtualizingPanel, IScrollInfo
         return size;
     }
 
+    /// <summary>Reaguje na zmianę kolekcji zdjęć.</summary>
     protected override void OnItemsChanged(object sender, ItemsChangedEventArgs args)
     {
         base.OnItemsChanged(sender, args);
@@ -117,6 +129,7 @@ public sealed class GalleryPanel : VirtualizingPanel, IScrollInfo
         InvalidateMeasure();
     }
 
+    /// <summary>Przewija panel do elementu o podanym indeksie.</summary>
     protected override void BringIndexIntoView(int index)
     {
         if (index < 0 || index >= bounds.Length) return;
@@ -125,6 +138,7 @@ public sealed class GalleryPanel : VirtualizingPanel, IScrollInfo
         else if (rect.Bottom > VerticalOffset + ViewportHeight) SetVerticalOffset(rect.Bottom - ViewportHeight);
     }
 
+    /// <summary>Uwidacznia wskazany fragment kontrolki.</summary>
     public Rect MakeVisible(Visual visual, Rect rectangle)
     {
         if (!IsAncestorOf(visual)) return Rect.Empty;
@@ -136,8 +150,10 @@ public sealed class GalleryPanel : VirtualizingPanel, IScrollInfo
         return rect;
     }
 
+    /// <summary>Ogranicza przesunięcie do zakresu przewijania.</summary>
     private double Clamp(double value) => Math.Clamp(value, 0, Math.Max(0, ExtentHeight - ViewportHeight));
 
+    /// <summary>Zmienia położenie widoku i zleca aktualizację układu.</summary>
     public void SetVerticalOffset(double offset)
     {
         double next = Clamp(offset);
@@ -147,26 +163,48 @@ public sealed class GalleryPanel : VirtualizingPanel, IScrollInfo
         ScrollOwner?.InvalidateScrollInfo();
     }
 
+    /// <summary>Kontrolka zarządzająca paskami przewijania.</summary>
     public ScrollViewer? ScrollOwner { get; set; }
+    /// <summary>Zezwolenie na przewijanie pionowe.</summary>
     public bool CanVerticallyScroll { get; set; }
+    /// <summary>Flaga interfejsu WPF dla przewijania poziomego.</summary>
     public bool CanHorizontallyScroll { get; set; }
+    /// <summary>Wysokość całej zawartości.</summary>
     public double ExtentHeight { get; private set; }
+    /// <summary>Szerokość zawartości dopasowana do widoku.</summary>
     public double ExtentWidth => ViewportWidth;
+    /// <summary>Wysokość widocznego obszaru.</summary>
     public double ViewportHeight { get; private set; }
+    /// <summary>Dostępna szerokość wiersza.</summary>
     public double ViewportWidth { get; private set; }
+    /// <summary>Odległość od początku zawartości w pionie.</summary>
     public double VerticalOffset { get; private set; }
+    /// <summary>Przesunięcie zawsze wynosi zero. Panel zawija wiersze i ignoruje polecenia przewijania poziomego.</summary>
     public double HorizontalOffset => 0;
+    /// <summary>Przewija o mały krok w górę.</summary>
     public void LineUp() => SetVerticalOffset(VerticalOffset - 32);
+    /// <summary>Przewija o mały krok w dół.</summary>
     public void LineDown() => SetVerticalOffset(VerticalOffset + 32);
+    /// <summary>Przewija w górę kółkiem myszy.</summary>
     public void MouseWheelUp() => SetVerticalOffset(VerticalOffset - 96);
+    /// <summary>Przewija w dół kółkiem myszy.</summary>
     public void MouseWheelDown() => SetVerticalOffset(VerticalOffset + 96);
+    /// <summary>Cofa o wysokość widoku.</summary>
     public void PageUp() => SetVerticalOffset(VerticalOffset - ViewportHeight);
+    /// <summary>Przesuwa o wysokość widoku w dół.</summary>
     public void PageDown() => SetVerticalOffset(VerticalOffset + ViewportHeight);
+    /// <inheritdoc/>
     public void SetHorizontalOffset(double offset) { }
+    /// <inheritdoc/>
     public void LineLeft() { }
+    /// <inheritdoc/>
     public void LineRight() { }
+    /// <inheritdoc/>
     public void MouseWheelLeft() { }
+    /// <inheritdoc/>
     public void MouseWheelRight() { }
+    /// <inheritdoc/>
     public void PageLeft() { }
+    /// <inheritdoc/>
     public void PageRight() { }
 }

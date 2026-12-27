@@ -3,20 +3,30 @@ using System.Windows.Media.Imaging;
 
 namespace poligon_pezeglądarka_grafiki.Model;
 
-// Jedna sesja galerii. Wszystkie zmiany kolekcji wykonuje wątek WPF.
+
+/// <summary>Przechowuje miniatury jednej sesji galerii. Kolekcje są aktualizowane w wątku WPF.</summary>
+/// <param name="placeholder">Obraz wyświetlany po zwolnieniu miniatury.</param>
 internal sealed class ThumbnailCache(ImageSource placeholder)
 {
+    /// <summary>Docelowy limit liczby miniatur.</summary>
     private const int Capacity = 200;
+    /// <summary>Docelowy limit pamięci w bajtach.</summary>
     private const long ByteLimit = 48L * 1024 * 1024;
+    /// <summary>Zdjęcia uporządkowane od najdawniej używanych.</summary>
     private readonly LinkedList<Photo> recent = new();
+    /// <summary>Indeks węzłów umożliwiający zmianę kolejności bez przeszukiwania listy.</summary>
     private readonly Dictionary<Photo, LinkedListNode<Photo>> nodes = [];
+    /// <summary>Zdjęcia w widocznym obszarze i jego buforze, chronione przed usunięciem z pamięci.</summary>
     private readonly HashSet<Photo> visible = [];
+    /// <summary>Szacowany koszt przechowywanych bitmap w bajtach.</summary>
     private long bytes;
 
+    /// <summary>Szacuje koszt zdekodowanej bitmapy na podstawie liczby pikseli i formatu.</summary>
     private static long Cost(Photo photo) => photo.Image is BitmapSource bitmap
         ? (long)bitmap.PixelWidth * bitmap.PixelHeight * Math.Max(4, (bitmap.Format.BitsPerPixel + 7) / 8)
         : 0;
 
+    /// <summary>Podmienia miniaturę, aktualizuje koszt i egzekwuje limity.</summary>
     internal void Store(Photo photo, BitmapImage bitmap)
     {
         if (nodes.Remove(photo, out var old))
@@ -30,8 +40,10 @@ internal sealed class ThumbnailCache(ImageSource placeholder)
         Trim();
     }
 
+    /// <summary>Sprawdza, czy zdjęcie jest w bieżącym obszarze widoku.</summary>
     internal bool IsVisible(Photo photo) => visible.Contains(photo);
 
+    /// <summary>Aktualizuje zbiór widocznych zdjęć i zleca odtworzenie brakujących miniatur.</summary>
     internal void SetViewport(IEnumerable<Photo> items)
     {
         visible.Clear();
@@ -52,6 +64,7 @@ internal sealed class ThumbnailCache(ImageSource placeholder)
         Trim();
     }
 
+    /// <summary>Zwalnia najdawniej używane niewidoczne miniatury. Widoczne mają pierwszeństwo przed limitami.</summary>
     private void Trim()
     {
         // Widoczny fragment ma pierwszeństwo, nawet przy nietypowo dużym oknie.
@@ -70,6 +83,7 @@ internal sealed class ThumbnailCache(ImageSource placeholder)
         }
     }
 
+    /// <summary>Zastępuje bitmapy grafiką tymczasową i zeruje stan pamięci podręcznej.</summary>
     internal void Clear()
     {
         foreach (var photo in recent) photo.Image = placeholder;

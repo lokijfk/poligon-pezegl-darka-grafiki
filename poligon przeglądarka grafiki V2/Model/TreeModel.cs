@@ -5,6 +5,7 @@ using System.Collections.ObjectModel;
 
 namespace poligon_pezeglądarka_grafiki.Model;
 
+/// <summary>Węzeł drzewa reprezentujący jeden katalog.</summary>
 public partial class TreeModel : ObservableObject
 {
 
@@ -13,23 +14,31 @@ public partial class TreeModel : ObservableObject
     //dodać pole "ukryty" i zaimplementować w drzewie, dodać przycisk pokazyjący okno z ukrytymi i możliwością odkrycia
     //usunąć zbędna, obiekt przystosowany do bazy danych a nie do systemu katalogów !!
 
+    /// <summary>Katalog nadrzędny lub <see langword="null"/> dla korzenia.</summary>
     public TreeModel? Parent { get; set; } = null;// zostawiam może ułatwi nawigowanie
 
+    /// <summary>Bezpośrednie podkatalogi widoczne w drzewie.</summary>
     public ObservableCollection<TreeModel> Children { get; set; } = [];
 
+    /// <summary>Nazwa katalogu bez ścieżki nadrzędnej.</summary>
     [ObservableProperty]
     private string _name = string.Empty;
+    /// <summary>Stan zaznaczenia węzła.</summary>
     public bool IsSelected { get; set; } = false;
 
+    /// <summary>Określa, czy widać podkatalogi.</summary>
     [ObservableProperty]
     private bool _IsExpanded  = false;
 
     //public string IsRightSelected { get; set; } = string.Empty;
 
+    /// <summary>Oznaczenie widoku przypisane do węzła.</summary>
     public string View { get; set; } = string.Empty;
+    /// <summary>Ścieżka katalogu na dysku.</summary>
     [ObservableProperty]
     private string _path = string.Empty;
 
+    /// <summary>Liczba pasujących plików bez zawartości podkatalogów.</summary>
     [ObservableProperty]
     private int _CountFiles = 0;
 
@@ -49,17 +58,20 @@ public partial class TreeModel : ObservableObject
     //    }
     //}
 
+    /// <summary>Łączy nazwę katalogu i jego ścieżkę.</summary>
     public override string ToString()
     {
         return this.Name + "," + this.Path;
     }
 
+    /// <summary>Dodaje podkatalog i ustawia jego rodzica.</summary>
     public void AddChild(TreeModel child)
     {
         child.Parent = this;
         this.Children.Add(child);
     }
 
+    /// <summary>Dołącza podkatalogi, przypisując im wspólnego rodzica.</summary>
     public void Addchild(ObservableCollection<TreeModel> treeModels)
     {
         foreach (var child in treeModels)
@@ -71,6 +83,7 @@ public partial class TreeModel : ObservableObject
 
     #endregion methods
     // to jest jakieś rozwiązanie nie najlepsze ale innego chwilowo nie mam
+    /// <summary>Wyszukuje zaznaczonego potomka w poddrzewie.</summary>
     public TreeModel? GetSelectedItem(TreeModel? nodes = null)
     {
         //nie jest tu wykożystywane
@@ -94,6 +107,7 @@ public partial class TreeModel : ObservableObject
     }
 
 
+    /// <summary>Zwraca ścieżkę zaznaczonego potomka lub pusty tekst, gdy nie ma zaznaczenia.</summary>
     public string GetPathSelecetedNode()
     {
         // to też jest nie potrzebne, to jest brane z path elementu
@@ -104,13 +118,10 @@ public partial class TreeModel : ObservableObject
         return String.Empty;
     }
 
+    /// <summary>Zwraca bezpośredniego rodzica.</summary>
     public TreeModel? GetParent() => this.Parent;
 
-    /// <summary>
-    /// zwraca korzeń drzewa dla podanego elementu
-    /// </summary>
-    /// <param name="item"></param>
-    /// <returns></returns>
+    /// <summary>Przechodzi po rodzicach do korzenia drzewa.</summary>
     public TreeModel? GetRootNode(TreeModel item)
     {
         while (item.Parent != null)
@@ -120,11 +131,7 @@ public partial class TreeModel : ObservableObject
         return item;
     }
 
-    /// <summary>
-    /// znajduje dziecko o podanej nazwie w drzewie
-    /// </summary>
-    /// <param name="name"></param>
-    /// <returns></returns>
+    /// <summary>Szuka potomka po nazwie niezależnie od wielkości liter.</summary>
     public TreeModel? FindChild(string name)
     {
         TreeModel root = this;
@@ -143,11 +150,7 @@ public partial class TreeModel : ObservableObject
         return null;
     }
 
-    /// <summary>
-    /// znajduje dziecko o podanej ścieżce w drzewie
-    /// </summary>
-    /// <param name="path"></param>
-    /// <returns></returns>
+    /// <summary>Wyszukuje podaną ścieżkę w bieżącym węźle i jego potomkach.</summary>
     public TreeModel? FindChildByPath(string path)
     {
         TreeModel root = this;
@@ -170,11 +173,7 @@ public partial class TreeModel : ObservableObject
     }
 
 
-    /// <summary>
-    /// znajduje dziecko o podanym obiekcie w drzewie
-    /// </summary>
-    /// <param name="item"></param>
-    /// <returns></returns>
+    /// <summary>Wyszukuje wskazany obiekt wśród potomków.</summary>
     public TreeModel? FindChild(TreeModel item)
     {
         TreeModel root = this;
@@ -192,11 +191,7 @@ public partial class TreeModel : ObservableObject
         }
         return null;
     }
-    /// <summary>
-    /// zwraca element z głównego drzewa, nie z rodzica, 
-    /// wyszukuje root i z tamtąd szuka identycznego elementu
-    /// </summary>
-    /// <returns></returns>
+    /// <summary>Szuka węzła o tej samej nazwie od korzenia drzewa.</summary>
     public TreeModel? GetSelfFromMainStream()
     {
         //TreeModel item = this;
@@ -207,11 +202,7 @@ public partial class TreeModel : ObservableObject
         }
         return null;
     }
-    /// <summary>
-    /// to któtsza alternatywa do GetSelfFromMainStream, zwraca element z rodzica
-    /// wymagane do edycji danych w drzewie
-    /// </summary>
-    /// <returns></returns>
+    /// <summary>Odszukuje bieżący węzeł przez jego rodzica.</summary>
     public TreeModel? GetSelfFromParent()
     {
         //TreeModel item = this;
@@ -223,12 +214,7 @@ public partial class TreeModel : ObservableObject
         return null;
     }
 
-    /// <summary>
-    /// zwraca element o podanej ścieżce z głównego drzewa
-    /// alternatywa do FindChildByPath
-    /// </summary>
-    /// <param name="path"></param>
-    /// <returns></returns>
+    /// <summary>Rozpoczyna wyszukiwanie ścieżki od korzenia.</summary>
     public TreeModel? GetElementByPath(string path)
     {
         TreeModel? root = GetRootNode(this);
@@ -239,11 +225,7 @@ public partial class TreeModel : ObservableObject
         return null;
     }
 
-    /// <summary>
-    /// zwraca pełną ścieżkę do elementu
-    /// metoda testowa do budowy ścieżki w oprciu o drzewo
-    /// </summary>
-    /// <returns></returns>
+    /// <summary>Buduje ścieżkę z nazw węzłów i ich przodków.</summary>
     public string GetFullPath()
     {
         TreeModel? current = this;

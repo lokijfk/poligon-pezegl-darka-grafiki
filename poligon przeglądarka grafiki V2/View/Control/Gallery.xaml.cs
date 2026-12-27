@@ -12,9 +12,7 @@ using System.Windows.Input;
 
 namespace poligon_pezeglądarka_grafiki.View.Control;
 
-/// <summary>
-/// Logika interakcji dla klasy Gallery.xaml
-/// </summary>
+/// <summary>Galeria ze stronicowaniem i wirtualizacją miniatur.</summary>
 public partial class Gallery : UserControl
 {
     /*NOTATKI
@@ -25,11 +23,14 @@ public partial class Gallery : UserControl
      * 
      * 
      */
+    /// <summary>Określa, czy trwa edycja nazwy.</summary>
     public bool edit = false;
+    /// <summary>Element wskazany przed otwarciem menu kontekstowego.</summary>
     private ListBoxItem? selectedItem = null;
     //private MainWindowViewModel _vm;// = new MainWindowViewModel();
 
 
+    /// <summary>Inicjuje kontrolki galerii.</summary>
     public Gallery()
     {
         InitializeComponent();
@@ -38,6 +39,7 @@ public partial class Gallery : UserControl
 
     #region TextBox events
     //tu gdzieś jest błąd który powoduje że po powrocie do textblock obrazy nie wyświetlają się na pełnym ekranie
+    /// <summary>Obsługuje zatwierdzanie nazwy klawiszem Enter i anulowanie klawiszem Escape.</summary>
     private void TextBox_KeyDown(object sender, KeyEventArgs e)
     {
         //Debug.WriteLine(" ok - key down text box");    
@@ -69,6 +71,7 @@ public partial class Gallery : UserControl
     }
 
 
+    /// <summary>Przywraca nazwę zdjęcia po opuszczeniu edytora bez zatwierdzenia.</summary>
     private void TextBox_LostFocus(object sender, RoutedEventArgs e)
     {
         if (sender is not TextBox { DataContext: Photo model } textBox) return;
@@ -83,6 +86,7 @@ public partial class Gallery : UserControl
     }
 
 
+    /// <summary>Włącza edycję nazwy i ustawia fokus w polu tekstowym.</summary>
     private void TextBoxActivate(TextBox textBox)
     {
         //Debug.WriteLine("TextBoxActivate");
@@ -122,6 +126,7 @@ public partial class Gallery : UserControl
 
 
 
+    /// <summary>Rozpoczyna zmianę nazwy zdjęcia wskazanego w menu.</summary>
     private void MenuItem_Rename(object sender, RoutedEventArgs e)
     {
         //Debug.WriteLine("klik menu: "+ (selectedItem.DataContext as Photo).Name);
@@ -138,6 +143,7 @@ public partial class Gallery : UserControl
     #endregion
 
     #region ListBox & ListBoxItem events
+    /// <summary>Otwiera podgląd zdjęcia lub edytor nazwy zależnie od klikniętego elementu.</summary>
     private void ListBox_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
         if (sender is ListBox list)
@@ -168,11 +174,7 @@ public partial class Gallery : UserControl
     }
 
     // Zmiana przekazania kolekcji Photos do ViewWindowViewModel - przypisz do zmiennej przed przekazaniem
-    /// <summary>
-    /// wyświetla wybrane image na pełnym oknie
-    /// </summary>
-    /// <param name="List"></param>
-    /// <param name="ph"></param>
+    /// <summary>Otwiera okno podglądu z bieżącą kolekcją i indeksem zdjęcia.</summary>
     private void ViewSelectedImage(ListBox List, Photo ph)
     {
         int curentIndex = 0;
@@ -201,6 +203,7 @@ public partial class Gallery : UserControl
         }
     }
 
+    /// <summary>Przygotowuje menu kontekstowe dla klikniętej miniatury.</summary>
     private void ListBoxItem_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
     {
         selectedItem = sender as ListBoxItem;
@@ -212,6 +215,7 @@ public partial class Gallery : UserControl
         (DataContext as MainWindowViewModel)?.Files.RefreshClipboard();
     }
 
+    /// <summary>Odświeża dostępność wklejania przed otwarciem menu listy.</summary>
     private void ListBox_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
     {
         (DataContext as MainWindowViewModel)?.Files.RefreshClipboard();
@@ -241,6 +245,7 @@ public partial class Gallery : UserControl
         
     }*/
 
+    /// <summary>Dobiera tryb zaznaczania zdjęć do wciśniętych klawiszy Ctrl i Shift.</summary>
     private void ListBox_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         //trzeba to zmienić bo generuje problemy i błędy
@@ -267,6 +272,7 @@ public partial class Gallery : UserControl
             }
         }
     }
+    /// <summary>Przywraca wybór pojedynczego zdjęcia po zwolnieniu przycisku bez Ctrl i Shift.</summary>
     private void ListBox_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
         //Debug.WriteLine("preview mouse left button up");
@@ -276,11 +282,7 @@ public partial class Gallery : UserControl
         }
     }
 
-    /// <summary>
-    /// uruchamiane się jak klikamy poza elementami listy ale na liście
-    /// </summary>
-    /// <param name="sender"></param>
-    /// <param name="e"></param>
+    /// <summary>Czyści zaznaczenie po kliknięciu w tło listy.</summary>
     private void ListBox_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         //uruchamia się jak klikamy poza elementami listy ale na liście
@@ -303,6 +305,7 @@ public partial class Gallery : UserControl
     // Poprawka dla IDE0019 i CS8600 w metodzie ListBox_KeyDown
 
 
+    /// <summary>Otwiera podgląd pojedynczo zaznaczonego zdjęcia klawiszem Enter poza trybem edycji.</summary>
     private void ListBox_KeyDown(object sender, KeyEventArgs e)
     {
         //Debug.WriteLine("naciśnięto klawisz w ListBox: " + e.Key.ToString());
@@ -327,11 +330,16 @@ public partial class Gallery : UserControl
 
     #endregion ListBox & ListBoxItem events
 
+    /// <summary>Przekazuje ruch myszy do wspólnej obsługi przeciągania.</summary>
     private void ListBox_MouseMove(object sender, MouseEventArgs e) => GalleryDragDrop.Start(sender, e);
+    /// <summary>Sprawdza dane przy wejściu kursora nad galerię.</summary>
     private void ListBox_DragEnter(object sender, DragEventArgs e) => GalleryDragDrop.Handle(sender, e);
+    /// <summary>Aktualizuje dozwoloną operację podczas przeciągania.</summary>
     private void ListBox_DragOver(object sender, DragEventArgs e) => GalleryDragDrop.Handle(sender, e);
+    /// <summary>Przekazuje upuszczone zdjęcia do wybranego katalogu.</summary>
     private void ListBox_Drop(object sender, DragEventArgs e) => GalleryDragDrop.Handle(sender, e, drop: true);
 
+    /// <summary>Zleca następną stronę po przewinięciu w dół co najmniej 75% dostępnego zakresu.</summary>
     private async void Lista_ScrollChanged(object sender, ScrollChangedEventArgs e)
     {
         if (DataContext is not MainWindowViewModel vm || vm.Lock == Marker.End) return;
