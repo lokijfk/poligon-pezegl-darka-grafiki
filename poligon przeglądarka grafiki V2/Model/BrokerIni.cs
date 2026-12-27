@@ -140,6 +140,13 @@ internal class BrokerIni //: IBrokerIni
     #endregion Global
 
 
+    /// <summary>Kod języka. Pusta wartość oznacza wybór na podstawie ustawień systemu.</summary>
+    public string LanguageCode
+    {
+        get => GetStringValue(nameof(LanguageCode), "General");
+        set => SetStringValue(nameof(LanguageCode), value, "General");
+    }
+
     #region interface
     /// <summary>Uwzględnia orientację aparatu przy przeglądaniu. Domyślnie włączone także dla starszych INI.</summary>
     public bool AutoRotateExif
@@ -257,14 +264,14 @@ internal class BrokerIni //: IBrokerIni
     internal void RestorePreferences()
     {
         string path = Path.Combine(AppContext.BaseDirectory, "Config", "default.ini");
-        if (!File.Exists(path)) throw new FileNotFoundException("Brak pliku Config/default.ini.");
+        if (!File.Exists(path)) throw new FileNotFoundException(Txt.Get("Message.MissingConfigDefaultIni"));
         var defaults = new IniFile(path) { ReadOnly = true };
         defaults.SetValue("Interface", nameof(SwitchToggleButton), WindowsDarkMode().ToString());
         iniFile.Update(copy =>
         {
             foreach (string section in new[] { "Interface", "Sortowanie", "Color" })
             {
-                var values = defaults.GetSection(section) ?? throw new IOException($"Brak sekcji {section} w pliku domyślnym.");
+                var values = defaults.GetSection(section) ?? throw new IOException(Txt.Get("Message.MissingSection0InTheDefault", section));
                 foreach (var (key, value) in values) copy.SetValue(section, key, value);
             }
             copy.SetValue("General", "Extension", BrowsingFilter.NormalizeExtensions(defaults.GetValue("General", "Extension")));

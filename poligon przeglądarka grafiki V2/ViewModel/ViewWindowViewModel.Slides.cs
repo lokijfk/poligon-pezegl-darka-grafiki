@@ -12,7 +12,7 @@ public sealed partial class ViewWindowViewModel
     /// <summary>Symbol czynności dostępnej po kliknięciu.</summary>
     public string SlideSymbol => Playing ? "Ⅱ" : "▶";
     /// <summary>Podpowiedź dla myszy i czytnika ekranu.</summary>
-    public string SlideHint => Playing ? "Wstrzymaj pokaz (spacja)" : "Uruchom pokaz slajdów (spacja)";
+    public string SlideHint => Playing ? Txt.Get("Message.PauseSlideshowSpace") : Txt.Get("Message.StartSlideshowSpace");
 
     private void SetSlides(CancellationTokenSource? source)
     {
@@ -70,7 +70,7 @@ public sealed partial class ViewWindowViewModel
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
         catch (Exception ex)
         {
-            if (!token.IsCancellationRequested) Status = "Pokaz zatrzymany. " + ex.Message;
+            if (!token.IsCancellationRequested) Status = Txt.Get("Message.SlideshowStopped") + ex.Message;
         }
         finally
         {

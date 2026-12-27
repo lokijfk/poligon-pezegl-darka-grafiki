@@ -1,5 +1,6 @@
 ﻿<UserControl x:Class="poligon_pezeglądarka_grafiki.View.Control.Gallery"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:loc="clr-namespace:poligon_pezeglądarka_grafiki.Services"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
@@ -27,28 +28,28 @@
                     Visibility="{Binding ShowSearchBar, Converter={StaticResource ExifVisible}}">
             <DockPanel>
                 <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center">
-                    <Button Content="Szukaj" Command="{Binding Search.ApplyCommand}" Margin="8,0,2,0"/>
-                    <Button Content="Wyczyść" Command="{Binding Search.ClearCommand}" Style="{StaticResource MaterialDesignFlatButton}"
-                            ToolTip="Przerwij wyszukiwanie i pokaż zawartość katalogu"/>
+                    <Button Content="{loc:Text UI.Search}" Command="{Binding Search.ApplyCommand}" Margin="8,0,2,0"/>
+                    <Button Content="{loc:Text UI.Clear}" Command="{Binding Search.ClearCommand}" Style="{StaticResource MaterialDesignFlatButton}"
+                            ToolTip="{loc:Text UI.StopSearchAndShowFolderContents}"/>
                 </WrapPanel>
                 <TextBox x:Name="SearchName" Text="{Binding Search.Name, UpdateSourceTrigger=PropertyChanged}"
-                         materialDesign:HintAssist.Hint="Szukaj po nazwie pliku" VerticalAlignment="Center">
+                         materialDesign:HintAssist.Hint="{loc:Text UI.SearchByFileName}" VerticalAlignment="Center">
                     <TextBox.InputBindings>
                         <KeyBinding Key="Enter" Command="{Binding Search.ApplyCommand}"/>
                     </TextBox.InputBindings>
                 </TextBox>
             </DockPanel>
             <WrapPanel Visibility="{Binding Search.HasReference, Converter={StaticResource ExifVisible}}" Margin="0,6,0,2">
-                <TextBlock Text="Podobne do" VerticalAlignment="Center"/>
+                <TextBlock Text="{loc:Text UI.SimilarTo}" VerticalAlignment="Center"/>
                 <TextBlock Text="{Binding Search.ReferenceName}" ToolTip="{Binding Search.ReferencePath}"
                            FontWeight="SemiBold" MaxWidth="190" TextTrimming="CharacterEllipsis" Margin="6,0,14,0" VerticalAlignment="Center"/>
-                <TextBlock Text="Minimum" VerticalAlignment="Center"/>
+                <TextBlock Text="{loc:Text UI.Minimum}" VerticalAlignment="Center"/>
                 <Slider x:Name="SimilarityThreshold" Width="140" Margin="10,0" Minimum="40" Maximum="100"
                         TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding Search.SimilarityThreshold, Mode=TwoWay}"
-                        ToolTip="Zmień próg i kliknij Szukaj" AutomationProperties.Name="Minimalne podobieństwo w procentach"/>
+                        ToolTip="{loc:Text UI.ChangeTheThresholdAndClickSearch}" AutomationProperties.Name="{loc:Text UI.MinimumSimilarityPercentage}"/>
                 <TextBlock Text="{Binding Search.SimilarityThreshold, StringFormat={}{0}%}" VerticalAlignment="Center"/>
                 <Button Command="{Binding Search.RemoveReferenceCommand}" Margin="6,0" Padding="6,0" Height="26"
-                        ToolTip="Usuń wzorzec i zachowaj pozostałe filtry" AutomationProperties.Name="Usuń wzorzec"
+                        ToolTip="{loc:Text UI.RemoveTheReferencePhotoAndKeep}" AutomationProperties.Name="{loc:Text UI.RemoveReference}"
                         Style="{StaticResource MaterialDesignFlatButton}">
                     <materialDesign:PackIcon Kind="Close"/>
                 </Button>
@@ -56,7 +57,7 @@
             <Expander x:Name="SearchOptions">
                 <Expander.Header>
                     <WrapPanel>
-                        <TextBlock Text="Filtry wyszukiwania" FontWeight="SemiBold" Margin="0,0,16,0"/>
+                        <TextBlock Text="{loc:Text UI.SearchFilters}" FontWeight="SemiBold" Margin="0,0,16,0"/>
                         <materialDesign:PackIcon x:Name="SearchHourglass" Kind="TimerSand" Width="16" Height="16"
                                                  VerticalAlignment="Center" Margin="0,0,6,0" RenderTransformOrigin="0.5,0.5"
                                                  Visibility="{Binding GalleryState.IsSearching, Converter={StaticResource ExifVisible}}">
@@ -91,44 +92,44 @@
                 </Expander.Header>
                 <StackPanel Margin="10,0,10,6">
                     <WrapPanel>
-                        <Button x:Name="FindSimilarButton" Content="Znajdź podobne" Command="{Binding FindSimilarCommand}"
+                        <Button x:Name="FindSimilarButton" Content="{loc:Text UI.FindSimilar}" Command="{Binding FindSimilarCommand}"
                                 CommandParameter="{Binding SelectedItem, ElementName=Lista}" Margin="0,3,14,3"
-                                ToolTip="Użyj zaznaczonego zdjęcia jako wzorca"/>
-                        <CheckBox Content="Uwzględnij podkatalogi" IsChecked="{Binding Search.Recursive}" Margin="0,4,24,4"/>
-                        <CheckBox Content="Tylko duplikaty" IsChecked="{Binding Search.Duplicates}" Margin="0,4"
-                                  ToolTip="Pokaż wszystkie pliki o identycznej zawartości wśród wyników, łącznie z pierwszą kopią."/>
+                                ToolTip="{loc:Text UI.UseTheSelectedPhotoAsA}"/>
+                        <CheckBox Content="{loc:Text UI.IncludeSubfolders}" IsChecked="{Binding Search.Recursive}" Margin="0,4,24,4"/>
+                        <CheckBox Content="{loc:Text UI.DuplicatesOnly}" IsChecked="{Binding Search.Duplicates}" Margin="0,4"
+                                  ToolTip="{loc:Text UI.ShowAllFilesWithIdenticalContents}"/>
                     </WrapPanel>
                     <WrapPanel>
                         <StackPanel Margin="0,6,16,0">
-                            <TextBlock Text="Data modyfikacji" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:Text UI.ModifiedDate}" FontWeight="SemiBold"/>
                             <StackPanel Orientation="Horizontal">
-                                <DatePicker Width="138" SelectedDate="{Binding Search.From}" ToolTip="Od dnia"/>
+                                <DatePicker Width="138" SelectedDate="{Binding Search.From}" ToolTip="{loc:Text UI.FromDate}"/>
                                 <TextBlock Text="–" Margin="5,0" VerticalAlignment="Center"/>
-                                <DatePicker Width="138" SelectedDate="{Binding Search.To}" ToolTip="Do dnia włącznie"/>
+                                <DatePicker Width="138" SelectedDate="{Binding Search.To}" ToolTip="{loc:Text UI.ThroughDate}"/>
                             </StackPanel>
                         </StackPanel>
                         <StackPanel Margin="0,6,16,0">
-                            <TextBlock Text="Rozmiar (KiB)" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:Text UI.SizeKib}" FontWeight="SemiBold"/>
                             <StackPanel Orientation="Horizontal">
-                                <TextBox Width="74" Text="{Binding Search.MinSize, UpdateSourceTrigger=PropertyChanged}" materialDesign:HintAssist.Hint="Od"/>
+                                <TextBox Width="74" Text="{Binding Search.MinSize, UpdateSourceTrigger=PropertyChanged}" materialDesign:HintAssist.Hint="{loc:Text UI.From}"/>
                                 <TextBlock Text="–" Margin="5,0" VerticalAlignment="Center"/>
-                                <TextBox Width="74" Text="{Binding Search.MaxSize, UpdateSourceTrigger=PropertyChanged}" materialDesign:HintAssist.Hint="Do"/>
+                                <TextBox Width="74" Text="{Binding Search.MaxSize, UpdateSourceTrigger=PropertyChanged}" materialDesign:HintAssist.Hint="{loc:Text UI.To}"/>
                             </StackPanel>
                         </StackPanel>
                         <StackPanel Margin="0,6,16,0">
-                            <TextBlock Text="Szerokość (px)" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:Text UI.WidthPx}" FontWeight="SemiBold"/>
                             <StackPanel Orientation="Horizontal">
-                                <TextBox Width="74" Text="{Binding Search.MinWidth, UpdateSourceTrigger=PropertyChanged}" materialDesign:HintAssist.Hint="Od"/>
+                                <TextBox Width="74" Text="{Binding Search.MinWidth, UpdateSourceTrigger=PropertyChanged}" materialDesign:HintAssist.Hint="{loc:Text UI.From}"/>
                                 <TextBlock Text="–" Margin="5,0" VerticalAlignment="Center"/>
-                                <TextBox Width="74" Text="{Binding Search.MaxWidth, UpdateSourceTrigger=PropertyChanged}" materialDesign:HintAssist.Hint="Do"/>
+                                <TextBox Width="74" Text="{Binding Search.MaxWidth, UpdateSourceTrigger=PropertyChanged}" materialDesign:HintAssist.Hint="{loc:Text UI.To}"/>
                             </StackPanel>
                         </StackPanel>
                         <StackPanel Margin="0,6,16,0">
-                            <TextBlock Text="Wysokość (px)" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:Text UI.HeightPx}" FontWeight="SemiBold"/>
                             <StackPanel Orientation="Horizontal">
-                                <TextBox Width="74" Text="{Binding Search.MinHeight, UpdateSourceTrigger=PropertyChanged}" materialDesign:HintAssist.Hint="Od"/>
+                                <TextBox Width="74" Text="{Binding Search.MinHeight, UpdateSourceTrigger=PropertyChanged}" materialDesign:HintAssist.Hint="{loc:Text UI.From}"/>
                                 <TextBlock Text="–" Margin="5,0" VerticalAlignment="Center"/>
-                                <TextBox Width="74" Text="{Binding Search.MaxHeight, UpdateSourceTrigger=PropertyChanged}" materialDesign:HintAssist.Hint="Do"/>
+                                <TextBox Width="74" Text="{Binding Search.MaxHeight, UpdateSourceTrigger=PropertyChanged}" materialDesign:HintAssist.Hint="{loc:Text UI.To}"/>
                             </StackPanel>
                         </StackPanel>
                     </WrapPanel>
@@ -136,9 +137,9 @@
             </Expander>
         </StackPanel>
         <StackPanel DockPanel.Dock="Bottom" Visibility="{Binding Preferences.ShowExifButton, Converter={StaticResource ExifVisible}}">
-            <ToggleButton x:Name="ShowDetails" Content="ⓘ  Właściwości zdjęcia · EXIF i AI"
+            <ToggleButton x:Name="ShowDetails" Content="{loc:Text UI.PhotoPropertiesExifAndAi}"
                           HorizontalAlignment="Left" Padding="12,4" Margin="4" Width="Auto" Height="Auto"
-                          ToolTip="Pokaż lub ukryj informacje o zaznaczonym zdjęciu">
+                          ToolTip="{loc:Text UI.ShowOrHideDetailsOfThe}">
                 <ToggleButton.Template>
                     <ControlTemplate TargetType="ToggleButton">
                         <Border x:Name="Frame" Background="Transparent" BorderBrush="Indigo" BorderThickness="1"
@@ -161,7 +162,7 @@
                                 Visibility="{Binding IsChecked, ElementName=ShowDetails, Converter={StaticResource ExifVisible}}"/>
         </StackPanel>
         <DockPanel DockPanel.Dock="Top" Margin="8,4" Visibility="{Binding Library.Active, Converter={StaticResource ExifVisible}}">
-            <Button DockPanel.Dock="Right" Content="Wróć do katalogu" Command="{Binding Library.ShowCommand}"
+            <Button DockPanel.Dock="Right" Content="{loc:Text UI.BackToFolder}" Command="{Binding Library.ShowCommand}"
                     CommandParameter="folder" Style="{StaticResource MaterialDesignFlatButton}"/>
             <TextBlock DockPanel.Dock="Right" Text="{Binding GalleryState.SearchStatus}" VerticalAlignment="Center" Margin="10,0"/>
             <TextBlock Text="{Binding Library.Title}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" VerticalAlignment="Center"/>
@@ -191,7 +192,7 @@
             <ListBox.ContextMenu>
                 <ContextMenu  materialDesign:MenuAssist.MenuItemsPresenterMargin="0"
                              DataContext="{Binding Path=PlacementTarget, RelativeSource={RelativeSource Self}}">                                            
-                    <MenuItem Header="zaznacz wszystko" 
+                    <MenuItem Header="{loc:Text UI.SelectAll}"
                               Command="{Binding Path=DataContext.SelectAllCommand}"
                               CommandParameter="{Binding PlacementTarget, RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type ContextMenu}}}"
                               >
@@ -199,8 +200,8 @@
                             <materialDesign:PackIcon Kind="SelectAll" />
                         </MenuItem.Icon>
                     </MenuItem>
-                    <MenuItem Header="Znajdź podobne" InputGestureText="Ctrl+Shift+F" Command="{Binding DataContext.FindSimilarCommand}"
-                              CommandParameter="{Binding SelectedItem}" ToolTip="Zaznacz jedno zdjęcie wzorcowe">
+                    <MenuItem Header="{loc:Text UI.FindSimilar}" InputGestureText="Ctrl+Shift+F" Command="{Binding DataContext.FindSimilarCommand}"
+                              CommandParameter="{Binding SelectedItem}" ToolTip="{loc:Text UI.SelectOneReferencePhoto}">
                         <MenuItem.Style>
                             <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
                                 <Setter Property="IsEnabled" Value="False"/>
@@ -215,48 +216,48 @@
                             <materialDesign:PackIcon Kind="ImageSearchOutline"/>
                         </MenuItem.Icon>
                     </MenuItem>
-                    <MenuItem Header="Porównaj zdjęcia…" Command="{Binding DataContext.CompareCommand}" InputGestureText="Ctrl+P">
+                    <MenuItem Header="{loc:Text UI.ComparePhotosMenu}" Command="{Binding DataContext.CompareCommand}" InputGestureText="Ctrl+P">
                         <MenuItem.Icon>
                             <materialDesign:PackIcon Kind="CompareHorizontal"/>
                         </MenuItem.Icon>
                     </MenuItem>
-                    <MenuItem Header="Operacje grupowe…" Command="{Binding DataContext.BatchCommand}">
+                    <MenuItem Header="{loc:Text UI.BatchOperationsMenu}" Command="{Binding DataContext.BatchCommand}">
                         <MenuItem.Icon>
                             <materialDesign:PackIcon Kind="ImageMultipleOutline"/>
                         </MenuItem.Icon>
                     </MenuItem>
-                    <MenuItem Header="Zmień nazwę" Click="MenuItem_Rename">
+                    <MenuItem Header="{loc:Text UI.Rename}" Click="MenuItem_Rename">
                         <MenuItem.Icon>
                             <materialDesign:PackIcon Kind="RenameOutline" />
                         </MenuItem.Icon>
                     </MenuItem>
 
-                    <MenuItem Header="Usuń" 
+                    <MenuItem Header="{loc:Text UI.Delete}"
                               Command="{Binding Path=DataContext.Files.RecycleCommand}"
                               CommandParameter="{Binding Path=SelectedItems}">                        
                         <MenuItem.Icon>
                             <materialDesign:PackIcon Kind="DeleteRestore" />
                         </MenuItem.Icon>
                     </MenuItem>
-                    <MenuItem Header="Wytnij" Command="{Binding Path=DataContext.Files.CutCommand}"
+                    <MenuItem Header="{loc:Text UI.Cut}" Command="{Binding Path=DataContext.Files.CutCommand}"
                                             CommandParameter="{Binding Path=SelectedItems}">
                         <MenuItem.Icon>
                             <materialDesign:PackIcon Kind="ContentCut" />
                         </MenuItem.Icon>
                     </MenuItem>
-                    <MenuItem Header="Kopiuj" 
+                    <MenuItem Header="{loc:Text UI.Copy}"
                               Command="{Binding Path=DataContext.Files.CopyCommand}"
                                 CommandParameter="{Binding Path=SelectedItems}">
                         <MenuItem.Icon>
                             <materialDesign:PackIcon Kind="ContentCopy" />
                         </MenuItem.Icon>
                     </MenuItem>
-                    <MenuItem Header="Wklej" Command="{Binding Path=DataContext.Files.PasteCommand}">
+                    <MenuItem Header="{loc:Text UI.Paste}" Command="{Binding Path=DataContext.Files.PasteCommand}">
                         <MenuItem.Icon>
                             <materialDesign:PackIcon Kind="ContentPaste" />
                         </MenuItem.Icon>
                     </MenuItem>
-                    <MenuItem Header="Odśwież" Command="{Binding Path=DataContext.MenuRefreshCommand}" >
+                    <MenuItem Header="{loc:Text UI.Refresh}" Command="{Binding Path=DataContext.MenuRefreshCommand}" >
                         <MenuItem.Icon>
                             <materialDesign:PackIcon Kind="Refresh" />
                         </MenuItem.Icon>
@@ -331,12 +332,12 @@
                                         </Style.Triggers>
                                     </Style>
                                 </Border.Style>
-                                <TextBlock Text="{Binding DuplicateGroup, StringFormat='Grupa {0}'}" FontSize="11" Foreground="White"/>
+                                <TextBlock FontSize="11" Foreground="White"><Run Text="{loc:Text UI.Group}"/><Run Text=" "/><Run Text="{Binding DuplicateGroup, Mode=OneWay}"/></TextBlock>
                             </Border>
                             <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="4"
                                     Background="#DC321056" Padding="4,1" CornerRadius="3" IsHitTestVisible="False"
                                     Visibility="{Binding HasExif, Converter={StaticResource ExifVisible}}">
-                                <TextBlock Text="EXIF" Foreground="White" FontSize="10" FontWeight="SemiBold"/>
+                                <TextBlock Text="{loc:Text UI.Exif}" Foreground="White" FontSize="10" FontWeight="SemiBold"/>
                             </Border>
                         </Grid>
                         <Grid Style="{StaticResource ThumbnailCaptionArea}"

@@ -93,9 +93,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private async Task ResetPreferencesAsync()
     {
-        if (dialogs.Show(new("Przywrócić ustawienia?", "Przywrócone zostaną domyślne filtry, sortowanie, motyw i paski interfejsu. " +
-            "Wykluczenia zostaną wyczyszczone. Lista przeglądanych katalogów, położenie okna i pliki pozostaną bez zmian.",
-            "Przywróć")) == DialogChoice.Accept) await SaveAsync(true);
+        if (dialogs.Show(new(Txt.Get("Message.RestoreDefaults"), Txt.Get("Message.DefaultFiltersSortingThemeAndToolbars") +
+            Txt.Get("Message.ExclusionsWillBeClearedWatchedFolders"),
+            Txt.Get("UI.Restore"))) == DialogChoice.Accept) await SaveAsync(true);
     }
 
     /// <summary>Aktualizuje widoki dopiero po poprawnym zapisie pliku INI.</summary>
@@ -108,7 +108,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
-            FilterStatus = "Nie zapisano zmian. " + ex.Message;
+            FilterStatus = Txt.Get("Message.ChangesNotSaved") + ex.Message;
             return;
         }
         LoadFilters();
@@ -127,9 +127,9 @@ public sealed partial class SettingsViewModel : ObservableObject
             OnPropertyChanged(nameof(AutoRotateExif));
             OnPropertyChanged(nameof(DropCollor));
         }
-        FilterStatus = "Odświeżanie katalogów…";
+        FilterStatus = Txt.Get("Message.RefreshingFolders");
         await refresh(reset);
-        FilterStatus = reset ? "Przywrócono ustawienia domyślne." : "Filtry zostały zapisane.";
+        FilterStatus = reset ? Txt.Get("Message.DefaultsRestored") : Txt.Get("Message.FiltersSaved");
     }
 
     /// <summary>Bieżący katalog roboczy procesu.</summary>
@@ -258,17 +258,17 @@ public sealed partial class SettingsViewModel : ObservableObject
         string target = BrokerFile.GetUserAppDataPath;
         if (Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory).Equals(target, StringComparison.OrdinalIgnoreCase)) return;
         if (OtherInstance()) return;
-        if (dialogs.Show(new("Odinstalować program?", $"Pliki aplikacji trafią do Kosza. Ustawienia i biblioteka zdjęć pozostaną na miejscu.\n\n{target}",
-            "Odinstaluj", destructive: true)) != DialogChoice.Accept) return;
+        if (dialogs.Show(new(Txt.Get("Message.UninstallApplication"), Txt.Get("Message.ApplicationFilesWillMoveToThe", target),
+            Txt.Get("UI.Uninstall"), destructive: true)) != DialogChoice.Accept) return;
         try
         {
             InstallationService.Uninstall();
             RefreshCommands();
-            dialogs.Show(new("Odinstalowano program", "Usunięto pliki programu z profilu użytkownika."));
+            dialogs.Show(new(Txt.Get("Message.ApplicationUninstalled"), Txt.Get("Message.ApplicationFilesRemovedFromUserProfile")));
         }
         catch (Exception ex)
         {
-            dialogs.Show(new("Odinstalowanie przerwane", ex.Message, error: true));
+            dialogs.Show(new(Txt.Get("Message.UninstallInterrupted"), ex.Message, error: true));
         }
     }
 
@@ -281,8 +281,8 @@ public sealed partial class SettingsViewModel : ObservableObject
             string exe = InstallationService.Install(out string? previous);
             settings.Version = Version;
             RefreshCommands();
-            if (update) dialogs.Show(new("Aktualizacja zakończona",
-                $"Zainstalowano wersję {Version}. Aby wrócić do poprzedniej, zamknij program, uruchom kopię i wybierz aktualizację z jej katalogu.\n\nKopia: {previous}"));
+            if (update) dialogs.Show(new(Txt.Get("Message.UpdateComplete"),
+                Txt.Get("Message.Version0InstalledToRevertClose", Version, previous)));
             if (!update)
             {
                 Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = target });
@@ -291,7 +291,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            dialogs.Show(new("Nie ukończono instalacji", ex.Message, error: true));
+            dialogs.Show(new(Txt.Get("Message.InstallationIncomplete"), ex.Message, error: true));
         }
     }
 
@@ -299,9 +299,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanManage))]
     private void Update()
     {
-        if (!OtherInstance() && dialogs.Show(new("Zaktualizować instalację?",
-            $"{StatusVersion}\n\nBieżący pakiet zastąpi program w profilu. Ustawienia i biblioteka zostaną zachowane.",
-            "Aktualizuj")) == DialogChoice.Accept) MovingFilesUI(true);
+        if (!OtherInstance() && dialogs.Show(new(Txt.Get("Message.UpdateInstallation"),
+            Txt.Get("Message.ConfirmPackageUpdate", StatusVersion),
+            Txt.Get("Message.Update"))) == DialogChoice.Accept) MovingFilesUI(true);
     }
 
     /// <summary>Nie podmienia plików podczas pracy drugiej instancji.</summary>
@@ -312,7 +312,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         try
         {
             if (!processes.Any(p => p.Id != current.Id)) return false;
-            dialogs.Show(new("Instalacja programu", "Zamknij pozostałe okna programu i ponów operację."));
+            dialogs.Show(new(Txt.Get("Message.ApplicationInstallation"), Txt.Get("Message.CloseOtherApplicationWindowsAndTry")));
             return true;
         }
         finally { foreach (var process in processes) process.Dispose(); }
@@ -324,7 +324,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     private void ShortcutCall()
     {
         try { InstallationService.CreateShortcut(); }
-        catch (Exception ex) { dialogs.Show(new("Nie utworzono skrótu", ex.Message, error: true)); }
+        catch (Exception ex) { dialogs.Show(new(Txt.Get("Message.ShortcutErrorTitle"), ex.Message, error: true)); }
     }
 
     private bool CanCreateShortcut() => InstallationService.Complete(InstallPath, BrokerFile.GetProjectName);
@@ -334,7 +334,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     private void OpenExplorer(string? path)
     {
         try { Process.Start(new ProcessStartInfo("explorer.exe") { ArgumentList = { path ?? InstallPath } }); }
-        catch (Exception ex) { dialogs.Show(new("Nie otwarto folderu", ex.Message, error: true)); }
+        catch (Exception ex) { dialogs.Show(new(Txt.Get("Message.CouldNotOpenFolder"), ex.Message, error: true)); }
     }
     /// <summary>Stosuje obrót i odbicie EXIF do miniatur i pełnego ekranu.</summary>
     public bool AutoRotateExif

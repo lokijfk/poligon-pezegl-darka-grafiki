@@ -15,9 +15,9 @@ internal sealed partial class DialogViewModel(string title, string message, stri
     public bool CanAccept => ActionLabel != null;
     public bool CanDiscard { get; } = allowDiscard;
     public bool Destructive { get; } = destructive;
-    public string CancelLabel => CanAccept ? "Anuluj" : "Zamknij";
+    public string CancelLabel => CanAccept ? Txt.Get("Message.Cancel") : Txt.Get("UI.Close");
     public string Icon => Destructive || error ? "AlertOutline" : "InformationOutline";
-    public string Category => error ? "BŁĄD" : Destructive ? "UWAGA" : CanAccept ? "POTWIERDZENIE" : "INFORMACJA";
+    public string Category => error ? Txt.Get("Message.ErrorCategory") : Destructive ? Txt.Get("UI.Warning") : CanAccept ? Txt.Get("UI.Confirm") : Txt.Get("UI.Notice");
 
     /// <summary>Widok kończy sesję po odebraniu decyzji.</summary>
     internal event Action<DialogChoice>? Completed;

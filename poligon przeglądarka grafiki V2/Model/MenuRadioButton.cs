@@ -13,6 +13,15 @@ public partial class MenuRadioButton : ObservableObject
     [ObservableProperty]
     private string _Name;
 
+    /// <summary>Tłumaczenie etykiety jest niezależne od wartości sortowania zapisanej w INI.</summary>
+    public string Caption => Name switch
+    {
+        "Nazwa" => Txt.Get("UI.Name"), "Data" => Txt.Get("UI.Date"), "Wielkość" => Txt.Get("UI.Size"),
+        "Rosnąco" => Txt.Get("UI.Ascending"), "Malejąco" => Txt.Get("UI.Descending"), _ => Name
+    };
+
+    internal void RefreshCaption() => OnPropertyChanged(nameof(Caption));
+
     /// <summary>Stan zaznaczenia.</summary>
     [ObservableProperty]
     private bool _IsChecked;

@@ -44,7 +44,7 @@ internal static class SafeFiles
         {
             ".jpg" or ".jpeg" => new JpegBitmapEncoder { QualityLevel = quality },
             ".png" => new PngBitmapEncoder(),
-            _ => throw new NotSupportedException("Wybierz Zapisz jako i format JPG, JPEG lub PNG.")
+            _ => throw new NotSupportedException(Txt.Get("Message.ChooseSaveAsAndSelectJpg"))
         };
         encoder.Frames.Add(BitmapFrame.Create(image, null, null, null));
         Write(path, stream =>
@@ -70,7 +70,7 @@ internal static class SafeFiles
         token.ThrowIfCancellationRequested();
         path = Path.GetFullPath(path);
         bool replace = File.Exists(path);
-        if (replace && !overwrite) throw new IOException("Plik docelowy już istnieje.");
+        if (replace && !overwrite) throw new IOException(Txt.Get("Message.TheDestinationFileAlreadyExists"));
         if (replace) RejectLink(path);
         string temp = Path.Combine(Path.GetDirectoryName(path)!, Path.GetRandomFileName());
         bool owned = false;
@@ -102,9 +102,9 @@ internal static class SafeFiles
     {
         if (string.IsNullOrWhiteSpace(name) || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 ||
             name.EndsWith('.') || name.EndsWith(' '))
-            throw new ArgumentException("Podaj samą nazwę bez ścieżki, końcowej kropki lub spacji.");
+            throw new ArgumentException(Txt.Get("Message.EnterAFileNameWithoutA"));
         string parent = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(Path.GetFullPath(source)))
-            ?? throw new IOException("Nie można zmienić nazwy dysku.");
+            ?? throw new IOException(Txt.Get("Message.CannotRenameADrive"));
         string target = Path.Combine(parent, name);
         if (directory) Directory.Move(source, target);
         else File.Move(source, target);
@@ -119,7 +119,7 @@ internal static class SafeFiles
         FileSystemInfo entry = attributes.HasFlag(FileAttributes.Directory)
             ? new DirectoryInfo(path) : new FileInfo(path);
         if (entry.LinkTarget != null)
-            throw new IOException($"Operacja na dowiązaniu jest niedozwolona: {path}");
+            throw new IOException(Txt.Get("Message.OperationsOnLinksAreNotAllowed", path));
     }
 
     /// <summary>Przenosi lub kopiuje katalog, chroniąc przed zapisem we własnym poddrzewie.</summary>
@@ -134,8 +134,8 @@ internal static class SafeFiles
         if (Directory.GetParent(source) == null ||
             destination.Equals(source, StringComparison.OrdinalIgnoreCase) ||
             destination.StartsWith(source + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-            throw new IOException("Nie można przenieść dysku ani folderu do siebie lub własnego podfolderu.");
-        if (Path.Exists(destination)) throw new IOException($"Cel już istnieje: {destination}");
+            throw new IOException(Txt.Get("Message.CannotMoveADriveOrMove"));
+        if (Path.Exists(destination)) throw new IOException(Txt.Get("Message.DestinationAlreadyExists0", destination));
 
         if (!copy && string.Equals(Path.GetPathRoot(source), Path.GetPathRoot(destination), StringComparison.OrdinalIgnoreCase))
         {
@@ -145,7 +145,7 @@ internal static class SafeFiles
 
         // Między dyskami źródło pozostaje nienaruszone aż do publikacji całej kopii.
         string staging = Path.Combine(Path.GetDirectoryName(destination)!, Path.GetRandomFileName());
-        if (Path.Exists(staging)) throw new IOException("Katalog roboczy już istnieje.");
+        if (Path.Exists(staging)) throw new IOException(Txt.Get("Message.WorkingFolderAlreadyExists"));
         try
         {
             CopyTree(source, staging);
@@ -154,7 +154,7 @@ internal static class SafeFiles
         }
         catch (Exception ex)
         {
-            throw new IOException($"Przerwano kopiowanie. Sprawdź katalog roboczy {staging}. {ex.Message}", ex);
+            throw new IOException(Txt.Get("Message.CopyInterruptedCheckTheWorkingFolder", staging, ex.Message), ex);
         }
         try
         {
@@ -162,7 +162,7 @@ internal static class SafeFiles
         }
         catch (Exception ex)
         {
-            throw new IOException($"Kopia gotowa w {destination}. Sprawdź źródło {source}: {ex.Message}", ex);
+            throw new IOException(Txt.Get("Message.CopyReadyIn0CheckSource", destination, source, ex.Message), ex);
         }
     }
 
@@ -193,7 +193,7 @@ internal static class SafeFiles
             else File.Copy(item.Path, dest);
         }
         if (!entries.SequenceEqual(Snapshot(source)))
-            throw new IOException("Zawartość źródła zmieniła się podczas kopiowania.");
+            throw new IOException(Txt.Get("Message.SourceContentsChangedDuringCopying"));
     }
 
     /// <summary>Przygotowuje instalację w oddzielnym katalogu i zachowuje pliki INI poprzedniej wersji.</summary>
@@ -212,7 +212,7 @@ internal static class SafeFiles
         target = Path.TrimEndingDirectorySeparator(Path.GetFullPath(target));
         if (source.Equals(target, StringComparison.OrdinalIgnoreCase) ||
             source.StartsWith(target + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-            throw new IOException("Uruchom instalator spoza katalogu instalacji.");
+            throw new IOException(Txt.Get("Message.RunTheInstallerFromOutsideThe"));
 
         string staging = target + ".new-" + Guid.NewGuid().ToString("N");
         string backup = target + ".backup-" + Guid.NewGuid().ToString("N");
@@ -236,7 +236,9 @@ internal static class SafeFiles
             }
             CopyTree(Path.Combine(source, "Config"), Path.Combine(staging, "Config"));
             if (!File.Exists(Path.Combine(staging, "Config", "default.ini")))
-                throw new IOException("Brak konfiguracji domyślnej.");
+                throw new IOException(Txt.Get("Message.MissingDefaultConfiguration"));
+            if (Directory.Exists(Path.Combine(source, "Languages")))
+                CopyTree(Path.Combine(source, "Languages"), Path.Combine(staging, "Languages"));
             if (Directory.Exists(Path.Combine(source, "Img")))
                 CopyTree(Path.Combine(source, "Img"), Path.Combine(staging, "Img"));
             if (existing)
@@ -257,7 +259,7 @@ internal static class SafeFiles
         }
         catch (Exception ex)
         {
-            throw new IOException($"{ex.Message}\nKatalog roboczy: {staging}\nKopia poprzedniej wersji: {backup}", ex);
+            throw new IOException(Txt.Get("Message.InstallationRollback", ex.Message, staging, backup), ex);
         }
         previous = existing ? backup : null;
         return Path.Combine(target, name + ".exe");

@@ -27,17 +27,17 @@ internal static class InstallationService
     /// <summary>Pokazuje wersję znajdującą się na dysku bez wnioskowania o dostępności aktualizacji w sieci.</summary>
     internal static string Status()
     {
-        if (RunningFromTarget) return $"Wersja {Version} · uruchomiono z profilu użytkownika";
+        if (RunningFromTarget) return Txt.Get("Message.Version0RunningFromUserProfile", Version);
         string name = BrokerFile.GetProjectName;
-        if (!Complete(Target, name)) return $"Wersja {Version} · brak pełnej instalacji w profilu";
+        if (!Complete(Target, name)) return Txt.Get("Message.Version0NoCompleteInstallationIn", Version);
         try
         {
             string? installed = FileVersionInfo.GetVersionInfo(Path.Combine(Target, name + ".dll")).ProductVersion?.Split('+')[0];
-            return $"Wersja pakietu: {Version} · w profilu: {installed ?? "nieznana"}";
+            return Txt.Get("Message.PackageVersion0Installed1", Version, installed ?? Txt.Get("UI.Unknown"));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
         {
-            return $"Wersja {Version} · nie odczytano wersji w profilu";
+            return Txt.Get("Message.Version0CouldNotReadInstalled", Version);
         }
     }
 
@@ -46,7 +46,7 @@ internal static class InstallationService
     {
         string name = BrokerFile.GetProjectName;
         if (!Complete(AppContext.BaseDirectory, name))
-            throw new IOException("Niepełny pakiet. Rozpakuj całe archiwum wydania do osobnego katalogu.");
+            throw new IOException(Txt.Get("Message.IncompletePackageExtractTheEntireRelease"));
         return SafeFiles.Install(AppContext.BaseDirectory, Target, name, Dependencies, out previous);
     }
 
@@ -54,30 +54,31 @@ internal static class InstallationService
     internal static IEnumerable<string> ProgramFiles(string target, string name)
     {
         if (!Directory.Exists(target) || File.GetAttributes(target).HasFlag(FileAttributes.ReparsePoint))
-            throw new IOException("Nieprawidłowy katalog instalacji.");
-        foreach (var subfolder in new[] { "Config", "Img" })
+            throw new IOException(Txt.Get("Message.InvalidInstallationFolder"));
+        foreach (var subfolder in new[] { "Config", "Img", "Languages" })
         {
             var directory = Path.Combine(target, subfolder);
             if (Directory.Exists(directory) && File.GetAttributes(directory).HasFlag(FileAttributes.ReparsePoint))
-                throw new IOException("Katalog instalacji zawiera dowiązanie: " + directory);
+                throw new IOException(Txt.Get("Message.InstallationFolderContainsALink") + directory);
         }
         return new[] { name + ".exe", name + ".dll", name + ".deps.json", name + ".runtimeconfig.json",
             Path.Combine("Config", "default.ini"), Path.Combine("Img", "73042biohazard_109537(1).ico") }
+            .Concat(Localization.Files.Select(file => Path.Combine("Languages", file)))
             .Concat(Dependencies).Select(file => Path.Combine(target, file)).Where(File.Exists);
     }
 
     internal static void Uninstall()
     {
-        if (RunningFromTarget) throw new InvalidOperationException("Program działa z katalogu instalacji.");
+        if (RunningFromTarget) throw new InvalidOperationException(Txt.Get("Message.TheAppIsRunningFromThe"));
         foreach (string file in ProgramFiles(Target, BrokerFile.GetProjectName))
-            if (!BrokerFile.DeleteFile(file)) throw new IOException($"Nie usunięto {file}");
+            if (!BrokerFile.DeleteFile(file)) throw new IOException(Txt.Get("Message.CouldNotDelete0", file));
     }
 
     internal static void CreateShortcut()
     {
         string exe = Path.Combine(Target, BrokerFile.GetProjectName + ".exe");
         string link = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Desktop), BrokerFile.GetProjectName + ".lnk");
-        if (!File.Exists(exe)) throw new FileNotFoundException("Nie znaleziono aplikacji.", exe);
+        if (!File.Exists(exe)) throw new FileNotFoundException(Txt.Get("Message.ApplicationNotFound"), exe);
         Shortcut.Create(link, exe, string.Empty, Target, BrokerFile.GetProjectName, string.Empty, exe);
     }
 }

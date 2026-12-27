@@ -234,7 +234,23 @@ internal static class Program
         await WaitFor(() => settings.IsLoaded);
         var sections = ((System.Windows.Controls.StackPanel)settings.FindName("Sections"))
             .Children.OfType<System.Windows.Controls.Expander>().ToArray();
-        Check(sections.Length == 5 && sections.All(s => !s.IsExpanded), "ustawienia startują zwinięte");
+        Check(sections.Length == 6 && sections.All(s => !s.IsExpanded), "ustawienia startują zwinięte");
+        var picker = (System.Windows.Controls.ComboBox)settings.FindName("LanguagePicker");
+        sections.Last().IsExpanded = true;
+        foreach (var (code, language, filters) in new[]
+        {
+            ("en-US", "Application language", "Photo and folder filters"),
+            ("uk-UA", "Мова програми", "Photo and folder filters"),
+            ("ja-JP", "表示言語", "Photo and folder filters"),
+            ("pl-PL", "Język aplikacji", "Filtry zdjęć i katalogów")
+        })
+        {
+            picker.SelectedItem = vm.Preferences.Languages.Single(pack => pack.Code == code);
+            await WaitFor(() => Equals(sections.Last().Header, language));
+            Check(Equals(sections.First().Header, filters) && new BrokerIni().LanguageCode == code,
+                $"język {code} bez restartu, tekst zastępczy i zapis w INI");
+        }
+        sections.Last().IsExpanded = false;
         var badge = (FrameworkElement)window.FindName("UpdateBadge");
         Check(!vm.Preferences.CheckOnStartup && vm.Preferences.UpdateStatus == "" &&
             badge.Visibility == Visibility.Collapsed && !vm.Preferences.DownloadUpdateCommand.CanExecute(null) &&
@@ -248,7 +264,7 @@ internal static class Program
         await WaitFor(() => updateMessage.FontWeight != FontWeights.Bold);
         vm.Preferences.UpdateAvailable = true;
         await WaitFor(() => badge.Visibility == Visibility.Visible);
-        Check(sections.Last().Header.ToString()!.Contains("Dostępna") && sections.All(s => !s.IsExpanded),
+        Check(sections.Any(s => s.Header.ToString()!.Contains("Dostępna")) && sections.All(s => !s.IsExpanded),
             "znacznik aktualizacji nie rozwija ustawień");
         vm.Preferences.UpdateAvailable = false;
         vm.Preferences.CheckOnStartup = true;

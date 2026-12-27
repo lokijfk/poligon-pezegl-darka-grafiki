@@ -21,21 +21,21 @@ internal static class BatchService
     /// <summary>Ustala nazwy przed pierwszą zmianą na dysku, również dla plików z różnych podkatalogów.</summary>
     internal static BatchPlan Prepare(string[] sources, BatchOptions options, CancellationToken token)
     {
-        if (sources.Length == 0) throw new ArgumentException("Zaznacz zdjęcia w galerii.");
+        if (sources.Length == 0) throw new ArgumentException(Txt.Get("Message.SelectPhotosInTheGallery"));
         if (options is RenameOptions rename)
         {
             if (string.IsNullOrWhiteSpace(rename.Prefix) || rename.Prefix.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 ||
                 rename.Prefix.Contains('.') || rename.Prefix != rename.Prefix.Trim())
-                throw new ArgumentException("Podaj początek nazwy bez kropek, ścieżki i skrajnych spacji.");
+                throw new ArgumentException(Txt.Get("Message.EnterAPrefixWithoutDotsPaths"));
             if (rename.Start < 0 || (long)rename.Start + sources.Length - 1 > int.MaxValue)
-                throw new ArgumentException("Nieprawidłowy zakres numeracji.");
+                throw new ArgumentException(Txt.Get("Message.InvalidNumberingRange"));
         }
         if (options is ExportOptions export)
         {
             if (!Path.IsPathFullyQualified(export.Folder) || !Directory.Exists(export.Folder))
-                throw new ArgumentException("Wybierz istniejący katalog docelowy.");
+                throw new ArgumentException(Txt.Get("Message.ChooseAnExistingDestinationFolder"));
             if (export.LongEdge is < 1 or > 32768 || export.Quality is < 1 or > 100)
-                throw new ArgumentException("Dłuższy bok musi mieć 1–32 768 px, a jakość JPEG 1–100.");
+                throw new ArgumentException(Txt.Get("Message.TheLongestSideMustBe1"));
         }
         var reserved = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -44,16 +44,16 @@ internal static class BatchService
         {
             token.ThrowIfCancellationRequested();
             var file = new FileInfo(sources[i]);
-            if (!seen.Add(file.FullName)) throw new ArgumentException("Powtórzony plik: " + file.FullName);
-            if (!file.Exists) throw new IOException("Brak pliku: " + file.FullName);
+            if (!seen.Add(file.FullName)) throw new ArgumentException(Txt.Get("Message.DuplicateFile") + file.FullName);
+            if (!file.Exists) throw new IOException(Txt.Get("Message.MissingFile") + file.FullName);
             string target;
             if (options is RenameOptions names)
             {
                 string name = $"{names.Prefix}_{names.Start + i:D4}{file.Extension}";
-                if (name.Length > 255) throw new ArgumentException("Za długa nazwa pliku: " + name);
+                if (name.Length > 255) throw new ArgumentException(Txt.Get("Message.FileNameTooLong") + name);
                 target = Path.Combine(file.DirectoryName!, name);
                 if (Path.Exists(target) || !reserved.Add(target))
-                    throw new IOException($"Nazwa zajęta: {target}. Zmień początek nazwy lub numer startowy.");
+                    throw new IOException(Txt.Get("Message.NameInUse0ChangeThe", target));
             }
             else
             {
@@ -66,7 +66,7 @@ internal static class BatchService
                     token.ThrowIfCancellationRequested();
                     target = Path.Combine(destination.Folder, $"{stem} ({n}){extension}");
                 }
-                if (Path.GetFileName(target).Length > 255) throw new ArgumentException("Za długa nazwa: " + target);
+                if (Path.GetFileName(target).Length > 255) throw new ArgumentException(Txt.Get("Message.NameTooLong") + target);
             }
             items[i] = new(file.FullName, target, file.Length, file.LastWriteTimeUtc);
         }
@@ -85,7 +85,7 @@ internal static class BatchService
             {
                 var file = new FileInfo(item.Source);
                 if (!file.Exists || file.Length != item.Size || file.LastWriteTimeUtc != item.Modified)
-                    throw new IOException("Plik zniknął lub zmienił się po przygotowaniu podglądu.");
+                    throw new IOException(Txt.Get("Message.TheFileDisappearedOrChangedAfter"));
                 token.ThrowIfCancellationRequested();
                 if (plan.Options is ExportOptions options) Export(item, options, token);
                 else SafeFiles.Rename(item.Source, Path.GetFileName(item.Target), false);
@@ -110,9 +110,9 @@ internal static class BatchService
         using var input = File.OpenRead(item.Source);
         var exif = ExifBlock.Preview(input, out bool invalid);
         if (invalid && options.PreserveExif)
-            throw new InvalidDataException("Uszkodzony EXIF. Możesz wyłączyć jego zachowanie.");
+            throw new InvalidDataException(Txt.Get("Message.DamagedExifYouCanTurnOff"));
         var decoder = BitmapDecoder.Create(input, BitmapCreateOptions.None, BitmapCacheOption.None);
-        if (decoder.Frames.Count != 1) throw new NotSupportedException("Eksport obsługuje tylko obrazy jednoklatkowe.");
+        if (decoder.Frames.Count != 1) throw new NotSupportedException(Txt.Get("Message.ExportSupportsSingleFrameImagesOnly"));
         var image = ImageEdits.Orient(decoder.Frames[0], exif?.Orientation ?? 1);
         int width = image.PixelWidth, height = image.PixelHeight;
         if (options.LongEdge is int limit && Math.Max(width, height) > limit)

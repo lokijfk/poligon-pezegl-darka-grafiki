@@ -1,0 +1,33 @@
+# UTF-8
+[Language]
+Name=Українська
+Code=uk-UA
+Author=Poligon
+
+[Message]
+Cancel=Скасувати
+
+[UI]
+About=Про програму
+AboutMenu=Про програму
+AddFolder=Додати папку
+Appearance=Вигляд
+Clear=Очистити
+Close=Закрити
+ComparePhotos=Порівняти фото
+Copy=Копіювати
+DarkTheme=Темна тема
+Delete=Видалити
+Editor=Редактор
+Favorites=Вибране
+Folder=Відкрити папку мов
+Language=Мова програми
+Library=Бібліотека
+Open=Відкрити
+Paste=Вставити
+Reload=Оновити мови
+Save=Зберегти
+Search=Пошук
+Settings=Налаштування
+Tags=Теги
+ThumbnailView=Перегляд мініатюр

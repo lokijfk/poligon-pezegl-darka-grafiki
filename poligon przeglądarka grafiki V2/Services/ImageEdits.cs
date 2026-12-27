@@ -24,7 +24,7 @@ internal static class ImageEdits
     internal static BitmapSource Scale(BitmapSource source, int width, int height)
     {
         if (width <= 0 || height <= 0 || width > 32768 || height > 32768 || (long)width * height > MaxPixels)
-            throw new ArgumentException("Podaj wymiary od 1 do 32 768 px, łącznie do 64 mln pikseli.");
+            throw new ArgumentException(Txt.Get("Message.EnterDimensionsBetween1And32"));
         return new TransformedBitmap(source, new ScaleTransform(
             (double)width / source.PixelWidth, (double)height / source.PixelHeight));
     }

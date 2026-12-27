@@ -63,7 +63,7 @@ public sealed partial class FileOperationsViewModel : ObservableObject
         string[] paths = Selection(parameter).Select(photo => photo.Path).ToArray();
         if (paths.Length == 0) return;
         try { Clipboard.SetDataObject(clipboard.Prepare(paths, cut), true); }
-        catch (Exception ex) { Report(ex, "Nie zapisano danych w schowku"); }
+        catch (Exception ex) { Report(ex, Txt.Get("Message.CouldNotWriteToClipboard")); }
         RefreshClipboard();
     }
 
@@ -107,7 +107,7 @@ public sealed partial class FileOperationsViewModel : ObservableObject
                 clipboard.Read(Clipboard.GetDataObject(), settings.ImageExtensions).Move)
                 Clipboard.Clear();
         }
-        catch (Exception ex) { Report(ex, "Nie wklejono plików"); }
+        catch (Exception ex) { Report(ex, Txt.Get("Message.CouldNotPasteFiles")); }
         RefreshClipboard();
     }
 
@@ -147,7 +147,7 @@ public sealed partial class FileOperationsViewModel : ObservableObject
                     if (!copy && Path.GetDirectoryName(path) is string parent) changed.Add(parent);
                 }
             }
-            catch (Exception ex) { Report(ex, "Nie ukończono operacji na pliku lub folderze"); }
+            catch (Exception ex) { Report(ex, Txt.Get("Message.FileOrFolderOperationIncomplete")); }
         }
 
         if (moved.Count != 0) gallery.Library?.Relocate(moved);
@@ -175,7 +175,7 @@ public sealed partial class FileOperationsViewModel : ObservableObject
     {
         if (string.IsNullOrEmpty(path)) return;
         try { Clipboard.SetText(path); }
-        catch (System.Runtime.InteropServices.ExternalException ex) { Report(ex, "Nie skopiowano ścieżki"); }
+        catch (System.Runtime.InteropServices.ExternalException ex) { Report(ex, Txt.Get("Message.CouldNotCopyPath")); }
     }
 
     private static bool HasPath(string? path) => !string.IsNullOrEmpty(path);
@@ -198,7 +198,7 @@ public sealed partial class FileOperationsViewModel : ObservableObject
                 reload(tree.SelectedItem);
             }
         }
-        catch (Exception ex) { Report(ex, "Błąd zmiany nazwy pliku"); }
+        catch (Exception ex) { Report(ex, Txt.Get("Message.FileRenameError")); }
     }
 
     /// <summary>Przenosi zaznaczone zdjęcia do Kosza.</summary>
@@ -214,9 +214,9 @@ public sealed partial class FileOperationsViewModel : ObservableObject
     {
         if (parameter is not System.Collections.IList) return;
         var photos = Selection(parameter);
-        if (photos.Length > 0 && dialogs.Show(new("Trwale usunąć zdjęcia?",
-            $"Liczba zaznaczonych plików: {photos.Length}. Pliki zostaną usunięte z pominięciem Kosza. Tej operacji nie można cofnąć.",
-            "Usuń trwale", destructive: true)) == DialogChoice.Accept)
+        if (photos.Length > 0 && dialogs.Show(new(Txt.Get("Message.PermanentlyDeletePhotos"),
+            Txt.Get("Message.SelectedFiles0FilesWillBypass", photos.Length),
+            Txt.Get("Message.DeletePermanently"), destructive: true)) == DialogChoice.Accept)
             DeleteFile(photos, true);
     }
 
@@ -232,7 +232,7 @@ public sealed partial class FileOperationsViewModel : ObservableObject
                 removed.Add((photo.Path, null));
                 changed |= gallery.Photos.Remove(photo);
             }
-            else dialogs.Show(new("Nie usunięto pliku", photo.Path, error: true));
+            else dialogs.Show(new(Txt.Get("Message.CouldNotDeleteFile"), photo.Path, error: true));
         }
         if (removed.Count != 0) gallery.Library?.Relocate(removed);
         if (changed && gallery.IsFiltered) { RefreshResults(photos); return; }
@@ -268,7 +268,7 @@ public sealed partial class FileOperationsViewModel : ObservableObject
             parent.IsExpanded = true;
             return child;
         }
-        catch (Exception ex) { Report(ex, "Nie utworzono folderu"); return null; }
+        catch (Exception ex) { Report(ex, Txt.Get("Message.CouldNotCreateFolder")); return null; }
     }
 
     /// <summary>Sprawdza, czy zaznaczenie wskazuje dany katalog lub jego potomka.</summary>
@@ -309,7 +309,7 @@ public sealed partial class FileOperationsViewModel : ObservableObject
             if (!filter.Show(node)) Prune(node, filter);
             else if (selected) SelectFolder(node);
         }
-        catch (Exception ex) { Report(ex, "Błąd zmiany nazwy folderu"); }
+        catch (Exception ex) { Report(ex, Txt.Get("Message.FolderRenameError")); }
     }
 
     /// <summary>Ukrywa pustą gałąź bez usuwania zapisanego katalogu głównego.</summary>
@@ -353,7 +353,7 @@ public sealed partial class FileOperationsViewModel : ObservableObject
             if (ContainsSelection(node)) SelectFolder(node.Parent);
             Detach(node);
         }
-        catch (Exception ex) { Report(ex, "Nie usunięto folderu"); }
+        catch (Exception ex) { Report(ex, Txt.Get("Message.CouldNotDeleteFolder")); }
     }
     private readonly IDialogService dialogs;
 }

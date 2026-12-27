@@ -11,14 +11,17 @@ namespace poligon_pezeglądarka_grafiki.ViewModel;
 internal sealed partial class PhotoDetailsViewModel : ObservableObject
 {
     internal sealed record Details(string File, string Status, string Fields, string? Map, PngAiData? Ai = null);
-    [ObservableProperty] private Details? info;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(StatusText), nameof(FileText))]
+    private Details? info;
+    public string StatusText => Info?.Status ?? Txt.Get("UI.Properties");
+    public string FileText => Info?.File ?? Txt.Get("UI.ChoosePhoto");
     private int revision;
 
     /// <summary>Pomija przelotne zaznaczenia i odrzuca spóźnione odpowiedzi.</summary>
     internal async Task SelectAsync(string? path)
     {
         int request = ++revision;
-        Info = string.IsNullOrEmpty(path) ? null : new(Path.GetFileName(path), "Odczyt…", "", null);
+        Info = string.IsNullOrEmpty(path) ? null : new(Path.GetFileName(path), Txt.Get("Message.Reading"), "", null);
         OpenMapCommand.NotifyCanExecuteChanged();
         if (string.IsNullOrEmpty(path)) return;
         await Task.Delay(100);
@@ -28,7 +31,7 @@ internal sealed partial class PhotoDetailsViewModel : ObservableObject
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or NotSupportedException or
             InvalidOperationException or FormatException or ArgumentException or System.Runtime.InteropServices.COMException)
         {
-            result = new(Path.GetFileName(path), "Nie można odczytać zdjęcia", ex.Message, null);
+            result = new(Path.GetFileName(path), Txt.Get("Message.CannotReadPhoto"), ex.Message, null);
         }
         if (request != revision) return;
         Info = result;
@@ -49,15 +52,15 @@ internal sealed partial class PhotoDetailsViewModel : ObservableObject
         var ai = decoder is PngBitmapDecoder ? PngAiData.Read(stream) : null;
         if (exif == null)
         {
-            string status = invalid ? "Uszkodzony EXIF" : decoder is PngBitmapDecoder or JpegBitmapDecoder || format == "WEBP"
-                ? "Brak EXIF" : "EXIF nieobsługiwany";
+            string status = invalid ? Txt.Get("Message.DamagedExif") : decoder is PngBitmapDecoder or JpegBitmapDecoder || format == "WEBP"
+                ? Txt.Get("Message.NoExif") : Txt.Get("Message.ExifUnsupported");
             return new(file, status, "", null, ai);
         }
         List<string> fields = [];
         string? map = null;
         try { map = exif.Describe(fields); }
         catch (Exception ex) when (ex is InvalidDataException or OverflowException) { invalid = true; }
-        return new(file, invalid ? "Niepełny EXIF" : "EXIF", string.Join("   ·   ", fields), map, ai);
+        return new(file, invalid ? Txt.Get("Message.IncompleteExif") : "EXIF", string.Join("   ·   ", fields), map, ai);
     }
 
     /// <summary>Kopiuje pełną treść wybranego pola, także przy skróconym podglądzie.</summary>
@@ -68,7 +71,7 @@ internal sealed partial class PhotoDetailsViewModel : ObservableObject
         try { System.Windows.Clipboard.SetText(item.Text); }
         catch (System.Runtime.InteropServices.COMException ex)
         {
-            new Services.DialogService().Show(new("Nie udało się skopiować danych AI", ex.Message, error: true));
+            new Services.DialogService().Show(new(Txt.Get("Message.CouldNotCopyAiData"), ex.Message, error: true));
         }
     }
 
@@ -82,7 +85,7 @@ internal sealed partial class PhotoDetailsViewModel : ObservableObject
         try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
-            new Services.DialogService().Show(new("Nie otwarto mapy", ex.Message, error: true));
+            new Services.DialogService().Show(new(Txt.Get("Message.CouldNotOpenMap"), ex.Message, error: true));
         }
     }
 }

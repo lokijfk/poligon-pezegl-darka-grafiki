@@ -106,7 +106,7 @@ public sealed partial class GalleryViewModel : ObservableObject
         results = null;
         IsFiltered = request != null && (query != null || Library?.Active == true);
         IsSearching = IsFiltered;
-        SearchStatus = IsFiltered ? "Wyszukiwanie…" : "";
+        SearchStatus = IsFiltered ? Txt.Get("Message.Searching") : "";
         Lock = Marker.End;
         nextFile = requestedEnd = FileLoaded = FilesToLoad = 0;
         galleryFiles = [];
@@ -153,7 +153,7 @@ public sealed partial class GalleryViewModel : ObservableObject
                 var progress = query?.Similar == null ? null : new Progress<(int Done, int Total)>(p =>
                 {
                     if (!token.IsCancellationRequested && IsSearching)
-                        SearchStatus = $"Porównywanie: {p.Done} / {p.Total}";
+                        SearchStatus = Txt.Get("Message.ComparisonProgress", p.Done, p.Total);
                 });
                 var found = query == null && paths == null ? null : await Task.Run(() => PhotoSearch.Find(request.Folder,
                     request.Filter, query ?? new SearchCriteria(), request.Sort, request.Direction, token, paths, orient, progress), token);
@@ -164,8 +164,8 @@ public sealed partial class GalleryViewModel : ObservableObject
                 IsSearching = false;
                 galleryFiles = files;
                 FilesToLoad = files.Length;
-                if (found != null) SearchStatus = (found.Scores == null ? $"Wyniki: {files.Length}" : $"Podobne: {found.Scores.Count}") +
-                    (found.Skipped > 0 ? $" · pominięto: {found.Skipped}" : "");
+                if (found != null) SearchStatus = (found.Scores == null ? Txt.Get("Message.Results0", files.Length) : Txt.Get("Message.Similar0", found.Scores.Count)) +
+                    (found.Skipped > 0 ? Txt.Get("Message.Skipped0", found.Skipped) : "");
                 else if (selected?.Path == request.Folder) selected.CountFiles = files.Length;
                 // Tylko standardowa galeria zgłasza żądania następnej strony.
                 requestedEnd = request.Paged ? Math.Min(PageSize, files.Length) : files.Length;
@@ -212,7 +212,7 @@ public sealed partial class GalleryViewModel : ObservableObject
             if (!token.IsCancellationRequested)
             {
                 IsSearching = false;
-                if (IsFiltered) SearchStatus = "Błąd wyszukiwania: " + ex.Message;
+                if (IsFiltered) SearchStatus = Txt.Get("Message.SearchError") + ex.Message;
                 Debug.WriteLine($"Ładowanie galerii {SelectedTreeItem}: {ex}");
             }
         }

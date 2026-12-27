@@ -82,7 +82,7 @@ public sealed partial class ViewWindowViewModel : ObservableObject, IDisposable
     private async Task LoadAsync(int target, bool slide)
     {
         int version = ++revision;
-        if (!slide) Status = "Wczytywanie…";
+        if (!slide) Status = Txt.Get("UI.Loading");
         if (owner != null)
         {
             while (target >= owner.Photos.Count && owner.Lock != Marker.End)
@@ -95,7 +95,7 @@ public sealed partial class ViewWindowViewModel : ObservableObject, IDisposable
             if (target >= owner.Photos.Count)
             {
                 requested = Index;
-                Status = "Nie udało się wczytać kolejnej strony.";
+                Status = Txt.Get("Message.CouldNotLoadTheNextPage");
                 return;
             }
             // Używamy tej samej blokady i zadania co panel miniatur.
@@ -124,7 +124,7 @@ public sealed partial class ViewWindowViewModel : ObservableObject, IDisposable
             OnPropertyChanged(nameof(CurrentPath));
             Caption = $"{target + 1} / {Total}     ·     {Path.GetFileName(path)}";
             Image = bitmap;
-            Status = bitmap == null ? "Nie można odczytać obrazu. Użyj strzałek, aby przejść dalej." : string.Empty;
+            Status = bitmap == null ? Txt.Get("Message.CannotReadImageUseTheArrow") : string.Empty;
         }
         finally { decoder.Release(); }
     }
@@ -167,7 +167,7 @@ public sealed partial class ViewWindowViewModel : ObservableObject, IDisposable
             }
             catch (Exception ex)
             {
-                new Services.DialogService().Show(new("Nie zaktualizowano biblioteki", ex.Message, error: true));
+                new Services.DialogService().Show(new(Txt.Get("Message.LibraryUpdateFailed"), ex.Message, error: true));
             }
             paths.RemoveAt(Index);
         }

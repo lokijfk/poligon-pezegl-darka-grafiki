@@ -18,6 +18,7 @@ if ($LASTEXITCODE) { throw 'Błąd kompilacji wydania.' }
 $required = @("$name.exe", "$name.dll", "$name.deps.json", "$name.runtimeconfig.json",
     'Config\default.ini', 'CommunityToolkit.Mvvm.dll',
     'MaterialDesignColors.dll', 'MaterialDesignThemes.Wpf.dll', 'Microsoft.Xaml.Behaviors.dll')
+$required += @('en-US', 'pl-PL', 'uk-UA', 'ja-JP', 'Template') | ForEach-Object { "Languages\$_.txt" }
 foreach ($file in $required) {
     if (-not (Test-Path -LiteralPath (Join-Path $publish $file) -PathType Leaf)) { throw "Brak pliku: $file" }
 }

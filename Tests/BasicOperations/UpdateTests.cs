@@ -23,7 +23,7 @@ public sealed class UpdateTests : TemporaryFolder
         }
     }
 
-    private static byte[] TestZip(bool complete)
+    private static byte[] TestZip(bool complete, bool includeEnglish = true)
     {
         using var buffer = new MemoryStream();
         using (var zip = new ZipArchive(buffer, ZipArchiveMode.Create, true))
@@ -35,6 +35,11 @@ public sealed class UpdateTests : TemporaryFolder
                 if (!complete && file == "Config/default.ini") continue;
                 using var output = zip.CreateEntry(file).Open();
                 output.WriteByte(1);
+            }
+            if (includeEnglish)
+            {
+                using var language = zip.CreateEntry("Languages/en-US.txt").Open();
+                language.WriteByte(1);
             }
         }
         return buffer.ToArray();
@@ -90,6 +95,17 @@ public sealed class UpdateTests : TemporaryFolder
         await Assert.ThrowsExceptionAsync<InvalidDataException>(() => updates.DownloadAsync(release, default));
         await Assert.ThrowsExceptionAsync<InvalidDataException>(() => updates.DownloadAsync(release, default));
         Assert.AreEqual(6, handler.Requests.Count);
+    }
+
+    [TestMethod]
+    public async Task MissingBaseLanguageBlocksMultilingualUpdate()
+    {
+        byte[] zip = TestZip(true, false);
+        string digest = Convert.ToHexString(SHA256.HashData(zip));
+        using var client = new HttpClient(new Responses(Encoding.ASCII.GetBytes($"{digest}  {Name}"), zip));
+        var error = await Assert.ThrowsExceptionAsync<InvalidDataException>(() =>
+            new GitHubUpdates(client).DownloadAsync(new(new Version(2, 10, 0), "", digest), default));
+        StringAssert.Contains(error.Message, "Languages/en-US.txt");
     }
 
     [TestMethod]

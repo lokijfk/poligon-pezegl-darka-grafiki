@@ -273,7 +273,7 @@ internal class IniFile //: IDisposable
     /// <summary>Zapisuje grupę zmian do pliku tymczasowego. Po udanej podmianie aktualizuje pamięć.</summary>
     internal void Update(Action<IniFile> change)
     {
-        if (ReadOnly) throw new IOException("Konfiguracja jest tylko do odczytu.");
+        if (ReadOnly) throw new IOException(Txt.Get("Message.ConfigurationIsReadOnly"));
         var copy = new IniFile { ReadOnly = true };
         copy.ApplyDefaults(this);
         change(copy);
@@ -319,7 +319,7 @@ internal class IniFile //: IDisposable
     public int GetIniValue(string section, string key)
     {
         string x = GetValue(section, key);
-        if ((x == null) || (x == string.Empty)) return -1;//throw new ArgumentNullException("wartość jest pusta lub nie istnieje", nameof(key));
+        if ((x == null) || (x == string.Empty)) return -1;//throw new ArgumentNullException(Txt.Get("Message.ValueIsEmptyOrMissing"), nameof(key));
 
         return Convert.ToInt32(x);
     }
@@ -328,7 +328,7 @@ internal class IniFile //: IDisposable
     public double GetDoubleValue(string section, string key)
     {
         string x = GetValue(section, key);
-        if ((x == null) || (x == string.Empty)) return 0;//throw new ArgumentNullException("wartość jest pusta lub nie istnieje", nameof(key));
+        if ((x == null) || (x == string.Empty)) return 0;//throw new ArgumentNullException(Txt.Get("Message.ValueIsEmptyOrMissing"), nameof(key));
 
         //return Convert.ToInt32(x);
         //return Double.Parse(x);
@@ -417,7 +417,7 @@ internal class IniFile //: IDisposable
     public void SaveAs(string path = "")
     {
         if(path == null || path == string.Empty) 
-            throw new ArgumentNullException("ścieżka jest pusta lub nie istnieje", nameof(path));
+            throw new ArgumentNullException(Txt.Get("Message.PathIsEmptyOrMissing"), nameof(path));
             iniPath = path;
         
             //badanie czy ścieszka istnieje
@@ -451,7 +451,7 @@ internal class IniFile //: IDisposable
             catch (Exception ex)
             {
                 //tu zrobić obsługę błędu
-                throw new Exception("Błąd wczytywania pliku ini: " + ex.Message);
+                throw new Exception(Txt.Get("Message.ErrorReadingIniFile") + ex.Message);
             }
             //result = LoadIni();// tu brakuje komunikatu zwrotnego!!
         }
@@ -476,7 +476,7 @@ internal class IniFile //: IDisposable
         catch (Exception ex)
         {
             //tu zrobić obsługę błędu
-            throw new Exception("Błąd wczytywania pliku ini: " + ex.Message);
+            throw new Exception(Txt.Get("Message.ErrorReadingIniFile") + ex.Message);
         } //finally { 
         //result = LoadIni();
     }

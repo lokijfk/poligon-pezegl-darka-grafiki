@@ -1,9 +1,10 @@
 <Window x:Class="poligon_pezeglądarka_grafiki.View.ComparisonWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:loc="clr-namespace:poligon_pezeglądarka_grafiki.Services"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes"
         xmlns:vm="clr-namespace:poligon_pezeglądarka_grafiki.ViewModel"
-        Title="Porównaj zdjęcia" WindowStyle="None" Style="{StaticResource MaterialDesignWindow}"
+        Title="{loc:Text UI.ComparePhotos}" WindowStyle="None" Style="{StaticResource MaterialDesignWindow}"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False" ResizeMode="CanResize"
         Width="1120" Height="720" MinWidth="650" MinHeight="360"
         Background="{DynamicResource MaterialDesign.Brush.Background}"
@@ -44,26 +45,26 @@
             <DockPanel DockPanel.Dock="Top" Height="40" Margin="12,0,4,0">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" WindowChrome.IsHitTestVisibleInChrome="True">
                     <Button Style="{StaticResource MaterialDesignTitleBarButtonStyle}" Width="42" Height="32"
-                            ToolTip="Maksymalizuj lub przywróć" Click="ToggleSize">
+                            ToolTip="{loc:Text UI.MaximizeOrRestore}" Click="ToggleSize">
                         <md:PackIcon Kind="WindowMaximize" x:Name="SizeIcon"/>
                     </Button>
                     <Button Style="{StaticResource MaterialDesignTitleBarButtonStyle}" Width="42" Height="32"
-                            ToolTip="Zamknij (Esc)" IsCancel="True">
+                            ToolTip="{loc:Text UI.CloseEsc}" IsCancel="True">
                         <md:PackIcon Kind="Close"/>
                     </Button>
                 </StackPanel>
                 <md:PackIcon Kind="CompareHorizontal" Width="22" Height="22" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                <TextBlock Text="Porównaj zdjęcia" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="16"/>
+                <TextBlock Text="{loc:Text UI.ComparePhotos}" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="16"/>
             </DockPanel>
             <WrapPanel DockPanel.Dock="Top" Margin="12,4,8,10">
-                <CheckBox x:Name="Linked" Content="Synchronizuj widoki" IsChecked="True" VerticalAlignment="Center"
-                          Checked="LinkViews" Margin="0,0,16,0" ToolTip="Wspólne powiększanie i przesuwanie"/>
-                <Button Content="Dopasuj" ToolTip="Dopasuj oba zdjęcia (0)" Click="Fit"/>
-                <Button Content="1:1" ToolTip="Pokaż rzeczywiste piksele (1)" Click="Actual" Margin="8,0"/>
-                <Button Content="Zamień strony" ToolTip="Zamień strony (X)" Click="Swap"/>
+                <CheckBox x:Name="Linked" Content="{loc:Text UI.SyncViews}" IsChecked="True" VerticalAlignment="Center"
+                          Checked="LinkViews" Margin="0,0,16,0" ToolTip="{loc:Text UI.ZoomAndPanTogether}"/>
+                <Button Content="{loc:Text UI.Fit}" ToolTip="{loc:Text UI.FitBothPhotos0}" Click="Fit"/>
+                <Button Content="1:1" ToolTip="{loc:Text UI.ShowActualPixels1}" Click="Actual" Margin="8,0"/>
+                <Button Content="{loc:Text UI.SwapSides}" ToolTip="{loc:Text UI.SwapSidesX}" Click="Swap"/>
             </WrapPanel>
             <TextBlock DockPanel.Dock="Bottom" HorizontalAlignment="Center" Margin="8,0,8,9" Opacity="0.8"
-                       Text="Rolka myszy – powiększenie     ·     Przeciągnij – przesuń     ·     Esc – zamknij"/>
+                       Text="{loc:Text UI.WheelToZoomDragToPan}"/>
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition/>

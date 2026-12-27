@@ -1,5 +1,6 @@
 ﻿<UserControl x:Class="poligon_pezeglądarka_grafiki.View.Control.Welcome"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:loc="clr-namespace:poligon_pezeglądarka_grafiki.Services"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
@@ -29,44 +30,44 @@
                     </Ellipse.Fill>
                 </Ellipse>
                 <StackPanel VerticalAlignment="Center">
-                    <TextBlock FontSize="21" FontWeight="SemiBold" Text="Poligon · Przeglądarka grafiki V2"/>
-                    <TextBlock><Run Text="Wersja "/><Run x:Name="WelcomeVersion" Text="{Binding Version, Mode=OneWay}"/>  ·  <Hyperlink
-                        RequestNavigate="Hyperlink_RequestNavigate" NavigateUri="https://github.com/lokijfk/poligon-pezegl-darka-grafiki/">LokiJFK na GitHubie</Hyperlink></TextBlock>
+                    <TextBlock FontSize="21" FontWeight="SemiBold" Text="{loc:Text UI.PoligonImageViewerV2}"/>
+                    <TextBlock><Run Text="{loc:Text UI.Version}"/><Run x:Name="WelcomeVersion" Text="{Binding Version, Mode=OneWay}"/>  ·  <Hyperlink
+                        RequestNavigate="Hyperlink_RequestNavigate" NavigateUri="https://github.com/lokijfk/poligon-pezegl-darka-grafiki/"><Run Text="{loc:Text UI.LokijfkOnGithub}"/></Hyperlink></TextBlock>
                 </StackPanel>
             </DockPanel>
-            <TextBlock Margin="0,12,0,2">Kliknij <Bold>+</Bold>, aby dodać katalog. Wybierz go w drzewie po lewej i otwórz zdjęcie dwuklikiem. Lupa na pasku narzędzi pokazuje wyszukiwanie i filtry.</TextBlock>
-            <TextBlock Style="{StaticResource Topic}" Text="Znajdź podobne i porównaj"/>
-            <TextBlock x:Name="SimilarHelp"><Bold>Ctrl+Shift+F</Bold>   Zaznacz zdjęcie w galerii i znajdź podobne. Możesz też wybrać „Znajdź podobne” z menu pod prawym przyciskiem myszy.</TextBlock>
-            <TextBlock>Zmień próg podobieństwa i kliknij <Bold>Szukaj</Bold>. Wartość 100% oznacza zgodność wizualną w pomniejszeniu. Identycznych plików szukaj filtrem „Tylko duplikaty”.</TextBlock>
-            <TextBlock><Bold>Ctrl+P</Bold>   Porównaj dwa zdjęcia zaznaczone z Ctrl. Rolka zmienia skalę, a przeciąganie przesuwa obraz. Wyłącz „Synchronizuj widoki”, aby sterować każdym zdjęciem osobno.</TextBlock>
-            <TextBlock><Bold>X</Bold>   Zamień strony w porównaniu.   <Bold>0</Bold>   Dopasuj.   <Bold>1</Bold>   Skala 1:1.   <Bold>Esc</Bold>   Zamknij.</TextBlock>
-            <TextBlock Style="{StaticResource Topic}" Text="Galeria i pliki"/>
-            <TextBlock><Bold>Ctrl + kliknięcie</Bold>   Wybierz kilka zdjęć.   <Bold>Shift + kliknięcie</Bold>   Zaznacz zakres.</TextBlock>
-            <TextBlock><Bold>Ctrl+A</Bold>   Zaznacz wszystkie wczytane zdjęcia lub usuń zaznaczenie.</TextBlock>
-            <TextBlock><Bold>Ctrl+C</Bold>   Kopiuj.   <Bold>Ctrl+X</Bold>   Wytnij.   <Bold>Ctrl+V</Bold>   Wklej do wybranego katalogu.</TextBlock>
-            <TextBlock>Przeciągnij zdjęcia do katalogu, aby je przenieść. Przytrzymaj <Bold>Ctrl</Bold>, aby je skopiować.</TextBlock>
-            <TextBlock><Bold>Delete</Bold>   Przenieś do Kosza.   <Bold>Shift+Delete</Bold>   Usuń trwale.</TextBlock>
-            <TextBlock x:Name="BackupHelp" Style="{StaticResource Topic}" Text="Kopia biblioteki nie zawiera zdjęć"/>
-            <TextBlock>W ustawieniach lub panelu biblioteki wybierz <Bold>Kopie i naprawa biblioteki…</Bold>. Plik JSON zapisuje ścieżki, ulubione, oceny, tagi i albumy. <Bold>Zdjęcia skopiuj osobno na inny dysk.</Bold> Przywrócenie biblioteki nie odzyska usuniętych zdjęć.</TextBlock>
-            <TextBlock Style="{StaticResource Topic}" Text="Zdjęcia po przeniesieniu"/>
-            <TextBlock>W oknie <Bold>Kopie i naprawa biblioteki…</Bold> wskaż nowy katalog, sprawdź ścieżki i zatwierdź wybrane powiązania.</TextBlock>
-            <TextBlock Style="{StaticResource Topic}" Text="Dane AI w plikach PNG"/>
-            <TextBlock>W galerii otwórz właściwości zdjęcia lub na pełnym ekranie naciśnij <Bold>I</Bold>. Rozwiń <Bold>Dane AI</Bold>, wybierz prompt, parametr lub źródłowy JSON i kliknij <Bold>Kopiuj</Bold>. Odczyt działa również bez EXIF.</TextBlock>
-            <TextBlock Style="{StaticResource Topic}" Text="Pełny ekran i pokaz slajdów"/>
-            <TextBlock><Bold>Enter</Bold>   Otwórz zdjęcie.   <Bold>F5</Bold>   Rozpocznij pokaz.   <Bold>Spacja</Bold>   Wstrzymaj lub wznów pokaz.</TextBlock>
-            <TextBlock><Bold>← / →</Bold>   Zmień zdjęcie.   <Bold>I</Bold>   Właściwości, EXIF i dane AI.   <Bold>M</Bold>   Następny monitor.</TextBlock>
-            <TextBlock><Bold>+ / −</Bold>   Zmień skalę.   <Bold>0</Bold>   Dopasuj.   <Bold>1</Bold>   Skala 1:1.   <Bold>Esc</Bold>   Zamknij podgląd.</TextBlock>
-            <TextBlock>Przesuń wskaźnik do górnej krawędzi, aby zobaczyć pasek. <Bold>Ctrl + rolka</Bold> zmienia skalę. Działanie samej rolki i czas pokazu ustawisz w sekcji „Wygląd”.</TextBlock>
-            <TextBlock Style="{StaticResource Topic}" Text="Edytor"/>
-            <TextBlock><Bold>Ctrl+Z</Bold>   Cofnij.   <Bold>Ctrl+Y</Bold>   Ponów.   <Bold>Ctrl+S</Bold>   Zapisz.   <Bold>Ctrl+Shift+S</Bold>   Zapisz jako.</TextBlock>
-            <TextBlock Style="{StaticResource Topic}" Text="O programie"/>
-            <TextBlock>Obsługa PNG, JPEG, BMP, GIF, TIFF i WebP zależy od dekoderów dostępnych w Windows.</TextBlock>
+            <TextBlock Margin="0,12,0,2" Text="{loc:Text Welcome.ClickToAddAFolderSelect}"/>
+            <TextBlock Style="{StaticResource Topic}" Text="{loc:Text UI.FindSimilarAndCompare}"/>
+            <TextBlock x:Name="SimilarHelp" Text="{loc:Text Welcome.CtrlShiftFSelectAReference}"/>
+            <TextBlock Text="{loc:Text Welcome.AdjustTheSimilarityThresholdAndClick}"/>
+            <TextBlock Text="{loc:Text Welcome.CtrlPCompareTwoPhotosSelected}"/>
+            <TextBlock Text="{loc:Text Welcome.XSwapSides0Fit1}"/>
+            <TextBlock Style="{StaticResource Topic}" Text="{loc:Text UI.GalleryAndFiles}"/>
+            <TextBlock Text="{loc:Text Welcome.CtrlClickSelectMultiplePhotosShift}"/>
+            <TextBlock Text="{loc:Text Welcome.CtrlASelectAllLoadedPhotos}"/>
+            <TextBlock Text="{loc:Text Welcome.CtrlCCopyCtrlXCut}"/>
+            <TextBlock Text="{loc:Text Welcome.DragPhotosToAFolderTo}"/>
+            <TextBlock Text="{loc:Text Welcome.DeleteMoveToRecycleBinShift}"/>
+            <TextBlock x:Name="BackupHelp" Style="{StaticResource Topic}" Text="{loc:Text UI.LibraryBackupsDoNotIncludePhotos}"/>
+            <TextBlock Text="{loc:Text Welcome.InSettingsOrLibraryChooseLibrary}"/>
+            <TextBlock Style="{StaticResource Topic}" Text="{loc:Text UI.MovedPhotos}"/>
+            <TextBlock Text="{loc:Text Welcome.InLibraryBackupAndRepairChoose}"/>
+            <TextBlock Style="{StaticResource Topic}" Text="{loc:Text UI.AiDataInPngFiles}"/>
+            <TextBlock Text="{loc:Text Welcome.OpenPhotoPropertiesInTheGallery}"/>
+            <TextBlock Style="{StaticResource Topic}" Text="{loc:Text UI.FullScreenAndSlideshow}"/>
+            <TextBlock Text="{loc:Text Welcome.EnterOpenPhotoF5StartSlideshow}"/>
+            <TextBlock Text="{loc:Text Welcome.ChangePhotoIPropertiesExifAnd}"/>
+            <TextBlock Text="{loc:Text Welcome.Zoom0Fit1ActualSize}"/>
+            <TextBlock Text="{loc:Text Welcome.MoveThePointerToTheTop}"/>
+            <TextBlock Style="{StaticResource Topic}" Text="{loc:Text UI.Editor}"/>
+            <TextBlock Text="{loc:Text Welcome.CtrlZUndoCtrlYRedo}"/>
+            <TextBlock Style="{StaticResource Topic}" Text="{loc:Text UI.About}"/>
+            <TextBlock Text="{loc:Text Welcome.SupportForPngJpegBmpGif}"/>
 
-            <TextBlock TextWrapping="Wrap" Text="Witaj w Poligon przeglądarka grafiki V2! To prosta aplikacja stworzona w WPF, która umożliwia przeglądanie i zarządzanie Twoimi obrazami w wygodny sposób."/>
-            <TextBlock TextWrapping="Wrap" Text="Poligon przeglądarka grafiki V2 to darmowa aplikacja open-source, stworzona przez entuzjastę programowania, LokiJFK. Projekt ten jest dostępny na GitHubie, gdzie można znaleźć kod źródłowy, zgłaszać problemy i przyczyniać się do rozwoju aplikacji."/>
-            <TextBlock TextWrapping="Wrap" Text="Aplikacja została stworzona w celu nauki i doskonalenia umiejętności programowania w C# oraz WPF. Nie jest przeznaczona do użytku komercyjnego i może zawierać błędy lub niedoskonałości."/>
-            <TextBlock TextWrapping="Wrap" Text="Jeśli masz jakiekolwiek sugestie, pytania lub chcesz przyczynić się do rozwoju projektu, zapraszam do kontaktu poprzez GitHub."/>
-            <TextBlock TextWrapping="Wrap" Text="Dziękuję za zainteresowanie i życzę miłego korzystania z aplikacji!" />
+            <TextBlock TextWrapping="Wrap" Text="{loc:Text UI.WelcomeToPoligonImageViewerV2}"/>
+            <TextBlock TextWrapping="Wrap" Text="{loc:Text UI.PoligonImageViewerV2IsA}"/>
+            <TextBlock TextWrapping="Wrap" Text="{loc:Text UI.ThisProjectWasCreatedToLearn}"/>
+            <TextBlock TextWrapping="Wrap" Text="{loc:Text UI.ForSuggestionsQuestionsOrContributionsContact}"/>
+            <TextBlock TextWrapping="Wrap" Text="{loc:Text UI.ThankYouForYourInterestEnjoy}" />
         </StackPanel>
     </ScrollViewer>
 </UserControl>

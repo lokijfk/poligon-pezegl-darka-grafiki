@@ -4,6 +4,52 @@ Od wersji V2 program jest pisany przy użyciu Codex.
 
 [Plan rozwoju po wydaniu 2.0.0](PLAN.md)
 
+## Język aplikacji w wersji rozwojowej
+
+Wybierz **Ustawienia → Język aplikacji**. Zmiana działa od razu. Program
+zapisuje wybór jako `LanguageCode` w sekcji `[General]` pliku INI.
+Bez zapisanego wyboru sprawdza język interfejsu Windows, a gdy go nie
+rozpoznaje, wybiera angielski.
+
+Polski i angielski są kompletne. Ukraiński i japoński to częściowe
+tłumaczenia testowe. **Brakujące, puste lub nieprawidłowo sformatowane
+wpisy są uzupełniane po angielsku.** W ustawieniach widać autora, procent
+przetłumaczonych wpisów oraz listę braków i problemów do skopiowania.
+
+### Jak dodać własny język
+
+1. Kliknij **Otwórz katalog języków**. W folderze
+   `%LOCALAPPDATA%\Poligon\GrafikaV2\Languages` pojawi się `Template.txt`.
+   Utwórz kopię, np. `fr-FR.txt`. Nazwa `Template.txt` jest zarezerwowana.
+2. Otwórz kopię w Notatniku. Uzupełnij nagłówek i wpisuj tekst po pierwszym
+   znaku `=`. Pozostaw nazwy sekcji oraz kluczy bez zmian.
+
+   ```ini
+   [Language]
+   Name=Français
+   Code=fr-FR
+   Author=Camille
+
+   [UI]
+   Settings=Paramètres
+   Close=Fermer
+   Language=Langue de l’application
+   ```
+
+3. Zapisz plik w kodowaniu **UTF-8**. Wybierz **Odśwież języki** i wybierz
+   język z listy. Po kolejnych zmianach wystarczy ponownie odświeżyć listę.
+
+Wiersze zaczynające się od `#` lub `;` to komentarze. Szablon podaje angielski
+tekst nad każdym kluczem. Zachowaj parametry takie jak `{0}` i `{1:P0}`,
+również gdy zmieniasz kolejność wyrazów. Zapis `\n` oznacza nowy wiersz,
+a `\s` spację. Gdy klucz występuje dwa razy, program wybiera pierwszy poprawny
+wpis. Limit pliku to 2 MiB.
+
+Oficjalne słowniki są w katalogu `Languages` obok EXE. Własne pliki z tym
+samym kodem języka zastępują pojedyncze wpisy oficjalne. Aktualizacje nie
+nadpisują katalogu użytkownika. Przy pierwszym przejściu z wersji 2.1.2
+rozpakuj ręcznie **cały ZIP**. Starszy aktualizator pomija folder języków.
+
 ### Motywy – do zrobienia w przyszłości
 
 - [ ] Sprawdzić, które kolory motywów można bezpiecznie zmieniać, i umożliwić

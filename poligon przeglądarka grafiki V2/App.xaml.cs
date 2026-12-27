@@ -39,9 +39,9 @@ public partial class App : Application
         if (stopping) { Shutdown(1); return; }
         stopping = true;
         string? file = Log.TryWrite(LogLevel.Critical, $"Błąd interfejsu {Version}: {e.Exception}");
-        string message = "Program zostanie zamknięty. Niezapisane zmiany mogą zostać utracone.\n\n" +
-            (file == null ? "Nie udało się zapisać dziennika." : $"Dziennik błędu:\n{file}");
-        try { new DialogService().Show(new("Nieoczekiwany błąd programu", message, error: true)); }
+        string message = Txt.Get("Message.TheAppWillCloseUnsavedChanges") +
+            (file == null ? Txt.Get("Message.CouldNotSaveTheLog") : Txt.Get("Message.ErrorLogN0", file));
+        try { new DialogService().Show(new(Txt.Get("Message.UnexpectedApplicationError"), message, error: true)); }
         catch (Exception ex) { Log.Write(LogLevel.Critical, ex.ToString()); }
         finally { Shutdown(1); }
     }
@@ -49,6 +49,20 @@ public partial class App : Application
     /// <summary>Wybiera okno startowe zależnie od argumentów wywołania.</summary>
     private async void Application_Startup(object sender, StartupEventArgs e)
     {
+        try
+        {
+            string code = BrokerIni.GetBroker().LanguageCode;
+            if (string.IsNullOrWhiteSpace(code)) code = System.Globalization.CultureInfo.CurrentUICulture.Name;
+            Txt.Current.Reload(Txt.OfficialFolder, Txt.UserFolder, code);
+        }
+        catch (InvalidDataException ex)
+        {
+            // Stary aktualizator nie rozpakowywał folderu Languages. Słownik dialogów jest wtedy niedostępny.
+            MessageBox.Show($"Extract the complete ZIP before starting Poligon.\n\n{ex.Message}",
+                "Poligon · Languages", MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown(1);
+            return;
+        }
         bool standalone = e.Args.Length > 0 && File.Exists(e.Args[0]);
         if (standalone) WindowViewModel.ApplyTheme(BrokerIni.GetBroker().SwitchToggleButton);
         Window window = standalone

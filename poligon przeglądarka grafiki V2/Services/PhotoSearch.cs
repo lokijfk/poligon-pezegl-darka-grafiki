@@ -15,7 +15,7 @@ internal sealed record SearchCriteria(string Name = "", bool Recursive = false, 
 internal sealed record SearchResult(FileInfo[] Files, Dictionary<string, int> Groups, int Skipped,
     Dictionary<string, int>? Scores = null, string? Original = null)
 {
-    internal string SimilarityBadge(string path) => path == Original ? "Wzorzec" :
+    internal string SimilarityBadge(string path) => path == Original ? Txt.Get("Message.Reference") :
         Scores != null && Scores.TryGetValue(path, out int score) ? $"{score}%" : "";
 }
 

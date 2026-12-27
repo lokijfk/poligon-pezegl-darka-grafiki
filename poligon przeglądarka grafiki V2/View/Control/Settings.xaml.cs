@@ -39,14 +39,14 @@ public partial class Settings : UserControl
                     Tag = item.Extension, IsChecked = item.Enabled,
                     Content = new TextBlock
                     {
-                        Text = $"{item.Extension}    Teraz: {associations.Describe(item.Current)}    Poprzednio: {previous}",
+                        Text = Txt.Get("Message.FileAssociationDetails", item.Extension, associations.Describe(item.Current), previous),
                         TextWrapping = TextWrapping.Wrap
                     },
-                    ToolTip = $"ProgID: {item.Current} · Kopia: {item.Previous ?? "—"}"
+                    ToolTip = Txt.Get("Message.Progid0Backup1", item.Current, item.Previous ?? "—")
                 });
             }
             ApplyFormats.IsEnabled = true;
-            AssociationStatus.Text = "Po zmianie w Windows kliknij „Odśwież”. Kopie pozostają w rejestrze.";
+            AssociationStatus.Text = Txt.Get("Message.ClickRefreshAfterMakingChangesIn");
         }
         catch (Exception ex) { AssociationStatus.Text = ex.Message; }
     }
@@ -69,13 +69,13 @@ public partial class Settings : UserControl
             LoadFormats(sender, e);
             if (ApplyFormats.IsEnabled)
                 AssociationStatus.Text = blocked.Length == 0
-                    ? "Zapisano. Aby zmienić domyślny program, otwórz ustawienia Windows."
-                    : $"Pozostawiono {string.Join(", ", blocked)}. Wybierz inny program w Windows, następnie odznacz te formaty i zastosuj ponownie.";
+                    ? Txt.Get("Message.SavedOpenWindowsSettingsToChange")
+                    : Txt.Get("Message.Kept0ChooseAnotherApplicationIn", string.Join(", ", blocked));
         }
         catch (Exception ex)
         {
             LoadFormats(sender, e);
-            AssociationStatus.Text = $"Nie udało się zastosować wszystkich zmian. {ex.Message}";
+            AssociationStatus.Text = Txt.Get("Message.CouldNotApplyAllChanges0", ex.Message);
         }
     }
 
@@ -95,7 +95,7 @@ public partial class Settings : UserControl
     /// <summary>Dodaje katalog do listy źródeł dopiero po zatwierdzeniu wyboru.</summary>
     private void AddRoot(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFolderDialog { Title = "Dodaj katalog do przeglądania" };
+        var dialog = new OpenFolderDialog { Title = Txt.Get("Message.AddFolderToBrowse") };
         if (DataContext is MainWindowViewModel vm && dialog.ShowDialog() == true)
             vm.AddRootFolderToTree(dialog.FolderName);
     }
@@ -110,7 +110,7 @@ public partial class Settings : UserControl
     /// <summary>Dodaje katalogi do roboczej listy wykluczeń.</summary>
     private void ExcludeFolders(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFolderDialog { Title = "Wyklucz katalogi z przeglądania", Multiselect = true };
+        var dialog = new OpenFolderDialog { Title = Txt.Get("Message.ExcludeFoldersFromBrowsing"), Multiselect = true };
         if (DataContext is MainWindowViewModel vm && dialog.ShowDialog() == true)
             vm.Preferences.Exclude(dialog.FolderNames, true);
     }
@@ -118,7 +118,7 @@ public partial class Settings : UserControl
     /// <summary>Dodaje pojedyncze pliki do roboczej listy wykluczeń.</summary>
     private void ExcludeFiles(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFileDialog { Title = "Wyklucz pliki z przeglądania", Multiselect = true };
+        var dialog = new OpenFileDialog { Title = Txt.Get("Message.ExcludeFilesFromBrowsing"), Multiselect = true };
         if (DataContext is MainWindowViewModel vm && dialog.ShowDialog() == true)
             vm.Preferences.Exclude(dialog.FileNames, false);
     }

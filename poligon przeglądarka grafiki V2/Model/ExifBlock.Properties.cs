@@ -8,15 +8,15 @@ internal sealed partial class ExifBlock
     /// <summary>Kierunek przekształcenia z układu pikseli pliku do układu wyświetlanego.</summary>
     internal string Direction => Orientation switch
     {
-        1 => "bez obrotu",
-        2 => "odbicie poziome",
-        3 => "obrót o 180°",
-        4 => "odbicie pionowe",
-        5 => "odbicie poziome i 90° w lewo",
-        6 => "90° w prawo",
-        7 => "odbicie poziome i 90° w prawo",
-        8 => "90° w lewo",
-        _ => "nieokreślona"
+        1 => Txt.Get("Message.NoRotation"),
+        2 => Txt.Get("Message.HorizontalFlip"),
+        3 => Txt.Get("Message.Rotate180"),
+        4 => Txt.Get("Message.VerticalFlip"),
+        5 => Txt.Get("Message.HorizontalFlipAnd90Left"),
+        6 => Txt.Get("Message.Rotate90Right"),
+        7 => Txt.Get("Message.HorizontalFlipAnd90Right"),
+        8 => Txt.Get("Message.Rotate90Left"),
+        _ => Txt.Get("Message.Unknown")
     };
 
     /// <summary>Sprawdza typ i granice pola TIFF, także gdy wartość mieści się w samym wpisie.</summary>
@@ -69,16 +69,16 @@ internal sealed partial class ExifBlock
     /// <summary>Uzupełnia wyłącznie dostępne parametry aparatu i zwraca prawidłową parę GPS.</summary>
     internal string? Describe(List<string> rows)
     {
-        rows.Add($"Orientacja: {Direction}");
+        rows.Add(Txt.Get("Message.Orientation0", Direction));
         string make = Text(first, 0x10F), model = Text(first, 0x110);
         string camera = model.StartsWith(make, StringComparison.OrdinalIgnoreCase) ? model : $"{make} {model}".Trim();
-        if (camera.Length > 0) rows.Add("Aparat: " + camera);
+        if (camera.Length > 0) rows.Add(Txt.Get("UI.Camera") + camera);
         int exif = checked((int)Value(first, 0x8769));
         if (exif > 0)
         {
             var date = Text(exif, 0x9003);
             if (DateTime.TryParseExact(date, "yyyy:MM:dd HH:mm:ss", CultureInfo.InvariantCulture,
-                DateTimeStyles.None, out var taken)) rows.Add($"Wykonano: {taken:dd.MM.yyyy HH:mm:ss}");
+                DateTimeStyles.None, out var taken)) rows.Add(Txt.Get("Message.DateTaken", taken));
             var iso = Value(exif, 0x8827);
             if (iso > 0) rows.Add($"ISO {iso}");
             if (Fraction(exif, 0x829D) is double f && f > 0) rows.Add($"f/{f:0.##}");

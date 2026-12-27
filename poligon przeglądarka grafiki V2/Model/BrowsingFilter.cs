@@ -55,7 +55,7 @@ internal sealed class BrowsingFilter
         var entries = text.Split([',', ';', ' ', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries)
             .Select(s => s.StartsWith('.') ? s[1..] : s).ToArray();
         if (entries.Length == 0 || entries.Any(s => s.Length is 0 or > 32 || !s.All(char.IsAsciiLetterOrDigit)))
-            throw new ArgumentException("Podaj rozszerzenia oddzielone przecinkami, np. jpg, png, webp. Nie używaj gwiazdek ani ścieżek.");
+            throw new ArgumentException(Txt.Get("Message.EnterCommaSeparatedExtensionsEG"));
         return string.Join(",", entries.Select(s => "." + s.ToLowerInvariant()).Distinct());
     }
 }

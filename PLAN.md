@@ -20,9 +20,10 @@ Proponowana kolejność prac i podział na wersje.
 - Odróżniać brak danych od błędu odczytu. Nie modyfikować obrazu ani nie uruchamiać zapisanych w nim procedur.
 - Przetestować polskie znaki, skompresowany tekst, pliki bez metadanych oraz uszkodzone i zbyt duże bloki.
 
-## 2.2 – Edytor i formaty
+## 2.2 – Języki, edytor i formaty
 
-21. Histogram i korekcja kolorów.
+21. Wielojęzyczność z plików TXT w UTF-8. Polski i angielski, częściowy ukraiński i japoński oraz angielskie uzupełnianie braków.
+21a. Histogram i korekcja kolorów.
 22. Wyostrzanie, rozmywanie i redukcja szumów.
 23. Znaki wodne, tekst i proste elementy graficzne.
 24. Edycja metadanych EXIF i wyświetlanie lokalizacji na mapie.

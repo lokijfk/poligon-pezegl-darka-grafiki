@@ -45,7 +45,7 @@ internal sealed class GitHubUpdates(HttpClient client)
         string? tag = root.GetProperty("tag_name").GetString();
         if (tag is not ['v', ..] || !Version.TryParse(tag[1..], out var version) ||
             version.Build < 0 || version.Revision >= 0 || tag != $"v{version}")
-            throw new InvalidDataException("Nieznany format wersji.");
+            throw new InvalidDataException(Txt.Get("Message.UnknownVersionFormat"));
         if (version <= current) return null;
         var assets = root.GetProperty("assets").EnumerateArray().Where(a => a.GetProperty("state").GetString() == "uploaded")
             .ToDictionary(a => a.GetProperty("name").GetString()!);
@@ -53,7 +53,7 @@ internal sealed class GitHubUpdates(HttpClient client)
         if (!assets.TryGetValue(name, out var zip) || !assets.ContainsKey(name + ".sha256") ||
             zip.GetProperty("digest").GetString() is not string digest || !digest.StartsWith("sha256:", StringComparison.Ordinal) ||
             digest.Length != 71 || !digest[7..].All(Uri.IsHexDigit))
-            throw new InvalidDataException("Brak kompletnego pakietu z sumą SHA-256.");
+            throw new InvalidDataException(Txt.Get("Message.MissingPackageOrSha256Checksum"));
         return new(version, root.GetProperty("body").GetString() ?? "", digest[7..]);
     }
 
@@ -65,23 +65,23 @@ internal sealed class GitHubUpdates(HttpClient client)
         string url = $"https://github.com/{Repository}/releases/download/v{release.Version}/{release.FileName}";
         string checksum = Encoding.ASCII.GetString(await ReadAsync(url + ".sha256", 512, timeout.Token).ConfigureAwait(false));
         if (!checksum.Trim().Equals($"{release.Digest}  {release.FileName}", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException("Plik sumy kontrolnej nie odpowiada wydaniu.");
+            throw new InvalidDataException(Txt.Get("Message.ChecksumFileDoesNotMatchThe"));
         byte[] bytes = await ReadAsync(url, MaxZip, timeout.Token).ConfigureAwait(false);
         if (!Convert.ToHexString(SHA256.HashData(bytes)).Equals(release.Digest, StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException("Błędna suma SHA-256 pobranego archiwum.");
+            throw new InvalidDataException(Txt.Get("Message.IncorrectSha256ChecksumForDownloaded"));
         using var archive = new ZipArchive(new MemoryStream(bytes));
-        CheckContents(archive);
+        CheckContents(archive, release.Version);
         return bytes;
     }
 
     /// <summary>Sprawdza kompletność już przy pobieraniu. Klucze pochodzą z listy aplikacji.</summary>
-    private static Dictionary<string, ZipArchiveEntry> CheckContents(ZipArchive archive)
+    private static Dictionary<string, ZipArchiveEntry> CheckContents(ZipArchive archive, Version version)
     {
         string name = BrokerFile.GetProjectName;
         var entries = new Dictionary<string, ZipArchiveEntry>(StringComparer.OrdinalIgnoreCase);
         foreach (var entry in archive.Entries)
             if (!entries.TryAdd(entry.FullName, entry))
-                throw new InvalidDataException("Pakiet zawiera powtórzone nazwy plików.");
+                throw new InvalidDataException(Txt.Get("Message.ThePackageContainsDuplicateFileNames"));
         var required = new[] { name + ".exe", name + ".dll", name + ".deps.json", name + ".runtimeconfig.json",
             "Config/default.ini" }.Concat(InstallationService.Dependencies).ToArray();
         long remaining = 256L * 1024 * 1024;
@@ -89,9 +89,22 @@ internal sealed class GitHubUpdates(HttpClient client)
         foreach (string key in required)
         {
             if (!entries.TryGetValue(key, out var entry) || entry.Length == 0)
-                throw new InvalidDataException($"Brak pliku lub pusty plik w pakiecie: {key}.");
+                throw new InvalidDataException(Txt.Get("Message.MissingOrEmptyFileInPackage", key));
             if (entry.Length > remaining)
-                throw new InvalidDataException("Rozpakowany program przekracza limit 256 MiB.");
+                throw new InvalidDataException(Txt.Get("Message.TheExtractedProgramExceedsThe256"));
+            remaining -= entry.Length;
+            files.Add(key, entry);
+        }
+        foreach (var file in Localization.Files)
+        {
+            string key = "Languages/" + file;
+            if (!entries.TryGetValue(key, out var entry))
+            {
+                if (version >= new Version(2, 2, 0) && file == "en-US.txt")
+                    throw new InvalidDataException(Txt.Get("Message.MissingOrEmptyFileInPackage", key));
+                continue;
+            }
+            if (entry.Length is <= 0 or > 2097152 || entry.Length > remaining) throw new InvalidDataException(key);
             remaining -= entry.Length;
             files.Add(key, entry);
         }
@@ -103,16 +116,17 @@ internal sealed class GitHubUpdates(HttpClient client)
     {
         string name = BrokerFile.GetProjectName;
         using var archive = new ZipArchive(new MemoryStream(bytes));
-        var files = CheckContents(archive);
+        var files = CheckContents(archive, expected);
         string folder = Path.Combine(parent, $"{expected}-{Guid.NewGuid():N}");
         Directory.CreateDirectory(Path.Combine(folder, "Config"));
         try
         {
+            Directory.CreateDirectory(Path.Combine(folder, "Languages"));
             foreach (var (key, entry) in files)
                 entry.ExtractToFile(Path.Combine(folder, key));
             var actual = AssemblyName.GetAssemblyName(Path.Combine(folder, name + ".dll")).Version;
             if (actual?.ToString(3) != expected.ToString())
-                throw new InvalidDataException("Wersja programu nie odpowiada wydaniu.");
+                throw new InvalidDataException(Txt.Get("Message.TheApplicationVersionDoesNotMatch"));
             return Path.Combine(folder, name + ".exe");
         }
         catch

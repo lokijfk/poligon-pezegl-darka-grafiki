@@ -1,0 +1,1221 @@
+# UTF-8
+[Language]
+Name=Template
+Code=Template
+Author=Poligon
+
+[Message]
+# {0}    Current: {1}    Previous: {2}
+FileAssociationDetails=
+# {0}\n\nThe current package will replace the app in your profile. Settings and library will be preserved.
+ConfirmPackageUpdate=
+# {0}\nWorking folder: {1}\nPrevious version backup: {2}
+InstallationRollback=
+# {0}   ·   Tags: {1}   ·   Albums: {2}
+PhotoTagsAndAlbums=
+# 180° rotation
+Rotate180=
+# 90° left
+Rotate90Left=
+# 90° right
+Rotate90Right=
+# Add folder to browse
+AddFolderToBrowse=
+# Adjustment preview · saving or another operation applies changes.
+AdjustmentPreviewSavingOrAnotherOperation=
+# AI text exceeds 2 MiB.
+AiTextExceeds2Mib=
+# Album “{0}” will be removed from the library. Photos will stay on disk.
+Album0WillBeRemovedFrom=
+# Album removed.
+AlbumRemoved=
+# Albums
+Albums=
+# An album with that name already exists.
+AnAlbumWithThatNameAlready=
+# Another program already uses this registration name.
+AnotherProgramAlreadyUsesThisRegistration=
+# Application files removed from user profile.
+ApplicationFilesRemovedFromUserProfile=
+# Application files will move to the Recycle Bin. Settings and library will stay in place.\n\n{0}
+ApplicationFilesWillMoveToThe=
+# Application installation
+ApplicationInstallation=
+# Application not found.
+ApplicationNotFound=
+# Application uninstalled
+ApplicationUninstalled=
+# Backup not saved.\s
+BackupNotSaved=
+# Backup saved:\s
+BackupSaved=
+# Brightness and contrast
+BrightnessAndContrast=
+# Browse and edit photos
+BrowseAndEditPhotos=
+# Cancel
+Cancel=
+# Cancelling…
+Cancelling=
+# Cannot move a drive or move a folder into itself or a subfolder.
+CannotMoveADriveOrMove=
+# Cannot open image. {0}
+CannotOpenImage0=
+# Cannot read EXIF. Metadata will not be preserved.
+CannotReadExifMetadataWillNot=
+# Cannot read image. Use the arrow keys to continue.
+CannotReadImageUseTheArrow=
+# Cannot read photo
+CannotReadPhoto=
+# Cannot read the reference photo. Choose a different photo.
+CannotReadTheReferencePhotoChoose=
+# Cannot read this photo.
+CannotReadThisPhoto=
+# Cannot rename a drive.
+CannotRenameADrive=
+# Cannot use the selected file.\n{0}
+CannotUseTheSelectedFileN=
+# Change options and preview again.
+ChangeOptionsAndPreviewAgain=
+# Changes not saved.\s
+ChangesNotSaved=
+# Check copy paths. Numbers were added to names already in use.
+CheckCopyPathsNumbersWereAdded=
+# Check path
+CheckPath=
+# Check the new names of the originals. Extensions will stay the same.
+CheckTheNewNamesOfThe=
+# Checking GitHub releases…
+CheckingGithubReleases=
+# Checking names and files…
+CheckingNamesAndFiles=
+# Checking paths and searching for photos…
+CheckingPathsAndSearchingForPhotos=
+# Checksum file does not match the release.
+ChecksumFileDoesNotMatchThe=
+# Choose a backup instead of the current library.
+ChooseABackupInsteadOfThe=
+# Choose a folder for photo copies
+ChooseAFolderForPhotoCopies=
+# Choose a rating from 1 to 5.
+ChooseARatingFrom1To=
+# Choose an existing album.
+ChooseAnExistingAlbum=
+# Choose an existing destination folder.
+ChooseAnExistingDestinationFolder=
+# Choose options and preview. Files will remain unchanged for now.
+ChooseOptionsAndPreviewFilesWill=
+# Choose Save as and select JPG, JPEG or PNG.
+ChooseSaveAsAndSelectJpg=
+# Choose the new folder to search it and its subfolders for missing photos.
+ChooseTheNewFolderToSearch=
+# Click Refresh after making changes in Windows. Backups stay in the registry.
+ClickRefreshAfterMakingChangesIn=
+# Close other application windows and try again.
+CloseOtherApplicationWindowsAndTry=
+# Comparing: {0} / {1}
+ComparisonProgress=
+# Configuration is read-only.
+ConfigurationIsReadOnly=
+# Copy interrupted. Check the working folder {0}. {1}
+CopyInterruptedCheckTheWorkingFolder=
+# Copy ready in {0}. Check source {1}: {2}
+CopyReadyIn0CheckSource=
+# Could not apply all changes. {0}
+CouldNotApplyAllChanges0=
+# Could not copy AI data
+CouldNotCopyAiData=
+# Could not copy path
+CouldNotCopyPath=
+# Could not create folder
+CouldNotCreateFolder=
+# Could not create shortcut.
+CouldNotCreateShortcut=
+# Could not create shortcut
+ShortcutErrorTitle=
+# Could not delete {0}
+CouldNotDelete0=
+# Could not delete file
+CouldNotDeleteFile=
+# Could not delete folder
+CouldNotDeleteFolder=
+# Could not delete folder {0}
+CouldNotDeleteFolder0=
+# Could not load the next page.
+CouldNotLoadTheNextPage=
+# Could not open backup.\s
+CouldNotOpenBackup=
+# Could not open folder
+CouldNotOpenFolder=
+# Could not open map
+CouldNotOpenMap=
+# Could not paste files
+CouldNotPasteFiles=
+# Could not read the library. {0}
+CouldNotReadTheLibrary0=
+# Could not save image
+CouldNotSaveImage=
+# Could not save the log.
+CouldNotSaveTheLog=
+# Could not start WScript.Shell.
+CouldNotStartWscriptShell=
+# Could not write to clipboard
+CouldNotWriteToClipboard=
+# Count not refreshed
+CountNotRefreshed=
+# Crop  {0} × {1} px
+Crop01Px=
+# Damaged EXIF
+DamagedExif=
+# Damaged EXIF. You can turn off EXIF preservation.
+DamagedExifYouCanTurnOff=
+# Default filters, sorting, theme and toolbars will be restored.\s
+DefaultFiltersSortingThemeAndToolbars=
+# Defaults restored.
+DefaultsRestored=
+# Delete album?
+DeleteAlbum=
+# Delete permanently
+DeletePermanently=
+# Destination already exists: {0}
+DestinationAlreadyExists0=
+# Done
+Done=
+#    Done: {0}   ·   Errors: {1}   ·   Skipped: {2}
+BatchSummary=
+# Download cancelled.
+DownloadCancelled=
+# Download or verification error.\s
+DownloadOrVerificationError=
+# Downloading version {0} and checking package…
+DownloadingVersion0AndCheckingPackage=
+# Drag on the photo to select a crop area.
+DragOnThePhotoToSelect=
+# Duplicate file:\s
+DuplicateFile=
+# Duplicates
+Duplicates=
+# Editor  ·  {0}{1}
+EditorTitle=
+# Enter a file name without a path, trailing dot or space.
+EnterAFileNameWithoutA=
+# Enter a name between 1 and 80 characters.
+EnterANameBetween1And=
+# Enter a prefix without dots, paths or leading or trailing spaces.
+EnterAPrefixWithoutDotsPaths=
+# Enter a whole number of at least {0} or leave the field blank.
+EnterAWholeNumberOfAt=
+# Enter a whole start number.
+EnterAWholeStartNumber=
+# Enter comma-separated extensions, e.g. jpg, png, webp. Do not use wildcards or paths.
+EnterCommaSeparatedExtensionsEG=
+# Enter dimensions between 1 and 32,768 px, up to 64 million pixels total.
+EnterDimensionsBetween1And32=
+# Enter the side length in pixels.
+EnterTheSideLengthInPixels=
+# Enter width and height in whole pixels.
+EnterWidthAndHeightInWhole=
+# Error:\s
+Error=
+# ERROR
+ErrorCategory=
+# Error log:\n{0}
+ErrorLogN0=
+# Error reading INI file:\s
+ErrorReadingIniFile=
+# Error reading PNG text ·\s
+ErrorReadingPngText=
+# Exclude files from browsing
+ExcludeFilesFromBrowsing=
+# Exclude folders from browsing
+ExcludeFoldersFromBrowsing=
+# Exclusions will be cleared. Watched folders, window position and files will stay unchanged.
+ExclusionsWillBeClearedWatchedFolders=
+# EXIF block too large.
+ExifBlockTooLarge=
+# EXIF is too large for JPEG. Choose PNG or disable EXIF.
+ExifIsTooLargeForJpeg=
+# EXIF unsupported
+ExifUnsupported=
+# Export
+Export=
+# Export supports single-frame images only.
+ExportSupportsSingleFrameImagesOnly=
+# ♥  Favorites ({0})
+Favorites0=
+# File name too long:\s
+FileNameTooLong=
+# File not found.
+FileNotFound=
+# File operation completed.\s
+FileOperationCompleted=
+# File or folder operation incomplete
+FileOrFolderOperationIncomplete=
+# File rename error
+FileRenameError=
+# Files: {0}. Names already changed will remain on disk if cancelled.
+Files0NamesAlreadyChangedWill=
+# Filters saved.
+FiltersSaved=
+# Finished.
+Finished=
+# Flip horizontally
+FlipHorizontally=
+# Flip vertically
+FlipVertically=
+# Folder rename error
+FolderRenameError=
+# Height {0}–{1} px
+Height01Px=
+# horizontal flip
+HorizontalFlip=
+# horizontal flip and 90° left
+HorizontalFlipAnd90Left=
+# horizontal flip and 90° right
+HorizontalFlipAnd90Right=
+# Image —\s
+Image=
+# Incomplete EXIF
+IncompleteExif=
+# Incomplete EXIF block.
+IncompleteExifBlock=
+# Incomplete EXIF header.
+IncompleteExifHeader=
+# Incomplete package. Extract the entire release archive to a separate folder.
+IncompletePackageExtractTheEntireRelease=
+# Inconsistent album list in the library.
+InconsistentAlbumListInTheLibrary=
+# Incorrect SHA-256 checksum for downloaded archive.
+IncorrectSha256ChecksumForDownloaded=
+# Install
+Install=
+# Install in profile?
+InstallInProfile=
+# Installation folder contains a link:\s
+InstallationFolderContainsALink=
+# Installation incomplete
+InstallationIncomplete=
+# Invalid EXIF header.
+InvalidExifHeader=
+# Invalid EXIF offset.
+InvalidExifOffset=
+# Invalid installation folder.
+InvalidInstallationFolder=
+# Invalid library format:\s
+InvalidLibraryFormat=
+# Invalid numbering range.
+InvalidNumberingRange=
+# JSON read error · source text available
+JsonReadErrorSourceTextAvailable=
+# Kept {0}. Choose another application in Windows, then uncheck these formats and apply again.
+Kept0ChooseAnotherApplicationIn=
+# Library not restored.\s
+LibraryNotRestored=
+# Library refreshed.
+LibraryRefreshed=
+# Library restored.
+LibraryRestored=
+# Library update failed
+LibraryUpdateFailed=
+# Links: {0}. Check that files with matching names are the correct photos. The library will be backed up. Photos will stay in place.
+Links0CheckThatFilesWith=
+# Links unchanged.\s
+LinksUnchanged=
+# Missing application name.
+MissingApplicationName=
+# Missing Config/default.ini.
+MissingConfigDefaultIni=
+# Missing default configuration.
+MissingDefaultConfiguration=
+# Missing file:\s
+MissingFile=
+# Missing or empty file in package: {0}.
+MissingOrEmptyFileInPackage=
+# Missing package or SHA-256 checksum.
+MissingPackageOrSha256Checksum=
+# Missing photos: {0}. Found by name: {1}. Review matches before saving.
+MissingPhotos0FoundByName=
+# Missing section {0} in the default file.
+MissingSection0InTheDefault=
+# Multiple files. Choose the correct one.
+MultipleFilesChooseTheCorrectOne=
+# \n… Preview shortened. Copy retrieves the entire text.
+NPreviewShortenedCopyRetrievesThe=
+# Name in use: {0}. Change the prefix or start number.
+NameInUse0ChangeThe=
+# Name too long:\s
+NameTooLong=
+# No AI data
+NoAiData=
+# no entry
+NoEntry=
+# No EXIF
+NoExif=
+# No match. Select file.
+NoMatchSelectFile=
+# No missing links found.
+NoMissingLinksFound=
+# no rotation
+NoRotation=
+# Operation cancelled.\s
+OperationCancelled=
+# Operations on links are not allowed: {0}
+OperationsOnLinksAreNotAllowed=
+# Orientation: {0}
+Orientation0=
+# Original
+Original=
+# Package did not start.
+PackageDidNotStart=
+# Package version: {0} · installed: {1}
+PackageVersion0Installed1=
+# parameters · text
+ParametersText=
+# path is empty or missing
+PathIsEmptyOrMissing=
+# Pause slideshow (Space)
+PauseSlideshowSpace=
+# Pending
+Pending=
+# Permanently delete photos?
+PermanentlyDeletePhotos=
+# Photo
+Photo=
+# Photos labeled: {0}.
+PhotosLabeled0=
+# Poligon · Image Viewer {0}
+PoligonImageViewer0=
+# Preview cancelled.
+PreviewCancelled=
+#  Previous state:\s
+PreviousState=
+# Processing photos…
+ProcessingPhotos=
+# ProgID: {0} · Backup: {1}
+Progid0Backup1=
+# Rating: {0} ★
+Rating0=
+# Ratings
+Ratings=
+# Reading…
+Reading=
+# Recent searches
+RecentSearches=
+# Redone · {0}
+Redone0=
+# Reference
+Reference=
+# Refreshing folders…
+RefreshingFolders=
+# Rename files
+RenameFiles=
+# Rename original files?
+RenameOriginalFiles=
+# Repaired links: {0}. Remaining: {1}. Backup in {2}
+RepairedLinks0Remaining1Backup=
+# Replace
+Replace=
+# Replace image?
+ReplaceImage=
+# Resize
+Resize=
+# Restore defaults?
+RestoreDefaults=
+# Restore library?
+RestoreLibrary=
+# Restore library from backup
+RestoreLibraryFromBackup=
+# Results: {0}
+Results0=
+# Rotate left
+RotateLeft=
+# Rotate right
+RotateRight=
+# Run
+Run=
+# Run the installer from outside the installation folder.
+RunTheInstallerFromOutsideThe=
+# Run version {0}?
+RunVersion0=
+# Save a new library backup
+SaveANewLibraryBackup=
+# Save and replace
+SaveAndReplace=
+# Save changes to a new file before closing the editor?
+SaveChangesToANewFile=
+# Save image as
+SaveImageAs=
+# Save new paths?
+SaveNewPaths=
+# Saved · {0}
+Saved0=
+# Saved album “{0}”.
+SavedAlbum0=
+# Saved. Open Windows settings to change the default app.
+SavedOpenWindowsSettingsToChange=
+# Saving replaces the file on disk. To create a copy, cancel and choose Save as.\n\n{0}
+SavingReplacesTheFileOnDisk=
+# Search cancelled.
+SearchCancelled=
+# Search error:\s
+SearchError=
+# Search folder unavailable.
+SearchFolderUnavailable=
+# Search incomplete.\s
+SearchIncomplete=
+# Searching…
+Searching=
+# Select a photo in the gallery.
+SelectAPhotoInTheGallery=
+# Select a reference photo.
+SelectAReferencePhoto=
+# Select exactly two photos. Hold Ctrl and click both thumbnails.
+SelectExactlyTwoPhotosHoldCtrl=
+# Select links and choose a file for each selected row.
+SelectLinksAndChooseAFile=
+# Select links to repair.
+SelectLinksToRepair=
+# Select moved photo
+SelectMovedPhoto=
+# Select photos in the gallery.
+SelectPhotosInTheGallery=
+# Select photos to label.
+SelectPhotosToLabel=
+# Select photos using Ctrl or Shift. Ctrl+A selects all loaded photos.
+SelectPhotosUsingCtrlOrShift=
+# Selected files: {0}. Files will bypass the Recycle Bin. This cannot be undone.
+SelectedFiles0FilesWillBypass=
+# Settings · version {0} available
+SettingsVersion0Available=
+# Similar: {0}
+Similar0=
+# Similar to {0} (≥ {1}%)
+SimilarityThreshold=
+# Skipped
+Skipped=
+#  · skipped: {0}
+Skipped0=
+# Slideshow stopped.\s
+SlideshowStopped=
+# Some paths could not be checked ({0}). Check disk access.
+SomePathsCouldNotBeChecked=
+# Source contents changed during copying.
+SourceContentsChangedDuringCopying=
+# Start slideshow (Space)
+StartSlideshowSpace=
+# Start the program from its EXE file.
+StartTheProgramFromItsExe=
+# Steps
+Steps=
+# Subfolders
+Subfolders=
+# Taken: {0:dd.MM.yyyy HH:mm:ss}
+DateTaken=
+# Text block limit exceeded.
+TextBlockLimitExceeded=
+# The app is running from the installation folder.
+TheAppIsRunningFromThe=
+# The app will close. Unsaved changes may be lost.\n\n
+TheAppWillCloseUnsavedChanges=
+# The application version does not match the release.
+TheApplicationVersionDoesNotMatch=
+# The backup replaces all labels and albums. The current file will be backed up. Photos will remain unchanged.\n\n{0}
+TheBackupReplacesAllLabelsAnd=
+# The current window will close and the new version will open from a separate folder. Save changes first. Confirm profile installation separately.
+TheCurrentWindowWillCloseAnd=
+# The destination file already exists.
+TheDestinationFileAlreadyExists=
+# The extracted program exceeds the 256 MiB limit.
+TheExtractedProgramExceedsThe256=
+# The file disappeared or changed after preview.
+TheFileDisappearedOrChangedAfter=
+# The file is excluded or its format is unsupported.
+TheFileIsExcludedOrIts=
+# The longest side must be 1–32,768 px and JPEG quality 1–100.
+TheLongestSideMustBe1=
+# The original path changed. Search again.\n{0}
+TheOriginalPathChangedSearchAgain=
+# The package contains duplicate file names.
+ThePackageContainsDuplicateFileNames=
+# The previous file will be overwritten. Choose Save as to keep the original.\n\n{0}
+ThePreviousFileWillBeOverwritten=
+# The start of a range cannot exceed its end.
+TheStartOfARangeCannot=
+# This field is required.
+ThisFieldIsRequired=
+# This photo already has labels or was selected twice.\n{0}
+ThisPhotoAlreadyHasLabelsOr=
+# Unable to check releases. Try again later.
+UnableToCheckReleasesTryAgain=
+# Undone · {0}
+Undone0=
+# Unexpected application error
+UnexpectedApplicationError=
+# Uninstall application?
+UninstallApplication=
+# Uninstall interrupted
+UninstallInterrupted=
+# unknown
+Unknown=
+# Unknown version format.
+UnknownVersionFormat=
+# Unsaved changes
+UnsavedChanges=
+# Update
+Update=
+# Update complete
+UpdateComplete=
+# Update did not start.\s
+UpdateDidNotStart=
+# Update installation?
+UpdateInstallation=
+# value is empty or missing
+ValueIsEmptyOrMissing=
+# Version {0} available for Windows x64.
+Version0AvailableForWindowsX64=
+# Version {0} · could not read installed version
+Version0CouldNotReadInstalled=
+# Version {0} installed. To revert, close the app, run the backup and update from its folder.\n\nBackup: {1}
+Version0InstalledToRevertClose=
+# Version {0} is running from a separate folder. Install it in {1}?
+Version0IsRunningFromA=
+# Version {0} · no complete installation in profile
+Version0NoCompleteInstallationIn=
+# Version {0} · running from user profile
+Version0RunningFromUserProfile=
+# Version {0} verified. You can run it until this session ends.
+Version0VerifiedYouCanRun=
+# vertical flip
+VerticalFlip=
+# Where are the photos now?
+WhereAreThePhotosNow=
+# Width {0}–{1} px
+Width01Px=
+# Working folder already exists.
+WorkingFolderAlreadyExists=
+# WScript.Shell is missing.
+WscriptShellIsMissing=
+# You are up to date.
+YouAreUpToDate=
+
+[UI]
+# Processing:\s
+Processing=
+# Cancelled.
+Cancelled=
+# Camera:\s
+Camera=
+# Loading…
+Loading=
+# WARNING
+Warning=
+# CONFIRMATION
+Confirm=
+# INFORMATION
+Notice=
+# Brightness
+Brightness=
+# Contrast
+Contrast=
+# Automatic backup folder
+BackupFolder=
+# Group
+Group=
+# AI data
+AiData=
+# Properties
+Properties=
+# Select a photo in the gallery
+ChoosePhoto=
+# {0} photo selected
+PhotosOne=
+PhotosFew=
+PhotosMany=
+# Tag:\s
+TagLabel=
+# Album:\s
+AlbumLabel=
+# About
+About=
+# About
+AboutMenu=
+# Actual size (1)
+ActualSize1=
+# Add
+Add=
+# Add folder
+AddFolder=
+# Add folders to the navigation tree
+AddFoldersToTheNavigationTree=
+# Add or remove selected photos from favorites
+AddOrRemoveSelectedPhotosFrom=
+# Add selection to an album. New albums are created automatically.
+AddSelectionToAnAlbumNew=
+# Adjustments
+Adjustments=
+# AI data field
+AiDataField=
+# AI data in PNG files
+AiDataInPngFiles=
+# Appearance
+Appearance=
+# Applies to thumbnails and full screen. Files are unchanged.
+AppliesToThumbnailsAndFullScreen=
+# Apply
+Apply=
+# Apply associations
+ApplyAssociations=
+# Apply filters
+ApplyFilters=
+# Ascending
+Ascending=
+# Assign
+Assign=
+# Back to folder
+BackToFolder=
+# Backups include paths, favorites, ratings, tags and albums. Back up your photos separately.
+BackupsIncludePathsFavoritesRatingsTags=
+# Batch operations
+BatchOperations=
+# Batch operations…
+BatchOperationsMenu=
+# Batch operations on selected photos
+BatchOperationsOnSelectedPhotos=
+# Browse…
+Browse=
+# Cancel download
+CancelDownload=
+# Cancel operation
+CancelOperation=
+# Canvas thumbnails (experimental)
+CanvasThumbnailsExperimental=
+# Change options
+ChangeOptions=
+# Change the threshold and click Search
+ChangeTheThresholdAndClickSearch=
+# Change thumbnail size
+ChangeThumbnailSize=
+# Changes apply to all selected photos. Detach removes only the assignment. Delete moves the file to the Recycle Bin.
+ChangesApplyToAllSelectedPhotos=
+# Check GitHub for updates at startup
+CheckGithubForUpdatesAtStartup=
+# Check now
+CheckNow=
+# Choose folder…
+ChooseFolder=
+# Choose folder…
+RecoveryChooseFolder=
+# Clear
+Clear=
+# Clear rating
+ClearRating=
+# Clear search history
+ClearSearchHistory=
+# Close
+Close=
+# Close (Esc)
+CloseEsc=
+# Close preview (Esc)
+ClosePreviewEsc=
+# Compare photos
+ComparePhotos=
+# Compare photos…
+ComparePhotosMenu=
+# Compare two selected photos (Ctrl+P)
+CompareTwoSelectedPhotosCtrlP=
+# Confirm link
+ConfirmLink=
+# Copy
+Copy=
+# Create empty album
+CreateEmptyAlbum=
+# Crop
+Crop=
+# Crop to selection
+CropToSelection=
+# Ctrl+S
+CtrlS=
+# Ctrl+Shift+S
+CtrlShiftS=
+# Ctrl+Y
+CtrlY=
+# Ctrl+Z
+CtrlZ=
+# Cut
+Cut=
+# Dark theme
+DarkTheme=
+# Date
+Date=
+# Delete
+Delete=
+# Delete album
+DeleteAlbum=
+# Descending
+Descending=
+# Deselect all
+DeselectAll=
+# Desktop shortcut
+DesktopShortcut=
+# Destination file
+DestinationFile=
+# Destination folder
+DestinationFolder=
+# Detach
+Detach=
+# Discard changes
+DiscardChanges=
+# Display time
+DisplayTime=
+# Download and verify
+DownloadAndVerify=
+# Drag up or down to resize the text area
+DragUpOrDownToResize=
+# Duplicates only
+DuplicatesOnly=
+# Edit selected photo
+EditSelectedPhoto=
+# Editor
+Editor=
+# Enter or select a tag
+EnterOrSelectATag=
+# Enter or select an album
+EnterOrSelectAnAlbum=
+# Exact rating
+ExactRating=
+# Example: Holiday_0001.jpg, Holiday_0002.png. Files are numbered in gallery order and stay in their original folders.
+ExampleHoliday0001JpgHoliday0002=
+# Exclude files
+ExcludeFiles=
+# Exclude folder
+ExcludeFolder=
+# Exclusions
+Exclusions=
+# Exclusions hide files or entire folders and their subfolders. Files stay on disk.
+ExclusionsHideFilesOrEntireFolders=
+# EXIF
+Exif=
+# EXIF and AI
+ExifAndAi=
+# EXIF may include the photo location.
+ExifMayIncludeThePhotoLocation=
+# Expand or shrink text preview
+ExpandOrShrinkTextPreview=
+# Export copies
+ExportCopies=
+# Ext.
+Ext=
+# Missing translations are shown in English.
+Fallback=
+# Favorites
+Favorites=
+# Favorites and rating
+FavoritesAndRating=
+# File associations
+FileAssociations=
+# File name prefix
+FileNamePrefix=
+# File names and operation results will appear here.
+FileNamesAndOperationResultsWill=
+# Find moved photos
+FindMovedPhotos=
+# Find similar
+FindSimilar=
+# Find similar and compare
+FindSimilarAndCompare=
+# Fit
+Fit=
+# Fit both photos (0)
+FitBothPhotos0=
+# Fit to screen (0)
+FitToScreen0=
+# Open language folder
+Folder=
+# For suggestions, questions or contributions, contact me on GitHub.
+ForSuggestionsQuestionsOrContributionsContact=
+# From
+From=
+# From date
+FromDate=
+# Full screen and slideshow
+FullScreenAndSlideshow=
+# Full-screen image fit
+FullScreenImageFit=
+# Full-screen image fit percentage
+FullScreenImageFitPercentage=
+# Gallery and files
+GalleryAndFiles=
+# Grayscale
+Grayscale=
+# Height
+Height=
+# Height (px)
+HeightPx=
+# Hide folders with no photos in the entire subtree
+HideFoldersWithNoPhotosIn=
+# ↔  Horizontal
+Horizontal=
+# Icon
+Icon=
+# Image extensions
+ImageExtensions=
+# Include subfolders
+IncludeSubfolders=
+# Author: {0}   ·   Translated: {1:P0}
+Info=
+# Install from current folder
+InstallFromCurrentFolder=
+# Install in profile
+InstallInProfile=
+# Installation and updates
+InstallationAndUpdates=
+# Installation and updates  ·  New version available
+InstallationAndUpdatesNewVersionAvailable=
+# Installation folder
+InstallationFolder=
+# Skipped files or entries: {0}
+Invalid=
+# JPEG
+Jpeg=
+# JPEG quality
+JpegQuality=
+# Keep aspect ratio
+KeepAspectRatio=
+# Keep aspect ratio without enlarging.
+KeepAspectRatioWithoutEnlarging=
+# Keep EXIF
+KeepExif=
+# Keep EXIF (including GPS)
+KeepExifIncludingGps=
+# Application language
+Language=
+# ↶  Left
+Left=
+# Library
+Library=
+# Library backup and repair…
+LibraryBackupAndRepair=
+# Library backup and repair
+RecoveryTitle=
+# Library backups do not include photos
+LibraryBackupsDoNotIncludePhotos=
+# Library • favorites, ratings, tags and albums
+LibraryFavoritesRatingsTagsAndAlbums=
+# List view
+ListView=
+# LokiJFK on GitHub
+LokijfkOnGithub=
+# Manage albums
+ManageAlbums=
+# Manual
+Manual=
+# Maximize or restore
+MaximizeOrRestore=
+# Minimum
+Minimum=
+# Minimum similarity percentage
+MinimumSimilarityPercentage=
+# Modified date
+ModifiedDate=
+# Moved photos
+MovedPhotos=
+# Name
+Name=
+# Negative prompt
+NegativePrompt=
+# New name for selected album
+NewNameForSelectedAlbum=
+# New path
+NewPath=
+# Next monitor (M)
+NextMonitorM=
+# Next photo (→)
+NextPhoto=
+# Open
+Open=
+# Open coordinates in OpenStreetMap
+OpenCoordinatesInOpenstreetmap=
+# Paste
+Paste=
+# Path
+Path=
+# Path
+FilePathColumn=
+# Photo and folder filters
+PhotoAndFolderFilters=
+# Photo counts in the folder tree
+PhotoCountsInTheFolderTree=
+# ⓘ  Photo properties · EXIF and AI
+PhotoPropertiesExifAndAi=
+# Photo properties (I)
+PhotoPropertiesI=
+# PNG
+Png=
+# PNG preserves transparency. JPEG uses lossy compression and does not support transparency. Export supports single-frame images.
+PngPreservesTransparencyJpegUsesLossy=
+# Poligon · Image Viewer V2
+PoligonImageViewerV2=
+# Poligon Image Viewer V2
+MainWindowTitle=
+# Poligon Image Viewer V2 is a free open-source app created by LokiJFK. Visit GitHub to explore the source, report issues and contribute.
+PoligonImageViewerV2IsA=
+# Preview
+Preview=
+# Previous path
+PreviousPath=
+# Previous photo (←)
+PreviousPhoto=
+# px
+Px=
+# Rate 1/5
+Rate15=
+# Rate 2/5
+Rate25=
+# Rate 3/5
+Rate35=
+# Rate 4/5
+Rate45=
+# Rate 5/5
+Rate55=
+# Redo
+Redo=
+# Reduce longest side to
+ReduceLongestSideTo=
+# Refresh
+Refresh=
+# Reload languages
+Reload=
+# Remove folder
+RemoveFolder=
+# Remove from album without deleting photos from disk
+RemoveFromAlbumWithoutDeletingPhotos=
+# Remove from list
+RemoveFromList=
+# Remove reference
+RemoveReference=
+# Remove the reference photo and keep other filters
+RemoveTheReferencePhotoAndKeep=
+# Rename
+Rename=
+# Rename original files
+RenameOriginalFiles=
+# Repeat slideshow
+RepeatSlideshow=
+# Reset
+Reset=
+# Resize
+Resize=
+# Resize preview
+ResizePreview=
+# Restore
+Restore=
+# Restore backup…
+RestoreBackup=
+# Restore defaults
+RestoreDefaults=
+# ↷  Right
+Right=
+# Rotate and flip
+RotateAndFlip=
+# Rotate photos automatically using EXIF
+RotatePhotosAutomaticallyUsingExif=
+# Run new version
+RunNewVersion=
+# Save
+Save=
+# Save as…
+SaveAs=
+# Save backup…
+SaveBackup=
+# Save links
+SaveLinks=
+# Screen
+Screen=
+# Search
+Search=
+# Search by file name
+SearchByFileName=
+# Search filters
+SearchFilters=
+# Seconds per photo
+SecondsPerPhoto=
+# Select all
+SelectAll=
+# Select all
+SelectAllFormats=
+# Select formats for the Open with menu and apply changes. Choose the default app in Windows. Some formats require a decoder.
+SelectFormatsForTheOpenWith=
+# Select one reference photo
+SelectOneReferencePhoto=
+# Select unique matches
+SelectUniqueMatches=
+# Selected:\s
+Selected=
+# Separate formats with commas, e.g. jpg, jpeg, png. Preview requires a system decoder for the format.
+SeparateFormatsWithCommasEG=
+# Sepia
+Sepia=
+# Settings
+Settings=
+# Shorten long names with an ellipsis. Hover to see the full name.
+ShortenLongNamesWithAnEllipsis=
+# Show
+Show=
+# Show actual pixels (1)
+ShowActualPixels1=
+# Show all files with identical contents, including the first copy.
+ShowAllFilesWithIdenticalContents=
+# Show by rating
+ShowByRating=
+# Show on map
+ShowOnMap=
+# Show or hide captions
+ShowOrHideCaptions=
+# Show or hide details of the selected photo
+ShowOrHideDetailsOfThe=
+# Show or hide photo counts in folders
+ShowOrHidePhotoCountsIn=
+# Show or hide the photo properties, EXIF and AI button
+ShowOrHideThePhotoProperties=
+# Show or hide the search bar
+ShowOrHideTheSearchBar=
+# Similar to
+SimilarTo=
+# Single-line thumbnail captions
+SingleLineThumbnailCaptions=
+# Size
+Size=
+# Size
+FileSizeColumn=
+# Size in pixels
+SizeInPixels=
+# Size (KiB)
+SizeKib=
+# Slideshow (F5)
+SlideshowF5=
+# Sort by
+SortBy=
+# Sorting
+Sorting=
+# Source file
+SourceFile=
+# Start number
+StartNumber=
+# Status
+Status=
+# Status bar
+StatusBar=
+# Stop
+Stop=
+# Stop search and show folder contents
+StopSearchAndShowFolderContents=
+# Swap sides
+SwapSides=
+# Swap sides (X)
+SwapSidesX=
+# Sync views
+SyncViews=
+# Table view (experimental)
+TableViewExperimental=
+# Tags
+Tags=
+# Thank you for your interest. Enjoy the app!
+ThankYouForYourInterestEnjoy=
+# This list includes folders hidden by filters. Removing a folder from the list keeps its photos.
+ThisListIncludesFoldersHiddenBy=
+# This project was created to learn C# and WPF. It is not intended for commercial use and may contain errors.
+ThisProjectWasCreatedToLearn=
+# Through date
+ThroughDate=
+# Thumbnail height in pixels
+ThumbnailHeightInPixels=
+# Thumbnail view
+ThumbnailView=
+# To
+To=
+# Toolbar
+Toolbar=
+# Turn off for the cream theme. The first launch follows the Windows app theme.
+TurnOffForTheCreamTheme=
+# Undo
+Undo=
+# Undo filter changes
+UndoFilterChanges=
+# Uninstall
+Uninstall=
+# unknown
+Unknown=
+# Update from folder
+UpdateFromFolder=
+# Use
+Use=
+# Use the selected photo as a reference
+UseTheSelectedPhotoAsA=
+# Use the wheel to browse photos in full screen (Ctrl + wheel to zoom)
+UseTheWheelToBrowsePhotos=
+# Version\s
+Version=
+# ↕  Vertical
+Vertical=
+# Virtual albums
+VirtualAlbums=
+# Watched folders
+WatchedFolders=
+# Welcome to Poligon Image Viewer V2! This WPF app lets you browse and manage images.
+WelcomeToPoligonImageViewerV2=
+# Wheel to zoom     ·     Drag to pan     ·     Esc to close
+WheelToZoomDragToPan=
+# Width
+Width=
+# Width (px)
+WidthPx=
+# Windows default apps
+WindowsDefaultApps=
+# Working folder
+WorkingFolder=
+# Zoom and pan together
+ZoomAndPanTogether=
+# Zoom in (+)
+ZoomIn=
+# Zoom out (−)
+ZoomOut=
+
+[Welcome]
+# Adjust the similarity threshold and click Search. 100% indicates a match at reduced size. Use Duplicates only to find identical files.
+AdjustTheSimilarityThresholdAndClick=
+# ← / →   Change photo.   I   Properties, EXIF and AI data.   M   Next monitor.
+ChangePhotoIPropertiesExifAnd=
+# Click + to add a folder. Select it in the tree and double-click a photo to open it. Click the magnifying glass to show search and filters.
+ClickToAddAFolderSelect=
+# Ctrl+A   Select all loaded photos or clear the selection.
+CtrlASelectAllLoadedPhotos=
+# Ctrl+C   Copy.   Ctrl+X   Cut.   Ctrl+V   Paste into the selected folder.
+CtrlCCopyCtrlXCut=
+# Ctrl + click   Select multiple photos.   Shift + click   Select a range.
+CtrlClickSelectMultiplePhotosShift=
+# Ctrl+P   Compare two photos selected with Ctrl. Zoom with the wheel and drag to pan. Turn off Sync views to control each photo independently.
+CtrlPCompareTwoPhotosSelected=
+# Ctrl+Shift+F   Select a reference photo and find similar images. You can also choose Find similar from the context menu.
+CtrlShiftFSelectAReference=
+# Ctrl+Z   Undo.   Ctrl+Y   Redo.   Ctrl+S   Save.   Ctrl+Shift+S   Save as.
+CtrlZUndoCtrlYRedo=
+# Delete   Move to Recycle Bin.   Shift+Delete   Delete permanently.
+DeleteMoveToRecycleBinShift=
+# Drag photos to a folder to move them. Hold Ctrl to copy.
+DragPhotosToAFolderTo=
+# Enter   Open photo.   F5   Start slideshow.   Space   Pause or resume.
+EnterOpenPhotoF5StartSlideshow=
+# In Library backup and repair choose the new folder, review the paths and confirm selected links.
+InLibraryBackupAndRepairChoose=
+# In Settings or Library choose Library backup and repair. JSON stores paths, favorites, ratings, tags and albums. Back up your photos separately on another drive. Restoring the library cannot recover deleted photos.
+InSettingsOrLibraryChooseLibrary=
+# Move the pointer to the top edge to show the toolbar. Ctrl + wheel changes zoom. Configure wheel behavior and slideshow duration under Appearance.
+MoveThePointerToTheTop=
+# Open photo properties in the gallery or press I in full screen. Expand AI data, choose a prompt, parameter or source JSON and click Copy. EXIF is optional.
+OpenPhotoPropertiesInTheGallery=
+# Support for PNG, JPEG, BMP, GIF, TIFF and WebP depends on your Windows decoders.
+SupportForPngJpegBmpGif=
+# X   Swap sides.   0   Fit.   1   Actual size.   Esc   Close.
+XSwapSides0Fit1=
+# + / −   Zoom.   0   Fit.   1   Actual size.   Esc   Close preview.
+Zoom0Fit1ActualSize=

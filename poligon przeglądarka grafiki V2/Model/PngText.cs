@@ -31,7 +31,7 @@ internal static class PngText
                 file.Position += length + 4L;
                 continue;
             }
-            if (length > encoded) throw new InvalidDataException("Przekroczono limit bloków tekstowych.");
+            if (length > encoded) throw new InvalidDataException(Txt.Get("Message.TextBlockLimitExceeded"));
             encoded -= length;
             byte[] data = new byte[length];
             file.ReadExactly(data);
@@ -79,7 +79,7 @@ internal static class PngText
         return value;
     }
 
-    private static InvalidDataException TooLarge() => new("Tekst danych AI przekracza 2 MiB.");
+    private static InvalidDataException TooLarge() => new(Txt.Get("Message.AiTextExceeds2Mib"));
 
     /// <summary>Limit jest wspólny dla wszystkich pól i obowiązuje już podczas rozpakowywania.</summary>
     private static byte[] Expand(ReadOnlySpan<byte> body, int remaining)

@@ -40,7 +40,7 @@ internal sealed class ImageAssociations(RegistryKey user, RegistryKey classes)
     /// <summary>Pokazuje nazwę klasy, zachowując identyfikator w kopii.</summary>
     internal string Describe(string? id)
     {
-        if (string.IsNullOrEmpty(id)) return "brak wpisu";
+        if (string.IsNullOrEmpty(id)) return Txt.Get("Message.NoEntry");
         if (IsOurs(id)) return Name;
         string? title = id.IndexOfAny(['\\', '/']) < 0 ? Read(classes, id) : null;
         return string.IsNullOrWhiteSpace(title) || title.StartsWith('@') ? id : title;
@@ -70,16 +70,16 @@ internal sealed class ImageAssociations(RegistryKey user, RegistryKey classes)
         bool any = blocked.Length > 0 || Extensions.Any(selected.Contains);
         if (!any && !entries.Any(e => e.Enabled)) return blocked;
         if (Read(user, Registered, Name) is string other && other != Capabilities)
-            throw new InvalidOperationException("Nazwa rejestracji jest już używana przez inny program.");
+            throw new InvalidOperationException(Txt.Get("Message.AnotherProgramAlreadyUsesThisRegistration"));
         if (any)
         {
             if (!File.Exists(exe) || !exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ||
                 Path.GetFileName(exe).Equals("dotnet.exe", StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException("Uruchom program z jego pliku EXE.");
-            Put(Handler, "", "Obraz — " + Name);
+                throw new InvalidOperationException(Txt.Get("Message.StartTheProgramFromItsExe"));
+            Put(Handler, "", Txt.Get("Message.Image") + Name);
             Put(Command, "", $"\"{exe}\" \"%1\"");
             Put(Capabilities, "ApplicationName", Name);
-            Put(Capabilities, "ApplicationDescription", "Przeglądanie i edycja zdjęć");
+            Put(Capabilities, "ApplicationDescription", Txt.Get("Message.BrowseAndEditPhotos"));
             Put(Registered, Name, Capabilities);
         }
         foreach (var e in entries)

@@ -61,8 +61,8 @@ public sealed partial class LibraryViewModel : ObservableObject
     public string[] Stars => Enumerable.Range(1, 5).Select(n => n <= Current.Rating ? "★" : "☆").ToArray();
     /// <summary>Podpis i wszystkie przypisania aktywnego zdjęcia.</summary>
     public string Summary => gallery.SelectedPhoto is Photo p
-        ? $"{p.Name}   ·   Tagi: {Display(Current.Tags)}   ·   Albumy: {Display(Current.Albums)}"
-        : "Zaznacz zdjęcia, aby nadać im oznaczenia.";
+        ? Txt.Get("Message.PhotoTagsAndAlbums", p.Name, Display(Current.Tags), Display(Current.Albums))
+        : Txt.Get("Message.SelectPhotosToLabel");
 
     private static string Display(string[] values) => values.Length == 0 ? "—" : string.Join(", ", values);
 
@@ -111,23 +111,23 @@ public sealed partial class LibraryViewModel : ObservableObject
         {
             switch (kind)
             {
-                case "favorites": Scope("Ulubione", p => p.Favorite, new(kind)); break;
+                case "favorites": Scope(Txt.Get("UI.Favorites"), p => p.Favorite, new(kind)); break;
                 case "rating":
                     int rating = choice.Rating;
-                    if (rating is < 1 or > 5) throw new ArgumentException("Wybierz ocenę od 1 do 5.");
+                    if (rating is < 1 or > 5) throw new ArgumentException(Txt.Get("Message.ChooseARatingFrom1To"));
                     RatingIndex = rating - 1;
-                    Scope($"Ocena: {rating} ★", p => p.Rating == rating, new(kind, Rating: rating));
+                    Scope(Txt.Get("Message.Rating0", rating), p => p.Rating == rating, new(kind, Rating: rating));
                     break;
                 case "tag":
                     var t = PhotoLibrary.Label(choice.Value);
                     Tag = t;
-                    Scope("Tag: " + t, p => p.Tags.Contains(t, Names), new(kind, t));
+                    Scope(Txt.Get("UI.TagLabel") + t, p => p.Tags.Contains(t, Names), new(kind, t));
                     break;
                 case "album":
                     var a = PhotoLibrary.Label(choice.Value);
-                    if (!Albums.Contains(a, Names)) throw new ArgumentException("Wybierz istniejący album.");
+                    if (!Albums.Contains(a, Names)) throw new ArgumentException(Txt.Get("Message.ChooseAnExistingAlbum"));
                     Album = a;
-                    Scope("Album: " + a, p => p.Albums.Contains(a, Names), new(kind, a));
+                    Scope(Txt.Get("UI.AlbumLabel") + a, p => p.Albums.Contains(a, Names), new(kind, a));
                     break;
                 default: Reset(); break;
             }
@@ -160,7 +160,7 @@ public sealed partial class LibraryViewModel : ObservableObject
             });
             foreach (var photo in photos) photo.LibraryBadge = Badge(photo.Path);
             RefreshChoices();
-            Message = $"Zapisano oznaczenia dla zdjęć: {photos.Length}.";
+            Message = Txt.Get("Message.PhotosLabeled0", photos.Length);
             if (matches != null && photos.Any(p => !matches(store.Get(p.Path)))) reload();
         }
         catch (Exception ex) { Message = ex.Message; }
@@ -174,17 +174,17 @@ public sealed partial class LibraryViewModel : ObservableObject
         {
             string? oldName = action == "create" ? null : PhotoLibrary.Label(Album);
             string? name = action == "delete" ? null : PhotoLibrary.Label(action == "create" ? Album : NewAlbum);
-            if (oldName != null && !Albums.Contains(oldName, Names)) throw new ArgumentException("Wybierz istniejący album.");
-            if (name == null && dialogs.Show(new("Usunąć album?", $"Album „{oldName}” zniknie z biblioteki. Zdjęcia zostaną na dysku.",
-                "Usuń album", destructive: true)) != DialogChoice.Accept) return;
+            if (oldName != null && !Albums.Contains(oldName, Names)) throw new ArgumentException(Txt.Get("Message.ChooseAnExistingAlbum"));
+            if (name == null && dialogs.Show(new(Txt.Get("Message.DeleteAlbum"), Txt.Get("Message.Album0WillBeRemovedFrom", oldName),
+                Txt.Get("UI.DeleteAlbum"), destructive: true)) != DialogChoice.Accept) return;
             store.EditAlbum(oldName, name);
             Album = name ?? "";
             NewAlbum = "";
             foreach (var photo in gallery.Photos) photo.LibraryBadge = Badge(photo.Path);
             RefreshChoices();
-            if (oldName != null && Names.Equals(Title, "Album: " + oldName))
+            if (oldName != null && CurrentScope is { Kind: "album" } scope && Names.Equals(scope.Value, oldName))
                 Show(name == null ? "folder" : "album");
-            Message = name == null ? "Usunięto album." : $"Zapisano album „{name}”.";
+            Message = name == null ? Txt.Get("Message.AlbumRemoved") : Txt.Get("Message.SavedAlbum0", name);
         }
         catch (Exception ex) { Message = ex.Message; }
     }
@@ -200,7 +200,7 @@ public sealed partial class LibraryViewModel : ObservableObject
         if (!Albums.Contains(Album, Names)) Album = "";
         foreach (var photo in gallery.Photos) photo.LibraryBadge = Badge(photo.Path);
         RefreshChoices();
-        Message = "Odświeżono bibliotekę.";
+        Message = Txt.Get("Message.LibraryRefreshed");
         if (gallery.IsFiltered) reload();
     }
 
@@ -214,7 +214,7 @@ public sealed partial class LibraryViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            dialogs.Show(new("Nie zaktualizowano biblioteki", "Operacja na plikach została wykonana. " + ex.Message, error: true));
+            dialogs.Show(new(Txt.Get("Message.LibraryUpdateFailed"), Txt.Get("Message.FileOperationCompleted") + ex.Message, error: true));
         }
     }
 }

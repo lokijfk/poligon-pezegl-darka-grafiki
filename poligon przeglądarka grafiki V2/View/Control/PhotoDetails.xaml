@@ -1,12 +1,13 @@
 ﻿<UserControl x:Class="poligon_pezeglądarka_grafiki.View.Control.PhotoDetails"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:loc="clr-namespace:poligon_pezeglądarka_grafiki.Services"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Name="PanelRoot" TextElement.Foreground="{DynamicResource MaterialDesign.Brush.Foreground}">
     <Border BorderBrush="Indigo" BorderThickness="0,2,0,0" Background="{DynamicResource MaterialDesign.Brush.Background}" Padding="14,10">
         <DockPanel x:Name="ContentPanel">
             <Expander DockPanel.Dock="Bottom" Margin="0,4,0,0" x:Name="AiSection">
                 <Expander.Header>
-                    <TextBlock Text="{Binding Info.Ai.Status, StringFormat='Dane AI · {0}'}" TextWrapping="Wrap"/>
+                    <TextBlock TextWrapping="Wrap"><Run Text="{loc:Text UI.AiData}"/><Run Text=" · "/><Run Text="{Binding Info.Ai.Status, Mode=OneWay}"/></TextBlock>
                 </Expander.Header>
                 <Expander.Style>
                     <Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}">
@@ -22,7 +23,7 @@
                 </Expander.Style>
                 <StackPanel>
                     <Thumb x:Name="AiGrip" Height="14" Cursor="SizeNS" DragDelta="ResizePreview"
-                           ToolTip="Przeciągnij w górę lub w dół, aby zmienić wysokość tekstu">
+                           ToolTip="{loc:Text UI.DragUpOrDownToResize}">
                         <Thumb.Template>
                             <ControlTemplate TargetType="Thumb">
                                 <Grid Background="Transparent">
@@ -34,11 +35,11 @@
                     </Thumb>
                     <DockPanel>
                         <Button DockPanel.Dock="Right" Content="↕" Click="TogglePreviewSize" Margin="8,0,0,0"
-                                ToolTip="Powiększ lub zmniejsz podgląd tekstu" AutomationProperties.Name="Zmień wysokość podglądu"/>
-                        <Button DockPanel.Dock="Right" Content="Kopiuj" Margin="10,0,0,0"
+                                ToolTip="{loc:Text UI.ExpandOrShrinkTextPreview}" AutomationProperties.Name="{loc:Text UI.ResizePreview}"/>
+                        <Button DockPanel.Dock="Right" Content="{loc:Text UI.Copy}" Margin="10,0,0,0"
                                 Command="{Binding CopyAiCommand}" CommandParameter="{Binding SelectedItem, ElementName=AiFields}"/>
                         <ComboBox x:Name="AiFields" ItemsSource="{Binding Info.Ai.Items}" DisplayMemberPath="Title"
-                                  IsSynchronizedWithCurrentItem="True" AutomationProperties.Name="Pole danych AI"/>
+                                  IsSynchronizedWithCurrentItem="True" AutomationProperties.Name="{loc:Text UI.AiDataField}"/>
                     </DockPanel>
                     <UniformGrid x:Name="AiPreview" Rows="1" Height="160">
                         <TextBox IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
@@ -58,9 +59,9 @@
                                 </Style>
                             </DockPanel.Style>
                             <DockPanel DockPanel.Dock="Top">
-                                <Button DockPanel.Dock="Right" Content="Kopiuj" Command="{Binding CopyAiCommand}"
+                                <Button DockPanel.Dock="Right" Content="{loc:Text UI.Copy}" Command="{Binding CopyAiCommand}"
                                         CommandParameter="{Binding Info.Ai.Negative}" Style="{StaticResource MaterialDesignFlatButton}"/>
-                                <TextBlock Text="Prompt negatywny" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                <TextBlock Text="{loc:Text UI.NegativePrompt}" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap"/>
                             </DockPanel>
                             <TextBox IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
                                      VerticalContentAlignment="Top" Text="{Binding Info.Ai.Negative.Preview, Mode=OneWay}"/>
@@ -68,8 +69,8 @@
                     </UniformGrid>
                 </StackPanel>
             </Expander>
-            <Button DockPanel.Dock="Right" Command="{Binding OpenMapCommand}" Content="Pokaż na mapie"
-                    Margin="12,0,0,0" VerticalAlignment="Center" ToolTip="Otwórz współrzędne w OpenStreetMap">
+            <Button DockPanel.Dock="Right" Command="{Binding OpenMapCommand}" Content="{loc:Text UI.ShowOnMap}"
+                    Margin="12,0,0,0" VerticalAlignment="Center" ToolTip="{loc:Text UI.OpenCoordinatesInOpenstreetmap}">
                 <Button.Style>
                     <Style TargetType="Button" BasedOn="{StaticResource MaterialDesignRaisedButton}">
                         <Style.Triggers>
@@ -84,10 +85,10 @@
                 <StackPanel>
                     <DockPanel>
                         <Border DockPanel.Dock="Left" Background="Indigo" CornerRadius="4" Padding="7,3" Margin="0,0,10,0">
-                            <TextBlock Foreground="White" FontWeight="SemiBold" Text="{Binding Info.Status, FallbackValue=Właściwości}"/>
+                            <TextBlock Foreground="White" FontWeight="SemiBold" Text="{Binding StatusText}"/>
                         </Border>
                         <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" TextWrapping="Wrap"
-                                   Text="{Binding Info.File, FallbackValue='Wybierz zdjęcie w galerii'}"
+                                   Text="{Binding FileText}"
                                    ToolTip="{Binding PhotoPath, ElementName=PanelRoot}"/>
                     </DockPanel>
                     <TextBlock Margin="0,5,0,0" TextWrapping="Wrap" Text="{Binding Info.Fields}"/>

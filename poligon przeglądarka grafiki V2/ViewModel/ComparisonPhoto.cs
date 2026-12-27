@@ -19,7 +19,7 @@ public sealed partial class ComparisonPhoto(string path) : ObservableObject
     public string FilePath { get; } = path;
     public string Name => Path.GetFileName(FilePath);
     [ObservableProperty] private BitmapSource? image;
-    [ObservableProperty] private string status = "Wczytywanie…";
+    [ObservableProperty] private string status = Txt.Get("UI.Loading");
     [ObservableProperty] private string details = "";
     [ObservableProperty] private double width;
     [ObservableProperty] private double height;
@@ -45,7 +45,7 @@ public sealed partial class ComparisonPhoto(string path) : ObservableObject
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or
             ArgumentException or FormatException or InvalidOperationException or System.Runtime.InteropServices.COMException)
         {
-            if (!token.IsCancellationRequested) Status = "Nie można odczytać tego zdjęcia.";
+            if (!token.IsCancellationRequested) Status = Txt.Get("Message.CannotReadThisPhoto");
         }
     }
 

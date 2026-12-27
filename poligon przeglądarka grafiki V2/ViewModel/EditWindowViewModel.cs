@@ -50,7 +50,7 @@ public sealed partial class EditWindowViewModel : ObservableObject
     [ObservableProperty] private bool preserveExif = true;
 
     /// <summary>Nazwa pliku z oznaczeniem niezapisanych zmian.</summary>
-    public string WindowTitle => $"Edytor  ·  {Path.GetFileName(path)}{(Dirty ? " *" : "")}";
+    public string WindowTitle => Txt.Get("Message.EditorTitle", Path.GetFileName(path), (Dirty ? " *" : ""));
     /// <summary>Czy udało się odczytać obraz.</summary>
     public bool Loaded => history.Count > 0;
     /// <summary>Czy odczytano blok EXIF.</summary>
@@ -62,7 +62,7 @@ public sealed partial class EditWindowViewModel : ObservableObject
     /// <summary>Rozmiar bieżącej wersji w pikselach.</summary>
     public string Dimensions => Loaded ? $"{Current.PixelWidth} × {Current.PixelHeight} px" : "";
     /// <summary>Wymiary zaznaczonego kadru lub instrukcja zaznaczania.</summary>
-    public string CropLabel => CanCrop ? $"Kadr  {Selection.Width} × {Selection.Height} px" : "Zaznacz kadr myszą na zdjęciu.";
+    public string CropLabel => CanCrop ? Txt.Get("Message.Crop01Px", Selection.Width, Selection.Height) : Txt.Get("Message.DragOnThePhotoToSelect");
     private bool CanCrop => Loaded && Selection.Width > 0 && Selection.Height > 0;
     private bool CanUndo => Pending || index > 0;
     private bool CanRedo => !Pending && index + 1 < history.Count;
@@ -78,11 +78,11 @@ public sealed partial class EditWindowViewModel : ObservableObject
         this.path = path;
         try
         {
-            if (!File.Exists(path)) { Status = "Nie znaleziono pliku."; return; }
+            if (!File.Exists(path)) { Status = Txt.Get("Message.FileNotFound"); return; }
             try { exif = ExifBlock.Read(path); }
             catch (Exception ex) when (ex is InvalidDataException or OverflowException or EndOfStreamException)
             {
-                Status = "Nie można odczytać EXIF. Zapis nie zachowa metadanych.";
+                Status = Txt.Get("Message.CannotReadExifMetadataWillNot");
             }
             using var stream = File.OpenRead(path);
             var input = new BitmapImage();
@@ -92,11 +92,11 @@ public sealed partial class EditWindowViewModel : ObservableObject
             input.EndInit();
             var oriented = ImageEdits.Orient(input, exif?.Orientation ?? 1);
             oriented.Freeze();
-            history.Add(new(0, oriented, "Oryginał"));
+            history.Add(new(0, oriented, Txt.Get("Message.Original")));
             PreserveExif = HasExif;
             Display();
         }
-        catch (Exception ex) { Status = $"Nie można otworzyć obrazu. {ex.Message}"; }
+        catch (Exception ex) { Status = Txt.Get("Message.CannotOpenImage0", ex.Message); }
     }
 
     /// <summary>Odświeża tytuł i dostępność poleceń.</summary>
@@ -162,7 +162,7 @@ public sealed partial class EditWindowViewModel : ObservableObject
     {
         if (Pending) { ResetTone(); return; }
         if (index == 0) return;
-        Status = $"Cofnięto · {history[index--].Description}";
+        Status = Txt.Get("Message.Undone0", history[index--].Description);
         Display();
     }
 
@@ -170,17 +170,17 @@ public sealed partial class EditWindowViewModel : ObservableObject
     private void Redo()
     {
         if (!CanRedo) return;
-        Status = $"Ponowiono · {history[++index].Description}";
+        Status = Txt.Get("Message.Redone0", history[++index].Description);
         Display();
     }
 
-    [RelayCommand] private void RotateLeft() => Edit("Obrót w lewo", image => ImageEdits.Orient(image, 8));
-    [RelayCommand] private void RotateRight() => Edit("Obrót w prawo", image => ImageEdits.Orient(image, 6));
-    [RelayCommand] private void FlipHorizontal() => Edit("Odbicie poziome", image => ImageEdits.Orient(image, 2));
-    [RelayCommand] private void FlipVertical() => Edit("Odbicie pionowe", image => ImageEdits.Orient(image, 4));
-    [RelayCommand] private void ToGrayScale() => Edit("Skala szarości", ImageEdits.Grayscale);
+    [RelayCommand] private void RotateLeft() => Edit(Txt.Get("Message.RotateLeft"), image => ImageEdits.Orient(image, 8));
+    [RelayCommand] private void RotateRight() => Edit(Txt.Get("Message.RotateRight"), image => ImageEdits.Orient(image, 6));
+    [RelayCommand] private void FlipHorizontal() => Edit(Txt.Get("Message.FlipHorizontally"), image => ImageEdits.Orient(image, 2));
+    [RelayCommand] private void FlipVertical() => Edit(Txt.Get("Message.FlipVertically"), image => ImageEdits.Orient(image, 4));
+    [RelayCommand] private void ToGrayScale() => Edit(Txt.Get("UI.Grayscale"), ImageEdits.Grayscale);
     /// <summary>Dodaje sepię jako osobny krok historii.</summary>
-    [RelayCommand] private void Sepia() => Edit("Sepia", ImageEdits.Sepia);
+    [RelayCommand] private void Sepia() => Edit(Txt.Get("UI.Sepia"), ImageEdits.Sepia);
 
     partial void OnSelectionChanged(Int32Rect value)
     {
@@ -198,7 +198,7 @@ public sealed partial class EditWindowViewModel : ObservableObject
     private void Crop()
     {
         var rect = Selection;
-        if (CanCrop) Edit("Kadrowanie", image => new CroppedBitmap(image, rect));
+        if (CanCrop) Edit(Txt.Get("UI.Crop"), image => new CroppedBitmap(image, rect));
     }
 
     partial void OnTargetWidthChanged(string value) => SyncSize(true);
@@ -221,11 +221,11 @@ public sealed partial class EditWindowViewModel : ObservableObject
     {
         if (!int.TryParse(TargetWidth, out int w) || !int.TryParse(TargetHeight, out int h))
         {
-            Status = "Wpisz szerokość i wysokość w pełnych pikselach.";
+            Status = Txt.Get("Message.EnterWidthAndHeightInWhole");
             return;
         }
         if (Loaded && (w != Current.PixelWidth || h != Current.PixelHeight))
-            Edit("Zmiana rozmiaru", image => ImageEdits.Scale(image, w, h));
+            Edit(Txt.Get("Message.Resize"), image => ImageEdits.Scale(image, w, h));
     }
 
     partial void OnBrightnessChanged(int value) => PreviewTone();
@@ -240,14 +240,14 @@ public sealed partial class EditWindowViewModel : ObservableObject
             Math.Max(1, (int)Math.Round(Current.PixelWidth * factor)),
             Math.Max(1, (int)Math.Round(Current.PixelHeight * factor)));
         Image = Pending ? ImageEdits.Adjust(previewBase, Brightness, Contrast) : Current;
-        Status = Pending ? "Podgląd korekty · zapis lub kolejna operacja zatwierdzi zmiany." : "";
+        Status = Pending ? Txt.Get("Message.AdjustmentPreviewSavingOrAnotherOperation") : "";
         NotifyState();
     }
 
     /// <summary>Przenosi ustawienia suwaków na pełny obraz.</summary>
     private void CommitTone()
     {
-        if (Pending) Commit(ImageEdits.Adjust(Current, Brightness, Contrast), "Jasność i kontrast");
+        if (Pending) Commit(ImageEdits.Adjust(Current, Brightness, Contrast), Txt.Get("Message.BrightnessAndContrast"));
     }
 
     [RelayCommand(CanExecute = nameof(Pending))]
@@ -277,14 +277,14 @@ public sealed partial class EditWindowViewModel : ObservableObject
         path = filename;
         savedId = history[index].Id;
         IsSaved = true;
-        Status = $"Zapisano · {Path.GetFileName(filename)}";
+        Status = Txt.Get("Message.Saved0", Path.GetFileName(filename));
         NotifyState();
     }
 
     private void TrySave(string filename)
     {
         try { SaveTo(filename); }
-        catch (Exception ex) { dialogs.Show(new("Nie udało się zapisać obrazu", ex.Message, error: true)); }
+        catch (Exception ex) { dialogs.Show(new(Txt.Get("Message.CouldNotSaveImage"), ex.Message, error: true)); }
     }
 
     private bool CanOverwrite => Path.GetExtension(path).ToLowerInvariant() is ".png" or ".jpg" or ".jpeg";
@@ -293,10 +293,10 @@ public sealed partial class EditWindowViewModel : ObservableObject
     internal bool RequestClose()
     {
         if (!Dirty) return true;
-        var choice = dialogs.Show(new("Niezapisane zmiany",
-            CanOverwrite ? $"Zapis zastąpi plik na dysku. Aby utworzyć kopię, anuluj i wybierz „Zapisz jako”.\n\n{path}"
-                         : "Czy zapisać zmiany w nowym pliku przed zamknięciem edytora?",
-            CanOverwrite ? "Zapisz i zastąp" : "Zapisz jako…", allowDiscard: true));
+        var choice = dialogs.Show(new(Txt.Get("Message.UnsavedChanges"),
+            CanOverwrite ? Txt.Get("Message.SavingReplacesTheFileOnDisk", path)
+                         : Txt.Get("Message.SaveChangesToANewFile"),
+            CanOverwrite ? Txt.Get("Message.SaveAndReplace") : Txt.Get("UI.SaveAs"), allowDiscard: true));
         if (choice == DialogChoice.Discard) return true;
         if (choice != DialogChoice.Accept) return false;
         if (CanOverwrite) TrySave(path);
@@ -308,8 +308,8 @@ public sealed partial class EditWindowViewModel : ObservableObject
     private void Save()
     {
         if (!CanOverwrite) { SaveAs(); return; }
-        if (dialogs.Show(new("Zastąpić obraz?", $"Poprzednia wersja pliku zostanie nadpisana. Aby zachować oryginał, wybierz „Zapisz jako”.\n\n{path}",
-            "Zastąp", destructive: true)) == DialogChoice.Accept)
+        if (dialogs.Show(new(Txt.Get("Message.ReplaceImage"), Txt.Get("Message.ThePreviousFileWillBeOverwritten", path),
+            Txt.Get("Message.Replace"), destructive: true)) == DialogChoice.Accept)
             TrySave(path);
     }
 
@@ -323,7 +323,7 @@ public sealed partial class EditWindowViewModel : ObservableObject
             Filter = "JPEG (*.jpg)|*.jpg|PNG (*.png)|*.png|JPEG (*.jpeg)|*.jpeg",
             FilterIndex = Path.GetExtension(path).ToLowerInvariant() switch { ".png" => 2, ".jpeg" => 3, _ => 1 },
             OverwritePrompt = true,
-            Title = "Zapisz obraz jako"
+            Title = Txt.Get("Message.SaveImageAs")
         };
         if (dialog.ShowDialog() == true) TrySave(dialog.FileName);
     }

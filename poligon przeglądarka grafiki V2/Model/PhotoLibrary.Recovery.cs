@@ -39,7 +39,7 @@ internal sealed partial class PhotoLibrary
     internal string? Restore(string source)
     {
         if (Names.Equals(Path.GetFullPath(source), Path.GetFullPath(path)))
-            throw new IOException("Wybierz kopię, a nie bieżącą bibliotekę.");
+            throw new IOException(Txt.Get("Message.ChooseABackupInsteadOfThe"));
         using var guard = LockLibrary();
         var restored = ReadFile(source);
         string? backup = null;
@@ -81,7 +81,7 @@ internal sealed partial class PhotoLibrary
             candidates.TryAdd(Path.GetFileName(original), []);
         }
         if (missing.Count == 0 && inaccessible > 0)
-            throw new IOException($"Nie udało się sprawdzić części ścieżek ({inaccessible}). Sprawdź dostęp do dysku.");
+            throw new IOException(Txt.Get("Message.SomePathsCouldNotBeChecked", inaccessible));
         if (missing.Count == 0) return [];
         var pending = new Stack<string>();
         pending.Push(root);
@@ -107,19 +107,19 @@ internal sealed partial class PhotoLibrary
     /// <summary>Sprawdza ponownie wszystkie ścieżki pod blokadą i zapisuje całą zatwierdzoną grupę albo żadną.</summary>
     internal void Repair(IReadOnlyList<(string From, string To)> links)
     {
-        if (links.Count == 0) throw new ArgumentException("Zaznacz powiązania do naprawy.");
+        if (links.Count == 0) throw new ArgumentException(Txt.Get("Message.SelectLinksToRepair"));
         Change(next =>
         {
             foreach (var (from, to) in links)
             {
                 if (!next.Photos.TryGetValue(from, out var labels) || !Missing(from))
-                    throw new IOException($"Pierwotna ścieżka zmieniła się. Ponów wyszukiwanie.\n{from}");
+                    throw new IOException(Txt.Get("Message.TheOriginalPathChangedSearchAgain", from));
                 if (!Path.IsPathFullyQualified(to) || !File.Exists(to) ||
                     File.GetAttributes(to).HasFlag(FileAttributes.ReparsePoint))
-                    throw new IOException($"Nie można użyć wskazanego pliku.\n{to}");
+                    throw new IOException(Txt.Get("Message.CannotUseTheSelectedFileN", to));
                 string target = Path.GetFullPath(to);
                 if (!next.Photos.TryAdd(target, labels))
-                    throw new IOException($"Zdjęcie ma już oznaczenia lub zostało wybrane dwukrotnie.\n{target}");
+                    throw new IOException(Txt.Get("Message.ThisPhotoAlreadyHasLabelsOr", target));
                 next.Photos.Remove(from);
             }
         }, repair: true);

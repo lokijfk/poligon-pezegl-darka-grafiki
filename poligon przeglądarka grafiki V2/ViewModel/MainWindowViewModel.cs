@@ -61,7 +61,7 @@ public partial class MainWindowViewModel : ObservableObject
     private object selectedViewModel = new();
     /// <summary>Tekst paska tytułowego.</summary>
     [ObservableProperty]
-    private string windowTitle = $"Poligon · Przeglądarka grafiki {InstallationService.Version}";
+    private string windowTitle = Txt.Get("Message.PoligonImageViewer0", InstallationService.Version);
     /// <summary>Wersja uruchomionego programu.</summary>
     public string Version => Preferences.Version;
     /// <summary>Postęp przetwarzania zdjęć.</summary>
@@ -86,6 +86,7 @@ public partial class MainWindowViewModel : ObservableObject
     {
         FolderTree = new(settings);
         Preferences = new(settings, RefreshPreferencesAsync);
+        Preferences.LanguageChanged += RefreshLanguage;
         Shell = new(settings);
         Files = new(FolderTree, GalleryState, settings, ReloadFileList);
         Search = new(ApplySearch);
@@ -190,7 +191,7 @@ public partial class MainWindowViewModel : ObservableObject
         ShowSearchBar = true;
         if (photo == null)
         {
-            Search.Error = "Zaznacz zdjęcie wzorcowe.";
+            Search.Error = Txt.Get("Message.SelectAReferencePhoto");
             return;
         }
         Search.FindSimilar(photo.Path);
@@ -203,8 +204,8 @@ public partial class MainWindowViewModel : ObservableObject
         if (SelectedViewModel is not Gallery gallery) return;
         if (SelectedPaths(gallery) is not [var left, var right])
         {
-            new DialogService().Show(new("Porównaj zdjęcia",
-                "Zaznacz dokładnie dwa zdjęcia. Przytrzymaj Ctrl i kliknij obie miniatury."));
+            new DialogService().Show(new(Txt.Get("UI.ComparePhotos"),
+                Txt.Get("Message.SelectExactlyTwoPhotosHoldCtrl")));
             return;
         }
         new View.ComparisonWindow(left, right, settings.AutoRotateExif)
@@ -220,7 +221,7 @@ public partial class MainWindowViewModel : ObservableObject
         var dialogs = new DialogService();
         if (paths.Length == 0)
         {
-            dialogs.Show(new("Operacje grupowe", "Zaznacz zdjęcia za pomocą Ctrl lub Shift. Ctrl+A zaznacza wszystkie wczytane zdjęcia."));
+            dialogs.Show(new(Txt.Get("UI.BatchOperations"), Txt.Get("Message.SelectPhotosUsingCtrlOrShift")));
             return;
         }
         var model = new BatchViewModel(paths, dialogs);
@@ -235,7 +236,7 @@ public partial class MainWindowViewModel : ObservableObject
             try { target.CountFiles = await Task.Run(() => DirectoryService.CountFiles(target.Path, filter)); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                dialogs.Show(new("Nie odświeżono licznika", ex.Message, error: true));
+                dialogs.Show(new(Txt.Get("Message.CountNotRefreshed"), ex.Message, error: true));
             }
         }
         await MenuRefreshAsync();

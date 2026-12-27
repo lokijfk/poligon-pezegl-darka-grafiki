@@ -16,10 +16,10 @@ internal sealed partial class ExifBlock
     private ExifBlock(byte[] bytes)
     {
         data = bytes;
-        if (bytes.Length < 8) throw new InvalidDataException("Niepełny nagłówek EXIF.");
+        if (bytes.Length < 8) throw new InvalidDataException(Txt.Get("Message.IncompleteExifHeader"));
         littleEndian = bytes.AsSpan(0, 2).SequenceEqual("II"u8);
         if ((!littleEndian && !bytes.AsSpan(0, 2).SequenceEqual("MM"u8)) || Short(2) != 42)
-            throw new InvalidDataException("Nieprawidłowy nagłówek EXIF.");
+            throw new InvalidDataException(Txt.Get("Message.InvalidExifHeader"));
         first = checked((int)Long(4));
         Orientation = (int)Value(first, 0x112);
     }
@@ -107,8 +107,8 @@ internal sealed partial class ExifBlock
 
     private static ExifBlock ReadBlock(Stream input, int length)
     {
-        if (length > input.Length - input.Position) throw new InvalidDataException("Niepełny blok EXIF.");
-        if (length > 16 * 1024 * 1024) throw new InvalidDataException("Zbyt duży blok EXIF.");
+        if (length > input.Length - input.Position) throw new InvalidDataException(Txt.Get("Message.IncompleteExifBlock"));
+        if (length > 16 * 1024 * 1024) throw new InvalidDataException(Txt.Get("Message.ExifBlockTooLarge"));
         var bytes = new byte[length];
         input.ReadExactly(bytes);
         return new ExifBlock(bytes);
@@ -123,7 +123,7 @@ internal sealed partial class ExifBlock
     private int End(int offset)
     {
         if (offset < 8 || offset > data.Length - 6 || (long)offset + 6 + 12 * Short(offset) > data.Length)
-            throw new InvalidDataException("Nieprawidłowe przesunięcie w EXIF.");
+            throw new InvalidDataException(Txt.Get("Message.InvalidExifOffset"));
         return offset + 2 + 12 * Short(offset);
     }
 
@@ -189,7 +189,7 @@ internal sealed partial class ExifBlock
         Span<byte> buffer = stackalloc byte[4];
         if (jpeg)
         {
-            if (bytes.Length > 65527) throw new InvalidDataException("EXIF nie mieści się w JPEG. Wybierz PNG lub wyłącz EXIF.");
+            if (bytes.Length > 65527) throw new InvalidDataException(Txt.Get("Message.ExifIsTooLargeForJpeg"));
             destination.Write(image[..2]);
             destination.Write(new byte[] { 255, 225 });
             BinaryPrimitives.WriteUInt16BigEndian(buffer, (ushort)(bytes.Length + 8));

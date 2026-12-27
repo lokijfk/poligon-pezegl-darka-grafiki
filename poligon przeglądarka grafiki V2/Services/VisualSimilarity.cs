@@ -71,7 +71,7 @@ internal static class VisualSimilarity
         try { reference = Read(query.Path, autoRotate); }
         catch (Exception ex) when (Unreadable(ex))
         {
-            throw new InvalidDataException("Nie można odczytać zdjęcia wzorcowego. Wybierz inne zdjęcie.", ex);
+            throw new InvalidDataException(Txt.Get("Message.CannotReadTheReferencePhotoChoose"), ex);
         }
         var scores = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         var hits = new List<FileInfo>();

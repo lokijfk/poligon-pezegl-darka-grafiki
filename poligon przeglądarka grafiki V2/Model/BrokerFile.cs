@@ -28,7 +28,7 @@ internal class BrokerFile
 
     /// <summary>Nazwa zestawu używana do budowy nazw plików programu.</summary>
     public static string GetProjectName
-        => Assembly.GetExecutingAssembly().GetName().Name ?? throw new InvalidOperationException("Brak nazwy aplikacji.");
+        => Assembly.GetExecutingAssembly().GetName().Name ?? throw new InvalidOperationException(Txt.Get("Message.MissingApplicationName"));
 
     /// <summary>Zwraca ścieżki pasujących plików w wybranej kolejności.</summary>
     public static string[] GetFiles(string folder, string kryterium, string kierunek, string[] patternArray)
@@ -346,7 +346,7 @@ internal class BrokerFile
     {
         FileSystem.DeleteDirectory(path, UIOption.OnlyErrorDialogs,
             RecycleOption.SendToRecycleBin, UICancelOption.ThrowException);
-        if (Directory.Exists(path)) throw new IOException($"Nie usunięto folderu {path}");
+        if (Directory.Exists(path)) throw new IOException(Txt.Get("Message.CouldNotDeleteFolder0", path));
     }
 
 }

@@ -41,7 +41,7 @@ internal sealed partial class PhotoLibrary
     {
         this.path = path;
         try { data = Read(); }
-        catch (Exception ex) { Error = $"Nie odczytano biblioteki. {ex.Message}"; }
+        catch (Exception ex) { Error = Txt.Get("Message.CouldNotReadTheLibrary0", ex.Message); }
     }
 
     internal PhotoLabels Get(string file) => data.Photos.GetValueOrDefault(
@@ -63,10 +63,10 @@ internal sealed partial class PhotoLibrary
                 !Path.IsPathFullyQualified(p.Key) || p.Value == null || p.Value.Rating is < 0 or > 5 ||
                 p.Value.Tags == null || p.Value.Albums == null || p.Value.Tags.Any(string.IsNullOrWhiteSpace)
                 || p.Value.Albums.Any(string.IsNullOrWhiteSpace)))
-            throw new InvalidDataException("Nieprawidłowy format biblioteki: " + file);
+            throw new InvalidDataException(Txt.Get("Message.InvalidLibraryFormat") + file);
         var albums = loaded.Albums.ToHashSet(Names);
         if (albums.Count != loaded.Albums.Count || loaded.Photos.Values.Any(p => p.Albums.Any(a => !albums.Contains(a))))
-            throw new InvalidDataException("Niespójna lista albumów w bibliotece.");
+            throw new InvalidDataException(Txt.Get("Message.InconsistentAlbumListInTheLibrary"));
         loaded.Photos = loaded.Photos.ToDictionary(p => Path.GetFullPath(p.Key), p => p.Value, Names);
         return loaded;
     }
@@ -92,14 +92,14 @@ internal sealed partial class PhotoLibrary
     {
         string value = text?.Trim() ?? "";
         if (value.Length is 0 or > 80 || value.Any(char.IsControl))
-            throw new ArgumentException("Podaj nazwę o długości od 1 do 80 znaków.");
+            throw new ArgumentException(Txt.Get("Message.EnterANameBetween1And"));
         return value;
     }
 
     /// <summary>Łączy wszystkie zmiany zaznaczenia w jeden zapis na dysku.</summary>
     internal void Update(string[] files, Func<PhotoLabels, PhotoLabels> edit)
     {
-        if (files.Length == 0) throw new ArgumentException("Zaznacz zdjęcie w galerii.");
+        if (files.Length == 0) throw new ArgumentException(Txt.Get("Message.SelectAPhotoInTheGallery"));
         Change(next =>
         {
             foreach (string file in files.Select(f => Path.GetFullPath(f)).Distinct(Names))
@@ -121,10 +121,10 @@ internal sealed partial class PhotoLibrary
         Change(next =>
         {
             if (current != null && next.Albums.RemoveAll(a => Names.Equals(a, current)) == 0)
-                throw new ArgumentException("Wybierz istniejący album.");
+                throw new ArgumentException(Txt.Get("Message.ChooseAnExistingAlbum"));
             if (name != null)
             {
-                if (next.Albums.Contains(name, Names)) throw new ArgumentException("Album o tej nazwie już istnieje.");
+                if (next.Albums.Contains(name, Names)) throw new ArgumentException(Txt.Get("Message.AnAlbumWithThatNameAlready"));
                 next.Albums.Add(name);
             }
             if (current == null) return;

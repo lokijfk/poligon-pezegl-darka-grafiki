@@ -58,7 +58,7 @@ public sealed partial class PhotoSearchViewModel : ObservableObject
     {
         if (string.IsNullOrWhiteSpace(value)) return null;
         if (int.TryParse(value, out int n) && n >= minimum) return n;
-        throw new ArgumentException($"Wpisz liczbę całkowitą od {minimum} lub pozostaw puste pole.");
+        throw new ArgumentException(Txt.Get("Message.EnterAWholeNumberOfAt", minimum));
     }
 
     /// <summary>Łączy wszystkie kryteria. Nieprawidłowy zakres nie usuwa poprzednich wyników.</summary>
@@ -74,7 +74,7 @@ public sealed partial class PhotoSearchViewModel : ObservableObject
                 ReferencePath == null ? null : new VisualQuery(ReferencePath, SimilarityThreshold));
             if (query.From > query.To || query.MinBytes > query.MaxBytes ||
                 query.MinWidth > query.MaxWidth || query.MinHeight > query.MaxHeight)
-                throw new ArgumentException("Początek zakresu nie może być większy niż jego koniec.");
+                throw new ArgumentException(Txt.Get("Message.TheStartOfARangeCannot"));
             Active = query == new SearchCriteria() ? null : query;
         }
         catch (ArgumentException ex) { Error = ex.Message; return; }

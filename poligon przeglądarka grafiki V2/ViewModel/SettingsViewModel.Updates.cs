@@ -31,7 +31,7 @@ public sealed partial class SettingsViewModel
     /// <summary>Opis zmian pobrany jako zwykły tekst.</summary>
     [ObservableProperty] private string releaseNotes = "";
     /// <summary>Treść podpowiedzi przy ikonie ustawień.</summary>
-    [ObservableProperty] private string settingsHint = "Ustawienia";
+    [ObservableProperty] private string settingsHint = Txt.Get("UI.Settings");
     /// <summary>Znacznik na kole zębatym i w nagłówku ustawień.</summary>
     [ObservableProperty] private bool updateAvailable;
 
@@ -49,7 +49,7 @@ public sealed partial class SettingsViewModel
     {
         UpdateBusy = true;
         UpdateError = false;
-        UpdateStatus = "Sprawdzanie wydań na GitHubie…";
+        UpdateStatus = Txt.Get("Message.CheckingGithubReleases");
         try
         {
             var next = await GitHubUpdates.Shared.CheckAsync(System.Version.Parse(Version), token);
@@ -57,12 +57,12 @@ public sealed partial class SettingsViewModel
             release = next;
             UpdateAvailable = next != null;
             ReleaseNotes = next?.Notes ?? "";
-            SettingsHint = next == null ? "Ustawienia" : $"Ustawienia · dostępna wersja {next.Version}";
-            UpdateStatus = next == null ? "Używasz aktualnej wersji." : $"Dostępna wersja {next.Version} dla Windows x64.";
+            SettingsHint = next == null ? Txt.Get("UI.Settings") : Txt.Get("Message.SettingsVersion0Available", next.Version);
+            UpdateStatus = next == null ? Txt.Get("Message.YouAreUpToDate") : Txt.Get("Message.Version0AvailableForWindowsX64", next.Version);
         }
         catch (Exception ex)
         {
-            ShowUpdateError(ex is InvalidDataException ? ex.Message : "Nie udało się sprawdzić wydań. Spróbuj później.");
+            ShowUpdateError(ex is InvalidDataException ? ex.Message : Txt.Get("Message.UnableToCheckReleasesTryAgain"));
         }
         finally { UpdateBusy = false; }
     }
@@ -74,14 +74,14 @@ public sealed partial class SettingsViewModel
         if (release == null) return;
         UpdateBusy = true;
         UpdateError = false;
-        UpdateStatus = $"Pobieranie wersji {release.Version} i sprawdzanie pakietu…";
+        UpdateStatus = Txt.Get("Message.DownloadingVersion0AndCheckingPackage", release.Version);
         try
         {
             package = await GitHubUpdates.Shared.DownloadAsync(release, token);
-            UpdateStatus = $"Zweryfikowano wersję {release.Version}. Możesz ją uruchomić do końca tej sesji.";
+            UpdateStatus = Txt.Get("Message.Version0VerifiedYouCanRun", release.Version);
         }
-        catch (OperationCanceledException) when (token.IsCancellationRequested) { UpdateStatus = "Anulowano pobieranie."; }
-        catch (Exception ex) { ShowUpdateError("Błąd pobierania lub weryfikacji. " + ex.Message); }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { UpdateStatus = Txt.Get("Message.DownloadCancelled"); }
+        catch (Exception ex) { ShowUpdateError(Txt.Get("Message.DownloadOrVerificationError") + ex.Message); }
         finally { UpdateBusy = false; }
     }
 
@@ -90,9 +90,9 @@ public sealed partial class SettingsViewModel
     private void StartUpdate()
     {
         if (release == null || package == null || OtherInstance()) return;
-        if (dialogs.Show(new($"Uruchomić wersję {release.Version}?",
-            "Program zamknie bieżące okno i otworzy nową wersję z osobnego katalogu. Zapisz wcześniej zmiany. Instalację w profilu potwierdzisz osobno.",
-            "Uruchom")) != DialogChoice.Accept) return;
+        if (dialogs.Show(new(Txt.Get("Message.RunVersion0", release.Version),
+            Txt.Get("Message.TheCurrentWindowWillCloseAnd"),
+            Txt.Get("Message.Run"))) != DialogChoice.Accept) return;
         try
         {
             string parent = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -102,10 +102,10 @@ public sealed partial class SettingsViewModel
             {
                 WorkingDirectory = Path.GetDirectoryName(exe)!,
                 ArgumentList = { "--offer-install", Environment.ProcessId.ToString() }
-            }) ?? throw new IOException("Nie uruchomiono pakietu.");
+            }) ?? throw new IOException(Txt.Get("Message.PackageDidNotStart"));
             Application.Current.Shutdown();
         }
-        catch (Exception ex) { ShowUpdateError("Nie uruchomiono aktualizacji. " + ex.Message); }
+        catch (Exception ex) { ShowUpdateError(Txt.Get("Message.UpdateDidNotStart") + ex.Message); }
     }
 
     /// <summary>Po zamknięciu poprzedniego procesu proponuje użycie istniejącego instalatora z kopią zapasową.</summary>
@@ -123,8 +123,8 @@ public sealed partial class SettingsViewModel
         if (Application.Current.Dispatcher.HasShutdownStarted) return;
         RefreshCommands();
         if (canManage) Update();
-        else if (canInstall && dialogs.Show(new("Zainstalować w profilu?",
-            $"Wersja {Version} działa z osobnego katalogu. Zainstalować ją w {InstallPath}?", "Zainstaluj")) == DialogChoice.Accept)
+        else if (canInstall && dialogs.Show(new(Txt.Get("Message.InstallInProfile"),
+            Txt.Get("Message.Version0IsRunningFromA", Version, InstallPath), Txt.Get("Message.Install"))) == DialogChoice.Accept)
             Install();
     }
 }
