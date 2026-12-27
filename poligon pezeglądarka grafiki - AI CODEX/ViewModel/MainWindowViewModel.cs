@@ -232,7 +232,7 @@ public partial class MainWindowViewModel : ObservableObject
     //private bool counter = false;
     private CancellationTokenSource? cts = null;
     private CancellationToken token;
-    string[] GalleryView = ["Gallery", "Gallery2", "GaleryCan"];
+    private static readonly string[] GalleryView = ["Gallery", "GalleryCan"];
     string[] FileView = ["FDataGrid", "FList"];
     #endregion Private
     #endregion Properties and [observableProperty]       
@@ -503,47 +503,15 @@ public partial class MainWindowViewModel : ObservableObject
     [RelayCommand]
     private void SelectionChanged(object sel)
     {
-        if ((sel is string sx) && (!string.IsNullOrEmpty(sx)))
-        {
-             //Debug.WriteLine($"Selection Changed: {sx} ");
-            //SelectedView = sx;
-            if (!sx.Equals("Settings") && !sx.Equals("Welcome"))
-            {                
-                SelectedViewWindow = sx;//zapis do ini
-            }
-            if (SelectedView == sx)
-            {
-                SelectedView = SelectedViewWindow;
-                SelectedViewModel = CallMethod(SelectedView);
-            }
-            else
-            {
-                if (SelectedViewModel != null) SelectedViewModel = null;
-                SelectedView = sx;
-                SelectedViewModel = CallMethod(sx);
-            }
-            
-            //if (SelectedViewWindow == "Gallery")
-            ReloadFileList(SelectedItem);
-        }
-    }
+        if (sel is not string name || string.IsNullOrWhiteSpace(name)) return;
+        if (name == SelectedView && name is "Settings" or "Welcome")
+            name = SelectedViewWindow;
 
-    /*
-    /// <summary>
-    /// zmienia widok na podany
-    /// </summary>
-    /// <param name="view"></param>
-    private void ChangeView(string view)
-    {
-        if(view != SelectedView && view != string.Empty)
-        {
-            SelectedView = view;
-            SelectedViewWindow = SelectedView;//zapis do ini
-            SelectedViewModel = CallMethod(SelectedView);
-            //Debug.WriteLine("ChangeView to: " + view +" ret: "+SelectedViewModel.GetType().ToString());
-            ReloadFileList(SelectedItem);
-        }
-    }*/
+        ShowView(name);
+        if (SelectedView is not ("Settings" or "Welcome"))
+            SelectedViewWindow = SelectedView;
+        ReloadFileList(SelectedItem);
+    }
 
     [RelayCommand]
     private void DeleteFolderTreeItem()
@@ -969,10 +937,7 @@ public partial class MainWindowViewModel : ObservableObject
         ButtonRefresh();
         //tu upewnić się że katalog wyświetlany jak nie ma dzieci  to nie jest expand
         BuildTree(Path.GetDirectoryName(path));//to tu wskazuje katalog ostatnio urzyty i tu jest problem
-        SelectedView = SelectedViewWindow;
-
-        //Debug.Assert(!string.IsNullOrEmpty(SelectedView), "SelectedView is null or empty in MainWindowViewModel _init");
-        SelectedViewModel = CallMethod(SelectedView);//tu-----
+        ShowView(SelectedViewWindow);
         //_iniPath = path;
         //_initFileList(path);
         //Debug.WriteLine("SelectedView:" + SelectedView);
@@ -1038,53 +1003,21 @@ public partial class MainWindowViewModel : ObservableObject
 
     #endregion
 
-            #region wywołania Control
-
-    private object CallMethod(string p, object?[]? x = null) //tu----
+    private void ShowView(string? name)
     {
-        Type thisType = GetType();
-        if (thisType != null)
+        // Starsze pliki INI mogą zawierać nazwy wycofanych widoków.
+        (string id, UserControl control) = name?.Trim() switch
         {
-            if ((thisType.GetMethod(p, BindingFlags.NonPublic | BindingFlags.Instance) is MethodInfo theMethod)
-                && (theMethod != null))
-            {
-                var ret = theMethod?.Invoke(this, x);
-                if (ret != null)
-                {
-                    return ret;
-                }
-            }
-            else
-            {
-                Debug.WriteLine("CallMethod - tu jest problem MethodInfo == null");
-                throw new InvalidOperationException("CallMethod - MethodInfo is null");
-            }
-        }
-        else
-        {
-            Debug.WriteLine("CallMethod - tu jest problem Type == null");
-            throw new InvalidOperationException("CallMethod - Type is null");
-        }
-
-        return new();
+            "Gallery" or "Gallery2" => ("Gallery", (UserControl)new Gallery()),
+            "GalleryCan" or "GaleryCan" => ("GalleryCan", new GalleryCan()),
+            "FList" => ("FList", new FileList()),
+            "FDataGrid" => ("FDataGrid", new FileDataGrid()),
+            "Settings" => ("Settings", new Settings()),
+            _ => ("Welcome", new Welcome())
+        };
+        SelectedView = id;
+        SelectedViewModel = control;
     }
-
-    private object Welcome() => new Welcome();
-
-    private object FDataGrid() => new FileDataGrid();
-
-    private object FList() => new FileList();
-
-    private object Gallery() => new Gallery();
-
-    private object Settings() => new Settings();
-
-   // private object Gallery2() => new FileList2();
-    private object GalleryCan() => new GalleryCan();
-    //to też jest wyświetlanie miniatur ale nie ma ich łądowania asynchronicznie tak jak w gallery
-
-
-    #endregion wywołania Control
 
     #region Folders and Files
     #region Sortowanie
@@ -2050,27 +1983,17 @@ public partial class MainWindowViewModel : ObservableObject
     /// <param name="parameter"></param>
     private void TreeModelLBMClick(TreeModel parameter)
     {       
-
-        string View = SelectedViewModel.ToString().Split('.').Last();
         _lock = Marker.Unlock;
-        if (parameter != null)
-        {
-            //zmiana katalogu tylko jeżeli jest inny niż aktualny
-            //SelectedItemChanged
+        if (parameter == null) return;
 
-            //_lock = Marker.Unlock;
-            //Debug.WriteLine($"TreeModelLBMClick: _lock: {_lock}");
-            if (SelectedItem != parameter)
-            {
-                SelectedItem = parameter;
-                ReloadFileList(parameter);
-            }else if (SelectedViewWindow != View)
-            {
-                //może to rozbudować tak żeby pominąć reload ??
-                //albo tam dodać parametr wykluczający reload
-                SelectionChanged(SelectedViewWindow);//aaa bo tu też jest reload :/
-            }
+        SelectedItem = parameter;
+        if (SelectedView is "Welcome" or "Settings")
+        {
+            string view = SelectedViewWindow is "GalleryCan" or "GaleryCan" ? "GalleryCan" : "Gallery";
+            ShowView(view);
+            SelectedViewWindow = view;
         }
+        ReloadFileList(parameter);
     }
 
     [RelayCommand]
@@ -2086,15 +2009,10 @@ public partial class MainWindowViewModel : ObservableObject
     /// <returns>ilość plików możliwych do wyświetlenia</returns>
     private int GetCountFiles(string path)
     {
-        if (Directory.Exists(path))
-        {
-            SelectedTreeItem = path;//??
-            var imFiles = Directory.EnumerateFiles(path);            
-            int i = 0;
-            i = imFiles.Where(f => patternArray.Contains(System.IO.Path.GetExtension(f).ToLower())).Aggregate(0, (count, f) =>  count +1 );            
-            return i;
-        }
-        return 0;
+        if (!Directory.Exists(path)) return 0;
+        var extensions = patternArray;
+        return Directory.EnumerateFiles(path)
+            .Count(file => extensions.Contains(Path.GetExtension(file), StringComparer.OrdinalIgnoreCase));
     }
 
     private void ReloadFileList(TreeModel treeModel)
@@ -2240,6 +2158,7 @@ public partial class MainWindowViewModel : ObservableObject
             SelectedTreeItem = path;     
             string View = SelectedView.Split('.').Last();
             FilesToLoad = GetCountFiles(path);
+            if (SelectedItem?.Path == path) SelectedItem.CountFiles = FilesToLoad;
             FileLoaded = 0;
             
                                              //przyśpiesza przełączanie sięmiędzy katalogami

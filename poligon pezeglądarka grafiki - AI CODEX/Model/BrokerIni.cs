@@ -36,26 +36,13 @@ internal class BrokerIni //: IBrokerIni
 
     public static IniFile LoadIni(string inis)
     {
-        IniFile ini;
-        if (File.Exists(Directory.GetCurrentDirectory() + "\\" + inis))
-        {
-            ini = new IniFile(Directory.GetCurrentDirectory() + "\\" + inis);
-        }
-        else
-        {
-            string katalog = BrokerFile.GetUserAppDataPath;
-            string path = Path.Combine(katalog, inis);
-            if (!Directory.Exists(katalog) || (Directory.Exists(katalog) && !File.Exists(path)))
-            {
-                //to powinno budować katalog wraz zplikiem?
-                ini = new IniFile(Path.Combine(Directory.GetCurrentDirectory(), "Config\\default.ini"));
-                ini.SaveAs(path);
-            }
-            else
-            {
-                ini = new IniFile(path);
-            }               
-        }
+        string local = Path.Combine(Directory.GetCurrentDirectory(), inis);
+        string path = File.Exists(local) ? local : Path.Combine(BrokerFile.GetUserAppDataPath, inis);
+        string defaults = Path.Combine(AppContext.BaseDirectory, "Config", "default.ini");
+        var ini = new IniFile(path);
+        if (File.Exists(defaults))
+            ini.ApplyDefaults(new IniFile(defaults));
+        if (!File.Exists(path)) ini.SaveAs(path);
         return ini;
     }
 
@@ -106,7 +93,8 @@ internal class BrokerIni //: IBrokerIni
 
     public string Extension
     {
-        get => GetStringValue(GetCurrentMethod());
+        get => string.IsNullOrWhiteSpace(GetStringValue(nameof(Extension)))
+            ? ".jpg,.jpeg,.bmp,.png,.webp,.avif" : GetStringValue(nameof(Extension));
         set => SetStringValue(GetCurrentMethod(), value);
     }
 
@@ -128,7 +116,7 @@ internal class BrokerIni //: IBrokerIni
 
     public bool VisibleFilesInTree
     {
-        get => GetBoolValue(GetCurrentMethod(), "Interface");
+        get => !bool.TryParse(GetStringValue(nameof(VisibleFilesInTree), "Interface"), out bool visible) || visible;
         set => SetBoolValue(GetCurrentMethod(), value, "Interface");
     }
 
@@ -305,22 +293,8 @@ internal class BrokerIni //: IBrokerIni
 
     #region Metordy dostępowe prywatne
 
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static string GetCurrentMethod()
-    {
-        var st = new StackTrace();
-        var sf = st.GetFrame(1);
-        if (IsNotNull(sf))
-        {
-            var sx = sf.GetMethod();
-            if (IsNotNull(sx)) return sx.Name.Substring(4);
-        }
-        return string.Empty;
-    }
+    private static string GetCurrentMethod([CallerMemberName] string property = "") => property;
 
-    //do tych metod dodać mozliwość zmiany sekcji a więc jeszcze jeden paramwetr bo na potrzeby produkcyjne może być wszystko w "G"
-    // ale później lepiej żeby to można było rozdzielić
-    private static bool IsNotNull([NotNullWhen(true)] object? obj) => obj != null;
     private int GetIntValue(string met) => iniFile.GetIniValue("General", met);
     private int GetIntValue(string met, string sec) => iniFile.GetIniValue(sec, met);
     private Double GetDoubleValue(string met, string sec) => iniFile.GetDoubleValue(sec, met);

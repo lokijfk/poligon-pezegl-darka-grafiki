@@ -24,9 +24,10 @@
     <EmbeddedResource Include="Img\73042biohazard_109537%281%29.ico">
       <CopyToOutputDirectory>Never</CopyToOutputDirectory>
     </EmbeddedResource>
-    <Resource Include="Config\default.ini">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </Resource>
+    <Content Include="Config\default.ini">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
     <Resource Include="Img\00041-3739771558.jpg" />
     <Resource Include="Img\g1.png">
       <CopyToOutputDirectory>Never</CopyToOutputDirectory>

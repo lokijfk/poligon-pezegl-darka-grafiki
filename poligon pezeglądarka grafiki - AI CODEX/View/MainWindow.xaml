@@ -152,10 +152,6 @@
                                 </Button>
 
 
-                                <Button Command="{Binding Path=SelectionChangedCommand}" CommandParameter="Gallery2"
-                                        ToolTip="widok miniatur, starszy, nie dokończony" >
-                                    <materialDesign:PackIcon Kind="ViewGrid" />
-                                </Button>
                                 <Button Command="{Binding Path=SelectionChangedCommand}" CommandParameter="FDataGrid" 
                                         ToolTip="widok listy, starszy, nie dokończony">
                                     <materialDesign:PackIcon Kind="ViewList" />

@@ -286,6 +286,17 @@ internal class IniFile //: IDisposable
         return string.Empty;
     }
 
+    internal void ApplyDefaults(IniFile defaults)
+    {
+        foreach (var (section, values) in defaults.ListAdw)
+        {
+            if (!ListAdw.TryGetValue(section, out var current))
+                ListAdw[section] = current = [];
+            foreach (var (key, value) in values)
+                current.TryAdd(key, value);
+        }
+    }
+
     public string GetValue(string section, string key)
     {
         if (ListAdw.ContainsKey(section) && ListAdw[section].ContainsKey(key))
