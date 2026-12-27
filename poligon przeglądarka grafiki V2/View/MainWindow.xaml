@@ -17,9 +17,9 @@
         Title="poligon przeglądarka grafiki V2"
         d:DesignWidth="600" d:DesignHeight="450"
         MinHeight="450" MinWidth="600"
-        Height="{Binding Height, Mode=TwoWay}" Width="{Binding Width, Mode=TwoWay}"
-        Top="{Binding Top, Mode=TwoWay}" Left="{Binding Left, Mode=TwoWay}"
-        WindowState="{Binding CurMainWindowState, Mode=TwoWay}"
+        Height="{Binding Shell.Height, Mode=TwoWay}" Width="{Binding Shell.Width, Mode=TwoWay}"
+        Top="{Binding Shell.Top, Mode=TwoWay}" Left="{Binding Shell.Left, Mode=TwoWay}"
+        WindowState="{Binding Shell.State, Mode=TwoWay}"
         
         Style="{StaticResource MaterialDesignWindow }" WindowStyle="None"    
         TextElement.Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
@@ -46,8 +46,8 @@
     <Window.InputBindings>
         <!-- wklejanie działa globalnie to można też i inne przyciski zrobić globalnie 
         tylko trzeba to przetestować i może być zależne od widoku -->
-        <!--KeyBinding Key="F5" Command="{Binding ButtonRefreshCommand,Mode=OneWay}" /-->
-        <KeyBinding Key="V" Modifiers="Ctrl" Command="{Binding MenuPasteInputBindingsCommand,Mode=OneWay}" />
+        <!--KeyBinding Key="F5" Command="{Binding Shell.RefreshButtonsCommand,Mode=OneWay}" /-->
+        <KeyBinding Key="V" Modifiers="Ctrl" Command="{Binding Files.PasteShortcutCommand,Mode=OneWay}" />
         <!--KeyBinding Key="A" Modifiers="Ctrl" Command="{Binding SelectAllCommand,Mode=OneWay}" /-->
     </Window.InputBindings>
 
@@ -60,7 +60,7 @@
             <i:InvokeCommandAction Command="{Binding onClosedCommand}" />
         </i:EventTrigger-->
         <i:EventTrigger EventName="StateChanged">
-            <i:InvokeCommandAction Command="{Binding ButtonRefreshCommand,Mode=OneWay}" />
+            <i:InvokeCommandAction Command="{Binding Shell.RefreshButtonsCommand,Mode=OneWay}" />
         </i:EventTrigger>
         <!--<i:EventTrigger EventName="shown">
             <i:InvokeCommandAction Command="{Binding InitializedCommand}" />
@@ -226,7 +226,7 @@
                              -->
                             <!--TreeView.InputBindings> DragEnter="TreeView_DragEnter"
                                 <MouseBinding Gesture="LeftClick"
-                                              Command="{Binding Path=DataContext.TreeModelLBMClickCommand, RelativeSource={RelativeSource FindAncestor, AncestorType=Window} }"
+                                              Command="{Binding Path=DataContext.OpenFolderCommand, RelativeSource={RelativeSource FindAncestor, AncestorType=Window} }"
                                               CommandParameter="{Binding ElementName=TreeViewX ,Path=SelectedItem}"/>
                             </TreeView.InputBindings-->
                             <TreeView.ContextMenu>
@@ -239,7 +239,7 @@
                                             </MenuItem>
                                             <!--CommandParameter="{Binding Path=PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}" 
                                             zwraca element ale ten zaznaczony a nie ten na którym klikam prawym klwiszem -->
-                                            <MenuItem Header="Usuń katalog" Command="{Binding Path=DataContext.DeleteFolderTreeItemCommand}" >
+                                            <MenuItem Header="Usuń katalog" Command="{Binding Path=DataContext.Files.DeleteFolderCommand}" >
                                                 <MenuItem.Icon>
                                                     <materialDesign:PackIcon Kind="DeleteRestore" />
                                                 </MenuItem.Icon>
@@ -256,7 +256,7 @@
                                                     <materialDesign:PackIcon Kind="Refresh" />
                                                 </MenuItem.Icon>
                                             </MenuItem-->
-                                            <MenuItem Header="Wlkej" Command="{Binding Path=DataContext.MenuPasteCommand}">
+                                            <MenuItem Header="Wklej" Command="{Binding Path=DataContext.Files.PasteToFolderCommand}">
                                                 <MenuItem.Icon>
                                                     <materialDesign:PackIcon Kind="ContentPaste" />
                                                 </MenuItem.Icon>
@@ -268,11 +268,11 @@
                                     </TreeView.ContextMenu>
                             <i:Interaction.Triggers>
                                 <!--i:EventTrigger EventName="SelectedItemChanged">
-                                       <i:InvokeCommandAction Command="{Binding TreeModelLBMClickCommand}"
+                                       <i:InvokeCommandAction Command="{Binding OpenFolderCommand}"
                                             CommandParameter="{Binding ElementName=TreeViewX ,Path=SelectedItem}"/>
                                  </i:EventTrigger-->
                                 <i:EventTrigger EventName="MouseLeftButtonUp">
-                                    <i:InvokeCommandAction Command="{Binding TreeModelLBMClickCommand}"
+                                    <i:InvokeCommandAction Command="{Binding OpenFolderCommand}"
                                         CommandParameter="{Binding ElementName=TreeViewX ,Path=SelectedItem}"/>
                                 </i:EventTrigger><!-- to nie działa-->
                             </i:Interaction.Triggers>

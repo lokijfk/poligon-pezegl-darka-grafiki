@@ -37,6 +37,10 @@ public sealed partial class DirectoryTreeViewModel : ObservableObject, IDisposab
         return true;
     }
 
+    internal void RenameRoot(string source, string destination) =>
+        settings.PathFolderTree = string.Join(";", Roots.Select(path =>
+            path.Equals(source, StringComparison.OrdinalIgnoreCase) ? destination : path));
+
     public void RemoveRoot(string folder)
     {
         settings.PathFolderTree = string.Join(";", Roots.Where(path =>

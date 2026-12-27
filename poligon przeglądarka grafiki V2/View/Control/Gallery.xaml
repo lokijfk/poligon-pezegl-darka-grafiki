@@ -53,14 +53,6 @@
                             <materialDesign:PackIcon Kind="SelectAll" />
                         </MenuItem.Icon>
                     </MenuItem>
-                    <!-- "otwórz" to menu testowe, bedzie do usunięcia-->
-                    <MenuItem Header="Otwórz" Command="{Binding Path=DataContext.TestMethodCommand}" 
-                              CommandParameter="{Binding Path=SelectedItems}" 
-                              >
-                        <MenuItem.Icon>
-                            <materialDesign:PackIcon Kind="OpenInNew" />
-                        </MenuItem.Icon>
-                    </MenuItem>
                     <MenuItem Header="Zmień nazwę" Click="MenuItem_Rename">
                         <MenuItem.Icon>
                             <materialDesign:PackIcon Kind="RenameOutline" />
@@ -68,26 +60,26 @@
                     </MenuItem>
 
                     <MenuItem Header="Usuń" 
-                              Command="{Binding Path=DataContext.DeleteThumbnailsCommand}" 
+                              Command="{Binding Path=DataContext.Files.RecycleCommand}"
                               CommandParameter="{Binding Path=SelectedItems}">                        
                         <MenuItem.Icon>
                             <materialDesign:PackIcon Kind="DeleteRestore" />
                         </MenuItem.Icon>
                     </MenuItem>
-                    <MenuItem Header="Wytnij" Command="{Binding Path=DataContext.MenuCutCommand}" 
+                    <MenuItem Header="Wytnij" Command="{Binding Path=DataContext.Files.CutCommand}"
                                             CommandParameter="{Binding Path=SelectedItems}">
                         <MenuItem.Icon>
                             <materialDesign:PackIcon Kind="ContentCut" />
                         </MenuItem.Icon>
                     </MenuItem>
                     <MenuItem Header="Kopiuj" 
-                              Command="{Binding Path=DataContext.MenuCopyCommand}" 
+                              Command="{Binding Path=DataContext.Files.CopyCommand}"
                                 CommandParameter="{Binding Path=SelectedItems}">
                         <MenuItem.Icon>
                             <materialDesign:PackIcon Kind="ContentCopy" />
                         </MenuItem.Icon>
                     </MenuItem>
-                    <MenuItem Header="Wlkej" Command="{Binding Path=DataContext.MenuPasteCommand}">
+                    <MenuItem Header="Wklej" Command="{Binding Path=DataContext.Files.PasteCommand}">
                         <MenuItem.Icon>
                             <materialDesign:PackIcon Kind="ContentPaste" />
                         </MenuItem.Icon>
@@ -102,14 +94,14 @@
             <ListBox.InputBindings>
                 <KeyBinding Key="F5" Command="{Binding Path=MenuRefreshCommand}" />
                 <KeyBinding Key="A" Modifiers="Ctrl" Command="{Binding Path=SelectAllCommand}" />
-                <KeyBinding Key="C" Modifiers="Ctrl" Command="{Binding  Path=MenuCopyCommand}" 
+                <KeyBinding Key="C" Modifiers="Ctrl" Command="{Binding  Path=Files.CopyCommand}"
                             CommandParameter="{Binding Path=SelectedItems, RelativeSource={RelativeSource FindAncestor,AncestorType=ListBox}}"/>
-                <KeyBinding Key="X" Modifiers="Ctrl" Command="{Binding  Path=MenuCutCommand}" 
+                <KeyBinding Key="X" Modifiers="Ctrl" Command="{Binding  Path=Files.CutCommand}"
                             CommandParameter="{Binding Path=SelectedItems, RelativeSource={RelativeSource FindAncestor,AncestorType=ListBox}}"/>
-                <!--KeyBinding Key="V" Modifiers="Ctrl" Command="{Binding MenuPasteInputBindingsCommand,Mode=OneWay}" /-->
-                <KeyBinding Key="Delete" Command="{Binding  DeleteThumbnailsCommand}" 
+                <!--KeyBinding Key="V" Modifiers="Ctrl" Command="{Binding Files.PasteShortcutCommand,Mode=OneWay}" /-->
+                <KeyBinding Key="Delete" Command="{Binding  Files.RecycleCommand}"
                             CommandParameter="{Binding Path=SelectedItems, RelativeSource={RelativeSource FindAncestor,AncestorType=ListBox}}"/>
-                <KeyBinding Key="Delete" Modifiers="Shift" Command="{Binding  DeleteFileStrongCommand}" 
+                <KeyBinding Key="Delete" Modifiers="Shift" Command="{Binding  Files.DeletePermanentlyCommand}"
                             CommandParameter="{Binding Path=SelectedItems, RelativeSource={RelativeSource FindAncestor,AncestorType=ListBox}}"/>
                 <!-- open nie działa, tu trzeba poprzwić -->
                 <!--KeyBinding Key="Enter" Command="Open" 

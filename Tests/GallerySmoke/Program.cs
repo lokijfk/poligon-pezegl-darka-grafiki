@@ -1,3 +1,4 @@
+using poligon_pezeglądarka_grafiki.View.Control;
 using System.IO;
 using System.Reflection;
 using System.Windows;
@@ -81,7 +82,39 @@ internal static class Program
         var small = vm.Tree![0];
         var large = vm.Tree[1];
         Check(small.CountFiles == 1 && large.CountFiles == 251, "liczniki i filtrowanie");
-        void Open(TreeModel folder) => vm.TreeModelLBMClickCommand.Execute(folder);
+        void Open(TreeModel folder) => vm.OpenFolderCommand.Execute(folder);
+        var window = Application.Current.MainWindow;
+        Check(window.GetBindingExpression(Window.WindowStateProperty)?.ResolvedSource == vm.Shell &&
+            window.GetBindingExpression(FrameworkElement.WidthProperty)?.ResolvedSource == vm.Shell,
+            "powiązania stanu i rozmiaru okna");
+        bool theme = vm.Shell.DarkMode;
+        vm.Shell.DarkMode = !theme;
+        Check(BrokerIni.GetBroker().SwitchToggleButton != theme, "zapis zmiany motywu");
+        vm.Shell.DarkMode = theme;
+        Check(GalleryDragDrop.ChooseEffect(DragDropEffects.Copy, false) == DragDropEffects.Copy &&
+            GalleryDragDrop.ChooseEffect(DragDropEffects.Move, true) == DragDropEffects.None &&
+            GalleryDragDrop.ChooseEffect(DragDropEffects.Copy | DragDropEffects.Move, false) == DragDropEffects.Move,
+            "dozwolone operacje przeciągania");
+        var clipboard = new poligon_pezeglądarka_grafiki.Services.ImageClipboard();
+        string source = Directory.GetFiles(small.Path, "*.png").Single();
+        var cut = clipboard.Prepare([source], true);
+        var external = new DataObject(DataFormats.FileDrop, new[] { source });
+        Check(clipboard.Read(cut, [".png"]).Move && !clipboard.Read(external, [".png"]).Move,
+            "wycięcie nie wpływa na obce dane schowka");
+
+        Open(small);
+        await WaitFor(() => vm.Lock == Marker.End);
+        var original = vm.Photos.Single();
+        vm.Files.ReconcileDrag([original]);
+        Check(vm.Photos.Contains(original), "anulowane przenoszenie zachowuje zdjęcie");
+        var child = vm.Files.AddFolder(small)!;
+        vm.Files.Transfer([source], child, true);
+        Check(child.CountFiles == 1 && small.CountFiles == 1 && File.Exists(source), "kopia do podfolderu");
+        vm.Files.Transfer([Directory.GetFiles(child.Path).Single()], small, false);
+        await WaitFor(() => vm.Lock == Marker.End);
+        Check(child.CountFiles == 0 && small.CountFiles == 2 && vm.Photos.Count == 2, "przenoszenie i kolizja nazw");
+        vm.Files.DeleteFile([vm.Photos.Single(p => p.Path != source)], permanently: true);
+        Check(vm.Photos.Count == 1 && small.CountFiles == 1 && vm.FileLoaded == 1, "liczniki po usunięciu kopii");
         Open(large);
         await WaitFor(() => vm.Lock == Marker.Unlock);
         Check(vm.SelectedView == "Gallery" && vm.Photos.Count == 100 && vm.FileLoaded == 100,
@@ -111,10 +144,17 @@ internal static class Program
         Check(vm.Lock == Marker.End && vm.Photos.Count == 251 && vm.FileLoaded == 251 &&
             vm.Photos.DistinctBy(p => p.Path).Count() == 251, "ostatnia strona i powrót z ustawień");
 
-        vm.SortAD(vm.MenuSort.Single(item => item.Name == "Rosnąco"));
+        vm.ApplySort(vm.MenuSort.Single(item => item.Name == "Rosnąco"));
         await WaitFor(() => vm.Lock == Marker.Unlock);
         var gallery = (FrameworkElement)vm.SelectedViewModel;
         var list = (System.Windows.Controls.ListBox)gallery.FindName("Lista");
+        var commands = list.InputBindings.Cast<System.Windows.Input.InputBinding>().Select(binding => binding.Command).ToList();
+        Check(commands.Contains(vm.Files.CopyCommand) && commands.Contains(vm.Files.CutCommand) &&
+            commands.Contains(vm.Files.RecycleCommand) && commands.Contains(vm.Files.DeletePermanentlyCommand),
+            "skróty operacji na zdjęciach");
+        var delete = list.InputBindings.Cast<System.Windows.Input.InputBinding>()
+            .Single(binding => binding.Command == vm.Files.RecycleCommand);
+        Check(ReferenceEquals(delete.CommandParameter, list.SelectedItems), "zaznaczenie przekazane do usuwania");
         var viewer = GalleryBenchmark.FindScroll(list)!;
         viewer.ScrollToEnd();
         await WaitFor(() => vm.FileLoaded >= 200 && vm.Lock != Marker.Lock);

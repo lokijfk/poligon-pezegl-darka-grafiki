@@ -5,7 +5,6 @@ using poligon_pezeglądarka_grafiki.ViewModel;
 using System.Collections.Specialized;
 using System.Diagnostics;
 using System.IO;
-using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -59,7 +58,7 @@ public partial class GalleryCan : UserControl
             lb.Visibility = System.Windows.Visibility.Visible;
             edit = false;
             if ((textBox.DataContext as Photo).Name != textBox.Text)
-                (DataContext as MainWindowViewModel).RenameFile(textBox.DataContext as Photo, textBox.Text);
+                (DataContext as MainWindowViewModel)?.Files.RenameFile(textBox.DataContext as Photo, textBox.Text);
             e.Handled = true;
 
         }
@@ -153,7 +152,7 @@ public partial class GalleryCan : UserControl
             if (listBoxItem.DataContext is Photo photo)
             {       
                 //Debug.WriteLine("usuwanie: " + photo.Name);
-                (DataContext as MainWindowViewModel).DeleteFile([photo]);
+                (DataContext as MainWindowViewModel).Files.DeleteFile([photo]);
             }
         }
 
@@ -265,12 +264,12 @@ public partial class GalleryCan : UserControl
             //Debug.WriteLine("więcej niż jeden element zaznaczony");
             Lista.SelectionMode = SelectionMode.Extended;
         }
-        _ = (DataContext as MainWindowViewModel).RefreshClipboardListenerResoult();
+        (DataContext as MainWindowViewModel)?.Files.RefreshClipboard();
     }
 
     private void ListBox_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
     {
-        _ = (DataContext as MainWindowViewModel).RefreshClipboardListenerResoult();
+        (DataContext as MainWindowViewModel)?.Files.RefreshClipboard();
     }
 
     /*private void ListBoxItem_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
@@ -416,228 +415,9 @@ public partial class GalleryCan : UserControl
 
     #endregion ListBox & ListBoxItem events
 
-    #region DragDrop
-
-    // do przebudowania, prenieść do ViewModelu, bo to jest logika biznesowa a nie widoku
-    // przynajmniej częściowo
-
-    private void ListBox_MouseMove(object sender, MouseEventArgs e)
-    {
-        //tu powinno być dodane że jakiś element jest zaznaczony 
-        // i że mysz nie jest nad paskiem przewijania, czy obszarem przewijania        
-        try
-        {
-            if (e.LeftButton == MouseButtonState.Pressed)
-            {
-                //ListBox listBox = sender as ListBox;
-                if (sender is ListBox listBox)
-                {
-                    ListBoxItem item = listBox.GetListBoxItem(e.GetPosition(listBox));
-                    string[] paths;
-                    //Photo[] selectedPhotos = [];
-                    List<Photo> selectedPhotos = new List<Photo>();
-                    if (item != null && listBox != null)
-                    {
-                        if (listBox.SelectedItems.Count == 0)
-                        {
-                            //Debug.WriteLine("przeciąganie pojedyńczego elementu listy, Selecteditems: "+Lista.SelectedItems.Count);
-                            paths = [((Photo)item.DataContext).Path];
-                        }
-                        else
-                        {
-                            //Debug.WriteLine("przeciąganie wielu elementów listy, Selecteditems: " + Lista.SelectedItems.Count);
-                            selectedPhotos = Lista.SelectedItems.Cast<Photo>().ToList();
-                            //selectedPhotos = Lista.SelectedItems.Cast<Photo>().ToArray();
-                            //Debug.WriteLine("Liczba zaznaczonych elementów: " + selectedPhotos.Count);
-                            paths = [.. selectedPhotos.Select(static p => p.Path)];
-                        }
-                        //jak zrobię zaznaczanie kilku elementów to trzeba będzie tu dodać dodawanie ich do tablicy
-
-                        var effect = DragDrop.DoDragDrop(listBox, new DataObject(DataFormats.FileDrop, paths),
-                            DragDropEffects.Copy | DragDropEffects.Move);
-
-                        //var effect = DragDrop.DoDragDrop(item, new DataObject(DataFormats.FileDrop, paths),
-                        //    DragDropEffects.Copy | DragDropEffects.Move);
-                        if (effect == DragDropEffects.Move)
-                        {
-                            //to jest potrzebne jak przenosimy plik do innego folderu lub poza program
-                            // i ma zresetować kolejkę plików, czyli usunąć te przeniesione
-                            //ale usuwa również jak nie powinny być przeniesione,
-                            //to trzeba poprawić lub dać to w innym miejscu
-                            if (DataContext is MainWindowViewModel viewModel)
-                            {
-                                //ok to jest błąd bo odświeża cały katalog a powinien usuwać tylko obiekty reprezentacji plików z kolejki
-                                //do przerobienia
-                                //Debug.WriteLine("ListBox_MouseMove(object sender, MouseEventArgs e) -- przeniesiono plik");
-                                viewModel.RemoveFileFromPhotos(selectedPhotos.ToList());
-                                //viewModel.MoveFileToFolder();//??
-
-                            }
-                        }
-                        //Debug.WriteLine("efekt przeciągania:" + effect);
-                    }
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            Debug.WriteLine(ex.ToString());
-        }
-    }
-    /// <summary>
-    /// zmiana kursora w trakcie przeciągania określa jaka akcja będzie zrobiona
-    ///  podgląd efektów operacji przeciągania i upuszczania
-    /// </summary>
-    /// <param name="sender"></param>
-    /// <param name="e"></param>
-    private void ListBox_DragEnter(object sender, DragEventArgs e)
-    {
-        //Debug.WriteLine("ListBox_DragEnter");
-        /*
-        if (e.Data.GetDataPresent(DataFormats.FileDrop))
-        {
-
-            if (e.KeyStates.HasFlag(DragDropKeyStates.ControlKey))
-            {
-                e.Effects = DragDropEffects.Copy;
-            }
-            else e.Effects = DragDropEffects.Move;
-        }
-        else
-        {
-            e.Effects = DragDropEffects.None;
-        }
-        */
-    }
-
-    /// <summary>
-    /// efekt upuszczenia tutaj pliku, wykonanie czegoś...
-    /// </summary>
-    /// <param name="sender"></param>
-    /// <param name="e"></param>
-    private void ListBox_Drop(object sender, DragEventArgs e)
-    {
-
-        //na początek trzeba określić w jakim katalogu jesteśmy
-        //defakto jest to wyciąganie na siłę ściezki z MV którą będziemy do niego zwracali
-        //może zrobić odpowiednią metodę która będzie to uwzględniałą
-        //string path = "";
-        /*
-        //skopiowane z TreeView z MainWindow
-        TreeView treeView = (TreeView)sender;
-        TreeViewItem treeViewItem = treeView.GetItem(e.GetPosition(treeView));
-        */
-        //Debug.WriteLine("ListBox_Drop 1 - upuszczono plik(effects != none): " + e.Effects);
-        //tu nie wiem co zrobić, jak rozróżnić z kąd to idzie ;(
-        //if ((sender is ListBox listBox) && (e.Source is ListBox listBox2) && (listBox == listBox2))
-        //{
-        //    if (listBox == Lista && listBox2 == Lista)
-        //    {
-        //        Debug.WriteLine("źródło = przeznaczenia: "+e.Source.GetType());
-
-        //        //return;
-        //    }
-        //}
-
-        //tu nie wiem jak rozwiązać problem z wrzucaniem grafiki
-
-        if (e.Data.GetDataPresent(DataFormats.FileDrop) && (e.Effects != DragDropEffects.None))
-        {
-            //Debug.WriteLine("orginal source: "+e.Source.GetType().Name);
-            //Debug.WriteLine("ListBox_Drop - upuszczono plik(effects != none): "+e.Effects.ToString());
-            string[] dataStrings = (string[])e.Data.GetData(DataFormats.FileDrop);
-            MainWindowViewModel mv = (MainWindowViewModel)this.DataContext;
-            if (e.KeyStates.HasFlag(DragDropKeyStates.ControlKey))
-            {
-                mv.MoveFileToFolder(dataStrings, true);
-            }
-            else
-            {
-                mv.MoveFileToFolder(dataStrings, false);
-            }
-            /*
-            foreach (var dataString in dataStrings)
-            {
-                //tu dodać sprawdzenie czy dany plik już nie znajduje się w tym folderze o ile to jest przenoszenie
-                //jak to jest kopiwanie to też bo trzeba zmienić nazwę
-                // w taki sposób uniknę niechcianych zmian
-
-                if (mv.FileIsFolder(dataString)) return;
-
-                if (e.KeyStates.HasFlag(DragDropKeyStates.ControlKey))
-                {
-                    //Debug.WriteLine("TreeView_Drop Copy: ");
-                    //foreach (var dataString in dataStrings)//kopiowanie
-                    //{
-                    mv.MoveFileToFolder(dataString, true);
-                    //}
-                }
-                else if (e.KeyStates.HasFlag(DragDropKeyStates.ShiftKey))
-                {
-                    //przenoszenie 
-                    mv.MoveFileToFolder(dataString);
-                }
-            }*/
-            //tu muszę dodać jakoś odświeżenie galerii o ile dodaję do katalogu który jest aktualnie wyświetlany
-            //dodawać na sam koniec a nie odświeżać, to zajmuje czas
-        }
-
-    }
-    private void ListBox_DragOver(object sender, DragEventArgs e)
-    {
-        //Debug.WriteLine("ListBox_DragOver -pre efekt: " + e.Effects.ToString());
-        e.Effects = DragDropEffects.None;//??
-
-        //Debug.WriteLine("ListBox_DragOver");
-        if (e.Data.GetDataPresent(DataFormats.FileDrop))
-        {
-            string[] dataStrings = (string[])e.Data.GetData(DataFormats.FileDrop);
-            //pobieranie wzorców rozszezeń z wspólnego punktu
-            string pattern = ((MainWindowViewModel)this.DataContext).Pattern;
-            Match m;
-            foreach (var dataString in dataStrings)
-            {
-                //jeżeli istnieje taki plik
-                if (System.IO.File.Exists(dataString) && Path.HasExtension(dataString))
-                {
-                    //pobiera rozszeżenie przenoszonego pliku
-                    string ext = Path.GetExtension(dataString).ToLower();
-                    m = Regex.Match(ext, pattern, RegexOptions.IgnoreCase);
-                    if (m.Success)
-                    {
-
-                        if (e.KeyStates.HasFlag(DragDropKeyStates.ControlKey))
-                        {
-                            e.Effects = DragDropEffects.Copy;
-                        }
-                        else e.Effects = DragDropEffects.Move;
-                        //e.Effects = DragDropEffects.Copy | DragDropEffects.Move;
-                        //Debug.WriteLine("ListBox_DragOver - plik graficzny: "+dataString);
-                    }
-                    else e.Effects = DragDropEffects.None;
-                }
-                //jeżeli istnieje taki katalog
-                else if (Directory.Exists(dataString) && !Path.HasExtension(dataString))
-                {
-                    e.Effects = DragDropEffects.Copy | DragDropEffects.Move;
-                    //Debug.WriteLine("ListBox_DragOver - katalog: " + dataString);
-                }
-                else
-                {
-                    e.Effects = DragDropEffects.None;
-                }
-
-            }
-        }
-        //Debug.WriteLine("ListBox_DragOver - after efekt: " + e.Effects.ToString());
-    }
-
-
-
-
-
-
-
-    #endregion DragDrop
+    private void ListBox_MouseMove(object sender, MouseEventArgs e) => GalleryDragDrop.Start(sender, e);
+    private void ListBox_DragEnter(object sender, DragEventArgs e) => GalleryDragDrop.Handle(sender, e);
+    private void ListBox_DragOver(object sender, DragEventArgs e) => GalleryDragDrop.Handle(sender, e);
+    private void ListBox_Drop(object sender, DragEventArgs e) => GalleryDragDrop.Handle(sender, e, drop: true);
 
 }

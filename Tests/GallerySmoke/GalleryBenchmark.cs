@@ -70,7 +70,7 @@ internal static class GalleryBenchmark
         };
         heartbeat.Start();
         var start = clock.ElapsedMilliseconds;
-        vm.TreeModelLBMClickCommand.Execute(large);
+        vm.OpenFolderCommand.Execute(large);
         await WaitAsync(() => vm.Lock == Marker.Unlock);
         var list = (ListBox)((FrameworkElement)vm.SelectedViewModel).FindName("Lista");
         var viewer = FindScroll(list) ?? throw new Exception("Brak paska przewijania");
@@ -120,7 +120,7 @@ internal static class GalleryBenchmark
         }
         Console.WriteLine("OK koniec, początek i środek galerii");
         long change = clock.ElapsedMilliseconds;
-        vm.TreeModelLBMClickCommand.Execute(vm.Tree[0]);
+        vm.OpenFolderCommand.Execute(vm.Tree[0]);
         await WaitAsync(() => vm.Lock == Marker.End && vm.Photos.Count == 1);
         Console.WriteLine($"Powrót do małego folderu: {clock.ElapsedMilliseconds-change} ms, RAM {Memory()} MiB");
     }

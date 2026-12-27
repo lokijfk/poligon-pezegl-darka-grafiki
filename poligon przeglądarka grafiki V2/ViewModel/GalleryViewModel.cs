@@ -42,15 +42,6 @@ public sealed partial class GalleryViewModel : ObservableObject
         FileLoaded = Math.Min(Photos.Count, count);
     }
 
-    internal bool AddPhoto(string path)
-    {
-        if (string.IsNullOrEmpty(path) || cts == null || cts.IsCancellationRequested) return false;
-        var photo = new Photo(path) { Cache = Thumbnails, Ctoken = cts.Token, Image = placeholder };
-        Photos.Add(photo);
-        _ = photo.Load(cts.Token);
-        return true;
-    }
-
     internal void Cancel()
     {
         var old = cts;

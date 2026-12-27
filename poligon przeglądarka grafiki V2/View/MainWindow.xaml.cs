@@ -1,4 +1,5 @@
-﻿
+﻿using poligon_pezeglądarka_grafiki.View.Control;
+
 using Microsoft.Win32;
 using poligon_pezeglądarka_grafiki.Model;
 using poligon_pezeglądarka_grafiki.View;
@@ -207,8 +208,7 @@ public partial class MainWindow : Window
             if ((textBox.DataContext as TreeModel).Name != textBox.Text)
             {
                 //Debug.WriteLine(" ok - key down text box - enter - rename folder: " + textBox.Text);
-                //(DataContext as MainWindowViewModel).RenameFolder(textBox.DataContext as TreeModel, textBox.Text);
-                (DataContext as MainWindowViewModel).RenameFolder(textBox.DataContext as TreeModel, textBox.Text);
+                (DataContext as MainWindowViewModel)?.Files.RenameFolder(textBox.DataContext as TreeModel, textBox.Text);
             }
 
             //TextBlock lb = textBox.GetSisTextBlock();            
@@ -290,7 +290,7 @@ public partial class MainWindow : Window
     {
         if (sender is MenuItem MI)
         {
-            (DataContext as MainWindowViewModel).SortAD(MI.DataContext);
+            (DataContext as MainWindowViewModel)?.ApplySort(MI.DataContext);
         }
     }
 
@@ -347,7 +347,7 @@ public partial class MainWindow : Window
             }
             if (DataContext is MainWindowViewModel mv)
             {                
-                treeViewItem.Foreground = mv.GetDropCollor();
+                treeViewItem.Foreground = mv.Preferences.DropCollor;
             }
             TreeModel model = (TreeModel)treeViewItem.DataContext;
             if(model.Children.Count > 0)
@@ -398,119 +398,15 @@ public partial class MainWindow : Window
     /// </summary>
     /// <param name="sender"></param>
     /// <param name="e"></param>
-    private void TreeView_DragOver(object sender, DragEventArgs e)
-    {
-        e.Effects = DragDropEffects.None;
-        if (e.Data.GetDataPresent(DataFormats.FileDrop))
-        {
-            string[] dataStrings = (string[])e.Data.GetData(DataFormats.FileDrop);            
-            foreach (var dataString in dataStrings)
-            {
-                if(System.IO.File.Exists(dataString) || Directory.Exists(dataString))
-                {
-                    //var mv = (this.DataContext as MainWindowViewModel);
-                    //to nic nie robi?? co ja tu miałem na myśli?? to chyba jakieś zabezpieczenie :P
-                    if (System.IO.File.Exists(dataString))
-                    {
-                        if (DataContext is MainWindowViewModel mv)
-                        {
-                            if (Path.HasExtension(dataString) && !mv.ExtO(Path.GetExtension(dataString).ToLower()))
-                            {
-                                return;
-                            }
-                        }else return;
-                    }
-                    if (e.KeyStates.HasFlag(DragDropKeyStates.ControlKey))
-                    {
-                        e.Effects = DragDropEffects.Copy;
-                    }
-                    else //if(e.KeyStates.HasFlag(DragDropKeyStates.ShiftKey))
-                        e.Effects = DragDropEffects.Move;
-                    //e.Effects = DragDropEffects.Copy | DragDropEffects.Move;
-                }
-            }
-        }
-    }
+    private void TreeView_DragOver(object sender, DragEventArgs e) =>
+        GalleryDragDrop.Handle(sender, e);
 
-
-    /// <summary>
-    /// to jest efekt upuszczenia pliku na drzewo
-    /// metoda wykonawcza znajduje się w MainWindowViewModel
-    /// tam też jest sprawdzenie czy plik jest obrazem
-    /// tu sprawdzam czy efekt jest różny od null
-    /// </summary>
-    /// <param name="sender"></param>
-    /// <param name="e"></param>
     private void TreeView_Drop(object sender, DragEventArgs e)
-    {        
-        if (e.Data == null || (e.Effects == DragDropEffects.None))
-        {
-            Debug.WriteLine("e.data == null or TreeView_Drop brak efektu");
-            return;
-        }        
-        TreeView treeView = (TreeView)sender;
-        TreeViewItem treeViewItem = treeView.GetItem(e.GetPosition(treeView));
-
-        if (treeViewItem == null)
-        {
-            Debug.WriteLine("treeview_Drop: brak treeviewitem");// ok to się pokazuje
-            //tu muszę podjąć inną akcję ale tylko wtedy jak jest przeciągany katalog
-            //i to najlepiej z poza programu, bo przeciąganie z galerii jest tylko do katalogu a nie do pustego miejsca w drzewie
-            return;
-        }
-
-        //if (treeViewItem != null && temp != null)
-        //{
-        //    treeViewItem.Foreground = temp;
-        //}
-        SetForeground(treeViewItem); //zmiana koloru napisu
-
-        if (e.Data.GetDataPresent(DataFormats.FileDrop))
-        {
-            //zostawiam zmienne dla przejżystości kodu, ale można je usunąć i użyć bezpośrednio w metodzie
-            string[] dataStrings = (string[])e.Data.GetData(DataFormats.FileDrop);            
-            var vm = (MainWindowViewModel)this.DataContext;
-
-            vm.MoveFileToFolder(dataStrings, (TreeModel)treeViewItem.DataContext, e.KeyStates.HasFlag(DragDropKeyStates.ControlKey));
-            /*
-            foreach (var dataString in dataStrings)
-            {                
-                if (!File.Exists(dataString) && Directory.Exists(dataString))
-                {
-                    //Debug.WriteLine("przenoszenie katalogu");
-                    if(dataString != target.Path)
-                    vm.MoveFoderToFolder(dataString, target);
-                    //if (temp != null)
-                    //{
-                    //    treeViewItem.Foreground = temp;
-                    //}
-                    SetForeground(treeViewItem);
-                }
-                else
-                {
-                    vm.MoveFileToFolder(dataString, target, copy);
-                    //jak przenosimy plik do tego samego katalogu to zmienia jego nazwę zamast wstrzymać się
-                }                
-            }
-            */
-            SetForeground(treeViewItem);
-            //tu muszę dodać jakoś odświeżenie galerii o ile dodaję do katalogu który jest aktualnie wyświetlany
-            /*
-             //ten element w zasadzie już nie istnieje po upuszczeniu i tu generuje błąd
-            if(selectedItem != null)
-            {   
-                Debug.WriteLine("TreeView_Drop - bring into view: " + (selectedItem.DataContext as TreeModel).Name);
-                selectedItem.IsExpanded = true;
-                selectedItem.BringIntoView();
-            }
-            */
-        }
+    {
+        if (sender is TreeView tree && tree.GetItem(e.GetPosition(tree)) is TreeViewItem item)
+            SetForeground(item);
+        GalleryDragDrop.Handle(sender, e, drop: true);
     }
-
-
-    //private System.Windows.Threading.DispatcherTimer? dispatcherTimerPMLBD = null;
-    //private TreeViewItem? treeViewItemToPMLBD = null;
-    
     private void TreeView_MouseMove(object sender, MouseEventArgs e)
     {        
         try
@@ -600,7 +496,7 @@ public partial class MainWindow : Window
     private void TreeViewItem_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
     {
         menuSelectedItem = (sender as TreeViewItem);
-        (DataContext as MainWindowViewModel).MenuSelectedItem((TreeModel)menuSelectedItem.DataContext);
+        if (DataContext is MainWindowViewModel vm) vm.Files.MenuTarget = menuSelectedItem?.DataContext as TreeModel;
 
     }
 
@@ -619,7 +515,8 @@ public partial class MainWindow : Window
         
         if (menuSelectedItem.DataContext is TreeModel TM)
         {
-            var newItem = ((MainWindowViewModel)this.DataContext).AddFolder(TM);            
+            var newItem = ((MainWindowViewModel)this.DataContext).Files.AddFolder(TM);
+            if (newItem == null) return;
             if (menuSelectedItem.Items.Count > 0)
             {
                 menuSelectedItem.IsExpanded = true;
@@ -663,8 +560,8 @@ public partial class MainWindow : Window
     private void MenuItem_Paste(object sender, RoutedEventArgs e)
     {
         //czy to da się zastąpić komendą w mv? na przykład PreviewMouseRightButtonDown
-        (DataContext as MainWindowViewModel).MenuSelectedItem((TreeModel)menuSelectedItem.DataContext);
-        _ = (DataContext as MainWindowViewModel).RefreshClipboardListenerResoult();
+        if (DataContext is MainWindowViewModel vm) vm.Files.MenuTarget = menuSelectedItem?.DataContext as TreeModel;
+        (DataContext as MainWindowViewModel)?.Files.RefreshClipboard();
     }
 
     #endregion Menu Context

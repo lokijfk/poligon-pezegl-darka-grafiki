@@ -41,14 +41,6 @@
                             <materialDesign:PackIcon Kind="SelectAll" />
                         </MenuItem.Icon>
                     </MenuItem>
-                    <!-- "otwórz" to menu testowe, bedzie do usunięcia-->
-                    <MenuItem Header="Otwórz" Command="{Binding Path=DataContext.TestMethodCommand}" 
-                        CommandParameter="{Binding Path=SelectedItems}" 
-                        >
-                        <MenuItem.Icon>
-                            <materialDesign:PackIcon Kind="OpenInNew" />
-                        </MenuItem.Icon>
-                    </MenuItem>
                     <MenuItem Header="Zmień nazwę" Click="MenuItem_Rename">
                         <MenuItem.Icon>
                             <materialDesign:PackIcon Kind="RenameOutline" />
@@ -56,26 +48,26 @@
                     </MenuItem>
 
                     <MenuItem Header="Usuń" 
-                        Command="{Binding Path=DataContext.DeleteThumbnailsCommand}" 
+                        Command="{Binding Path=DataContext.Files.RecycleCommand}"
                         CommandParameter="{Binding Path=SelectedItems}">
                         <MenuItem.Icon>
                             <materialDesign:PackIcon Kind="DeleteRestore" />
                         </MenuItem.Icon>
                     </MenuItem>
-                    <MenuItem Header="Wytnij" Command="{Binding Path=DataContext.MenuCutCommand}" 
+                    <MenuItem Header="Wytnij" Command="{Binding Path=DataContext.Files.CutCommand}"
                             CommandParameter="{Binding Path=SelectedItems}">
                         <MenuItem.Icon>
                             <materialDesign:PackIcon Kind="ContentCut" />
                         </MenuItem.Icon>
                     </MenuItem>
                     <MenuItem Header="Kopiuj" 
-                        Command="{Binding Path=DataContext.MenuCopyCommand}" 
+                        Command="{Binding Path=DataContext.Files.CopyCommand}"
                         CommandParameter="{Binding Path=SelectedItems}">
                         <MenuItem.Icon>
                             <materialDesign:PackIcon Kind="ContentCopy" />
                         </MenuItem.Icon>
                     </MenuItem>
-                    <MenuItem Header="Wlkej" Command="{Binding Path=DataContext.MenuPasteCommand}">
+                    <MenuItem Header="Wklej" Command="{Binding Path=DataContext.Files.PasteCommand}">
                         <MenuItem.Icon>
                             <materialDesign:PackIcon Kind="ContentPaste" />
                         </MenuItem.Icon>
