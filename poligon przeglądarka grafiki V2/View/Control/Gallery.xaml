@@ -24,7 +24,8 @@
     </UserControl.Resources>
 
     <DockPanel>
-        <StackPanel DockPanel.Dock="Top" Margin="8,4,8,2">
+        <StackPanel x:Name="SearchBar" DockPanel.Dock="Top" Margin="8,4,8,2"
+                    Visibility="{Binding ShowSearchBar, Converter={StaticResource ExifVisible}}">
             <DockPanel>
                 <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center">
                     <Button Content="Szukaj" Command="{Binding Search.ApplyCommand}" Margin="8,0,2,0"/>
@@ -42,6 +43,34 @@
                 <Expander.Header>
                     <WrapPanel>
                         <TextBlock Text="Filtry wyszukiwania" FontWeight="SemiBold" Margin="0,0,16,0"/>
+                        <materialDesign:PackIcon x:Name="SearchHourglass" Kind="TimerSand" Width="16" Height="16"
+                                                 VerticalAlignment="Center" Margin="0,0,6,0" RenderTransformOrigin="0.5,0.5"
+                                                 Visibility="{Binding GalleryState.IsSearching, Converter={StaticResource ExifVisible}}">
+                            <materialDesign:PackIcon.RenderTransform>
+                                <RotateTransform/>
+                            </materialDesign:PackIcon.RenderTransform>
+                            <materialDesign:PackIcon.Style>
+                                <Style TargetType="materialDesign:PackIcon">
+                                    <Style.Triggers>
+                                        <Trigger Property="IsVisible" Value="True">
+                                            <Trigger.EnterActions>
+                                                <BeginStoryboard Name="FlipHourglass">
+                                                    <Storyboard RepeatBehavior="Forever">
+                                                        <DoubleAnimationUsingKeyFrames Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)">
+                                                            <DiscreteDoubleKeyFrame KeyTime="0:0:0.65" Value="0"/>
+                                                            <SplineDoubleKeyFrame KeyTime="0:0:1.15" Value="180" KeySpline="0.42,0 0.58,1"/>
+                                                        </DoubleAnimationUsingKeyFrames>
+                                                    </Storyboard>
+                                                </BeginStoryboard>
+                                            </Trigger.EnterActions>
+                                            <Trigger.ExitActions>
+                                                <RemoveStoryboard BeginStoryboardName="FlipHourglass"/>
+                                            </Trigger.ExitActions>
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </materialDesign:PackIcon.Style>
+                        </materialDesign:PackIcon>
                         <TextBlock Text="{Binding GalleryState.SearchStatus}" Margin="0,0,12,0"/>
                         <TextBlock Text="{Binding Search.Error}" FontWeight="SemiBold" TextWrapping="Wrap"/>
                     </WrapPanel>
@@ -89,7 +118,7 @@
                 </StackPanel>
             </Expander>
         </StackPanel>
-        <StackPanel DockPanel.Dock="Bottom">
+        <StackPanel DockPanel.Dock="Bottom" Visibility="{Binding ShowExifButton, Converter={StaticResource ExifVisible}}">
             <ToggleButton x:Name="ShowDetails" Content="ⓘ  Właściwości zdjęcia · EXIF"
                           HorizontalAlignment="Left" Padding="12,4" Margin="4" Width="Auto" Height="Auto"
                           ToolTip="Pokaż lub ukryj informacje o zaznaczonym zdjęciu">

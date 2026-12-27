@@ -46,6 +46,8 @@ public sealed partial class GalleryViewModel : ObservableObject
     [ObservableProperty] private Photo? selectedPhoto;
     /// <summary>Informacja o liczbie dopasowań i pominiętych elementach.</summary>
     [ObservableProperty] private string searchStatus = "";
+    /// <summary>Sygnalizuje wyszukiwanie plików do chwili ustalenia listy wyników.</summary>
+    [ObservableProperty] private bool isSearching;
     private SearchResult? results;
     internal bool IsFiltered { get; private set; }
 
@@ -75,6 +77,7 @@ public sealed partial class GalleryViewModel : ObservableObject
     /// <summary>Anuluje sesję i usuwa odwołania do jej miniatur.</summary>
     internal void Cancel()
     {
+        IsSearching = false;
         var old = cts;
         cts = null;
         if (old == null) return;
@@ -101,6 +104,7 @@ public sealed partial class GalleryViewModel : ObservableObject
         SelectedPhoto = null;
         results = null;
         IsFiltered = query != null;
+        IsSearching = IsFiltered;
         SearchStatus = IsFiltered ? "Wyszukiwanie…" : "";
         Lock = Marker.End;
         nextFile = requestedEnd = FileLoaded = FilesToLoad = 0;
@@ -149,6 +153,7 @@ public sealed partial class GalleryViewModel : ObservableObject
                     request.Direction, request.Filter, token);
                 token.ThrowIfCancellationRequested();
                 results = found;
+                IsSearching = false;
                 galleryFiles = files;
                 FilesToLoad = files.Length;
                 if (found != null) SearchStatus = $"Wyniki: {files.Length}" +
@@ -196,6 +201,7 @@ public sealed partial class GalleryViewModel : ObservableObject
         {
             if (!token.IsCancellationRequested)
             {
+                IsSearching = false;
                 if (IsFiltered) SearchStatus = "Błąd wyszukiwania: " + ex.Message;
                 Debug.WriteLine($"Ładowanie galerii {SelectedTreeItem}: {ex}");
             }

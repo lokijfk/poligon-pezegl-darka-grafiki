@@ -43,12 +43,19 @@ public partial class MainWindowViewModel : ObservableObject
     /// <summary>Określa, czy wyświetlać podpisy miniatur.</summary>
     [ObservableProperty]
     private bool writings = true;
+    /// <summary>Widoczność paska wyszukiwania w bieżącym oknie.</summary>
+    [ObservableProperty] private bool showSearchBar;
+    /// <summary>Widoczność dolnego przycisku EXIF wraz z rozwijanym panelem.</summary>
+    [ObservableProperty] private bool showExifButton = true;
+    /// <summary>Przełączniki dotyczą wyłącznie galerii miniatur.</summary>
+    public bool IsGallery => SelectedView == "Gallery";
     /// <summary>Węzeł wybrany w drzewie katalogów.</summary>
     public TreeModel? SelectedItem { get => FolderTree.SelectedItem; set => FolderTree.SelectedItem = value; }
     /// <summary>Ścieżka katalogu przypisana do sesji galerii.</summary>
     public string SelectedTreeItem => GalleryState.SelectedTreeItem;
     /// <summary>Identyfikator aktywnego widoku.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsGallery))]
     private string selectedView = string.Empty;
     /// <summary>Kontrolka umieszczana w obszarze zawartości okna.</summary>
     [ObservableProperty]

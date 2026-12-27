@@ -32,7 +32,10 @@ Wyświetlenie obrazu wymaga obsługi danego formatu przez dekoder w systemie.
 
 ## Wyszukiwanie i filtrowanie
 
-W galerii wpisz fragment nazwy pliku i naciśnij **Enter** lub kliknij **Szukaj**.
+W galerii kliknij **lupę** obok przycisku edycji, wpisz fragment nazwy pliku
+i naciśnij **Enter** lub kliknij **Szukaj**. Animowana klepsydra obok napisu
+„Wyszukiwanie…” sygnalizuje trwające wyszukiwanie. Ponowne kliknięcie lupy
+ukrywa pasek bez usuwania filtrów.
 Wielkość liter nie ma znaczenia. **Filtry wyszukiwania** pozwalają zawęzić
 wyniki według daty modyfikacji pliku, rozmiaru w KiB (1 KiB = 1024 bajty)
 oraz szerokości i wysokości w pikselach przed obrotem EXIF. Granice zakresów
@@ -55,6 +58,7 @@ i wybierz **Kopiuj**, aby skopiować pełną ścieżkę jako tekst.
 ## Właściwości zdjęć i EXIF
 
 W galerii zaznacz zdjęcie i kliknij **Właściwości zdjęcia · EXIF** pod miniaturami.
+Przełącznik **ⓘ** obok lupy ukrywa i przywraca ten przycisk wraz z panelem.
 Na pełnym ekranie użyj przycisku **EXIF** lub klawisza **I**. Panel pokazuje
 nazwę pliku, format, wymiary zapisane w pliku i rozmiar. Przełączenie zdjęcia
 odświeża zawartość panelu. Kolejne kliknięcie ukrywa panel.

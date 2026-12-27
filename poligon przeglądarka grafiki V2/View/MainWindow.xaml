@@ -186,6 +186,20 @@
                                 <Button Click="EditWindow_Click" Margin="5">
                                     <materialDesign:PackIcon Kind="ImageEditOutline" />
                                 </Button>
+                                <ToggleButton x:Name="SearchToggle" Margin="5,0"
+                                              Style="{StaticResource MaterialDesignActionToggleButton}"
+                                              Content="{materialDesign:PackIcon Kind=Magnify,Size=22}"
+                                              materialDesign:ToggleButtonAssist.OnContent="{materialDesign:PackIcon Kind=MagnifyMinusOutline,Size=22}"
+                                              IsEnabled="{Binding IsGallery}"
+                                              IsChecked="{Binding ShowSearchBar, Mode=TwoWay}"
+                                              ToolTip="Pokaż lub ukryj pasek wyszukiwania"/>
+                                <ToggleButton x:Name="ExifToggle" Margin="5,0"
+                                              Style="{StaticResource MaterialDesignActionToggleButton}"
+                                              Content="{materialDesign:PackIcon Kind=InformationOutline,Size=21}"
+                                              materialDesign:ToggleButtonAssist.OnContent="{materialDesign:PackIcon Kind=Information,Size=21}"
+                                              IsEnabled="{Binding IsGallery}"
+                                              IsChecked="{Binding ShowExifButton, Mode=TwoWay}"
+                                              ToolTip="Pokaż lub ukryj przycisk właściwości zdjęcia i EXIF"/>
                             </ToolBar>
                             <ToolBar Visibility="{Binding Preferences.VisibleToolBar, Converter={StaticResource BooleanToVisibilityConverter}}"
                                     HorizontalAlignment="Right" >
