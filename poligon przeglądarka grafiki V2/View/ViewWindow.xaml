@@ -1,66 +1,76 @@
 ﻿<Window x:Class="poligon_pezeglądarka_grafiki.View.ViewWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
-        xmlns:local="clr-namespace:poligon_pezeglądarka_grafiki.View"
-        xmlns:vm="clr-namespace:poligon_pezeglądarka_grafiki.ViewModel"       
-        mc:Ignorable="d"
-        d:DataContext="{d:DesignInstance vm:ViewWindowViewModel}"        
-        Style="{StaticResource MaterialDesignWindow }"         
-        WindowStyle="None" ResizeMode="NoResize" WindowState="Maximized"
-        Title="ViewWindow" Height="450" Width="800"
-        Cursor="None"
-        AllowsTransparency="True"
-        MouseWheel="Image_MouseWheel"
-        x:Name="WindowView"
-        Loaded="Image_Loaded"
-        >
-    <!-- xmlns:MaterialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"   
-    xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes"
-    -->
-    <Window.Background>
-        <SolidColorBrush Opacity="{Binding Opacity_C}" Color="{Binding Bacground_C}"/>
-    </Window.Background>
-    <i:Interaction.Triggers>
-        <i:EventTrigger EventName="KeyDown">
-            <!-- czy to na pewno jest potrzebne ?? może da siębez tego a wywołać z BC ??-->
-            <i:InvokeCommandAction Command="{Binding BTClickCommand}" PassEventArgsToCommand="True" />
-            <!--CommandParameter="{Binding RelativeSource={RelativeSource AncestorType={x:Type Window}}}" /-->
-        </i:EventTrigger>
-    </i:Interaction.Triggers>
-    
-    <Canvas x:Name="CanvasView">
-        <Image HorizontalAlignment="Center" VerticalAlignment="Center"
-               x:Name="ImageS" Source="{Binding MyBitmapImage, Mode=OneWay}"  >
-            <!--Image.RenderTransform>
-                <TranslateTransform X="{Binding ElementName=WindowView,Path=CanvasTop}" Y="{Binding ElementName=WindowView, Path=CanvasLeft}" />
-            </Image.RenderTransform-->
-            <Image.Style>
-                <Style TargetType="Image">
-                    <EventSetter Event="MouseMove" Handler="Image_MouseMove"/>
-                    <EventSetter Event="LostMouseCapture" Handler="Image_LostMouseCapture"/>
-                    <EventSetter Event="Loaded" Handler="Image_Loaded"/>
-                    <EventSetter Event="SizeChanged" Handler="Image_SizeChanged" />
-                    <EventSetter Event="MouseLeftButtonDown" Handler="Image_MouseLeftButtonDown" />
-                    <!--EventSetter Event="Initialized" Handler="Image_Initialized" /-->
+        WindowStyle="None" ResizeMode="NoResize" Background="#090A0C"
+        Title="{Binding Caption}" Width="900" Height="600"
+        Loaded="OnLoaded" PreviewKeyDown="KeyPressed" MouseMove="ShowControls">
+    <Window.Resources>
+        <Style TargetType="Button">
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Padding" Value="12,7"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border CornerRadius="5" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#40FFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter Property="Background" Value="#60FFFFFF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+    <Grid ClipToBounds="True">
+        <Canvas x:Name="Surface" Background="Transparent" SizeChanged="ViewportChanged"
+                MouseWheel="Wheel" MouseLeftButtonDown="StartDrag" MouseLeftButtonUp="EndDrag"
+                MouseMove="Drag" LostMouseCapture="ReleaseDrag">
+            <Image x:Name="Picture" Source="{Binding Image}" Stretch="Fill"
+                   RenderOptions.BitmapScalingMode="HighQuality" IsHitTestVisible="False"/>
+        </Canvas>
+        <Border Background="#DD171A20" CornerRadius="8" Padding="18,10" HorizontalAlignment="Center"
+                VerticalAlignment="Center" IsHitTestVisible="False">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Status}" Value="">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                        </DataTrigger>
+                    </Style.Triggers>
                 </Style>
-            </Image.Style>
-        </Image>
-    </Canvas>
-    
-    <!--Grid>
-        <Image x:Name="ImageS" Source="{Binding MyBitmapImage, Mode=OneWay}" Height="{Binding MyHeight}" >
-            
-            <Image.Style>
-                <Style TargetType="Image">
-                    <EventSetter Event="MouseMove" Handler="Image_MouseMove"/>
-                    <EventSetter Event="LostMouseCapture" Handler="Image_LostMouseCapture"/>
-                    <EventSetter Event="Loaded" Handler="Image_Loaded"/>
-                </Style>
-            </Image.Style>
-        </Image>
-
-    </Grid-->
+            </Border.Style>
+            <TextBlock Text="{Binding Status}" Foreground="White" TextWrapping="Wrap"/>
+        </Border>
+        <Border x:Name="Toolbar" Background="#E51A1C22" CornerRadius="9" Padding="6"
+                VerticalAlignment="Top" Margin="16">
+            <DockPanel>
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+                    <Button Content="❮" Click="Previous" ToolTip="Poprzednie zdjęcie (←)"/>
+                    <Button Content="❯" Click="Next" ToolTip="Następne zdjęcie (→)"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                    <Button Content="−" Click="ZoomOut" ToolTip="Pomniejsz (−)"/>
+                    <TextBlock x:Name="Percent" Foreground="#E0E5EA" VerticalAlignment="Center"
+                               TextAlignment="Center" MinWidth="58"/>
+                    <Button Content="+" Click="ZoomIn" ToolTip="Powiększ (+)"/>
+                    <Button Content="1:1" Click="ActualSize" ToolTip="Rozmiar rzeczywisty (1)"/>
+                    <Button Content="Dopasuj" Click="Fit" ToolTip="Dopasuj do ekranu (0)"/>
+                    <Button x:Name="MonitorButton" Content="Ekran" Click="SwitchMonitor" ToolTip="Następny monitor (M)"/>
+                    <Button Content="✕" Click="Exit" ToolTip="Zamknij podgląd (Esc)"/>
+                </StackPanel>
+                <TextBlock Foreground="White" Text="{Binding Caption}" TextTrimming="CharacterEllipsis"
+                           VerticalAlignment="Center" Margin="10,0" ToolTip="{Binding Caption}"/>
+            </DockPanel>
+        </Border>
+    </Grid>
 </Window>

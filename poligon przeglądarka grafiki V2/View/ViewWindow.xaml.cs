@@ -1,155 +1,245 @@
-﻿
-using System.Diagnostics;
+﻿using poligon_pezeglądarka_grafiki.Model;
+using poligon_pezeglądarka_grafiki.ViewModel;
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-
+using System.Windows.Media;
+using System.Windows.Threading;
 
 namespace poligon_pezeglądarka_grafiki.View;
 
-/// <summary>Okno podglądu z powiększaniem i przesuwaniem obrazu.</summary>
-public partial class ViewWindow : Window //czemu musi być partial ??
+/// <summary>Pełnoekranowy podgląd zdjęcia z powiększaniem względem kursora.</summary>
+public partial class ViewWindow : Window
 {
-    /*
-     * dodać ogranicnie miejszania bo wywala błędy
-     * 
-     */
-    /// <summary>Położenie kursora w chwili przechwycenia myszy.</summary>
-    private Point mousePositionAfterCapture;
+    /// <summary>Czas bezczynności przed ukryciem przycisków i kursora.</summary>
+    private readonly DispatcherTimer idle = new() { Interval = TimeSpan.FromSeconds(3) };
+    /// <summary>Ostatni punkt przeciągania w układzie płótna.</summary>
+    private Point? dragPoint;
+    /// <summary>Położenie lewego górnego rogu obrazu.</summary>
+    private Point origin;
+    /// <summary>Tryb dopasowania automatycznie reaguje na zmianę ekranu.</summary>
+    private bool fitted = true;
+    /// <summary>Stosunek liczby pikseli na ekranie do liczby pikseli pliku.</summary>
+    internal double Zoom { get; private set; } = 1;
+    /// <summary>Model aktywnego podglądu.</summary>
+    private ViewWindowViewModel Viewer => (ViewWindowViewModel)DataContext;
+    /// <summary>Środek obszaru wyświetlania w jednostkach WPF.</summary>
+    private Point Center => new(Surface.ActualWidth / 2, Surface.ActualHeight / 2);
 
-    /// <summary>Poziome przesunięcie obrazu na płótnie.</summary>
-    public double CanvasLeft { get; set; } = 30;
-    /// <summary>Pionowe przesunięcie obrazu na płótnie.</summary>
-    public double CanvasTop { get; set; } = 30;
-    /// <summary>Wysokość obrazu z możliwością automatycznego dopasowania.</summary>
-    public double MyImageHeight { get; set; } = double.NaN;
-    /// <summary>Inicjuje widok podglądu.</summary>
+    /// <summary>Przygotowuje okno i mechanizm ukrywania kontrolek.</summary>
     public ViewWindow()
     {
         InitializeComponent();
-        //CanvasLeft = (WindowView.ActualWidth / 2) + (ImageS.ActualWidth / 2);
-        //CanvasTop = (WindowView.ActualHeight / 2) + (ImageS.ActualHeight / 2);
-        //MyImageHeight = WindowView.ActualHeight - 20;
-        //Debug.WriteLine("CanvasLeft 1: " + CanvasLeft + ", CanvasTop 1: " + CanvasTop);
+        idle.Tick += HideControls;
     }
 
-    /// <summary>Zmienia skalę obrazu kółkiem myszy.</summary>
-    private void Image_MouseWheel(object sender, System.Windows.Input.MouseWheelEventArgs e)
+    /// <summary>Po zamknięciu podglądu przewija listę do ostatnio oglądanego zdjęcia.</summary>
+    internal static void Open(ListBox list, Photo photo)
     {
-        // Debug.WriteLine("Mouse wheel event detected."+ e.Delta+", "+ImageS.Source.ToString());        
-        ImageS.Height = ImageS.ActualHeight + e.Delta / 10;
-        CanvasLeft = (WindowView.ActualWidth / 2) - (ImageS.ActualWidth / 2);
-        CanvasTop = (WindowView.ActualHeight / 2) - (ImageS.ActualHeight / 2);
-        //Canvas.SetLeft(ImageS, CanvasLeft);
-        //Canvas.SetTop(ImageS, CanvasTop);
-
-        //Debug.WriteLine("CanvasLeft 2: " + CanvasLeft + ", CanvasTop 2: " + CanvasTop);
-        //Canvas.SetLeft(ImageS, (WindowView.ActualHeight / 2) - (ImageS.ActualHeight / 2));
-        //ImageS.Width = ImageS.ActualWidth + e.Delta / 10;
-        //var mv = (this.DataContext as ViewWindowViewModel);
-        //mv.SetImage(WindowView.ActualHeight, WindowView.ActualHeight, ImageS.ActualHeight, ImageS.ActualWidth);
-        if ((ImageS.ActualHeight > WindowView.ActualHeight) || (ImageS.ActualWidth > WindowView.ActualWidth))
+        if (list.DataContext is not MainWindowViewModel owner) return;
+        int index = owner.Photos.IndexOf(photo);
+        if (index < 0) return;
+        var model = new ViewWindowViewModel(owner, index);
+        var window = new ViewWindow { Owner = GetWindow(list), DataContext = model };
+        window.ShowDialog();
+        if (model.Index < owner.Photos.Count && owner.Photos[model.Index].Path == model.CurrentPath)
         {
-            WindowView.Cursor = Cursors.Hand;
+            list.SelectedItem = owner.Photos[model.Index];
+            list.ScrollIntoView(list.SelectedItem);
         }
-        else
-        {
-            WindowView.Cursor = Cursors.None;
-        }
-
     }
 
-    /// <summary>Przesuwa obraz zgodnie z ruchem kursora.</summary>
-    private void Image_MouseMove(object sender, MouseEventArgs e)
+    /// <summary>Wybiera ekran okna źródłowego i wczytuje pierwsze zdjęcie.</summary>
+    private async void OnLoaded(object sender, RoutedEventArgs e)
     {
-        //ImageS.HorizontalAlignment = HorizontalAlignment.Stretch;
-        // ImageS.VerticalAlignment = VerticalAlignment.Stretch;
-        if (((ImageS.ActualHeight > WindowView.ActualHeight) || (ImageS.ActualWidth > WindowView.ActualWidth)) && (WindowView.Cursor == Cursors.Hand))
-        {
-            if (e.LeftButton == MouseButtonState.Pressed)
-            {
-                Point currentPossition = e.GetPosition(WindowView);
+        MonitorButton.Visibility = FullscreenMonitor.Place(this, false) > 1 ? Visibility.Visible : Visibility.Collapsed;
+        Viewer.PropertyChanged += ImageChanged;
+        Reveal();
+        await Viewer.MoveAsync(0);
+    }
 
-                if (currentPossition != mousePositionAfterCapture)
+    /// <summary>Przerywa oczekiwanie podglądu bez zatrzymywania galerii.</summary>
+    protected override void OnClosed(EventArgs e)
+    {
+        idle.Stop();
+        idle.Tick -= HideControls;
+        Viewer.PropertyChanged -= ImageChanged;
+        Viewer.Dispose();
+        base.OnClosed(e);
+    }
+
+    /// <summary>Każde nowe zdjęcie zaczyna od dopasowania do monitora.</summary>
+    private void ImageChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(ViewWindowViewModel.Image)) ResetZoom(true);
+    }
+
+    /// <summary>Przelicza rozmiar po zmianie dostępnej powierzchni.</summary>
+    private void ViewportChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (DataContext is ViewWindowViewModel && IsLoaded) ResetZoom(fitted, Zoom);
+    }
+
+    /// <summary>Wyznacza skalę mieszczącą cały obraz w granicach widoku.</summary>
+    private double FitScale()
+    {
+        if (Viewer.Image is not { } image) return 1;
+        var dpi = VisualTreeHelper.GetDpi(Surface);
+        return Math.Min(Surface.ActualWidth * dpi.DpiScaleX / image.PixelWidth,
+            Surface.ActualHeight * dpi.DpiScaleY / image.PixelHeight);
+    }
+
+    /// <summary>Wyśrodkowuje obraz przy dopasowaniu albo zadanej skali fizycznej.</summary>
+    internal void ResetZoom(bool fit, double scale = 1)
+    {
+        if (Viewer.Image == null || Surface.ActualWidth <= 0 || Surface.ActualHeight <= 0) return;
+        fitted = fit;
+        ResizePicture(fit ? FitScale() : scale);
+        Position(Center.X - Picture.Width / 2, Center.Y - Picture.Height / 2);
+    }
+
+    /// <summary>Przelicza piksele obrazu na jednostki WPF z uwzględnieniem DPI monitora.</summary>
+    private void ResizePicture(double scale)
+    {
+        if (Viewer.Image is not { } image) return;
+        var dpi = VisualTreeHelper.GetDpi(Surface);
+        Zoom = scale;
+        Picture.Width = image.PixelWidth * Zoom / dpi.DpiScaleX;
+        Picture.Height = image.PixelHeight * Zoom / dpi.DpiScaleY;
+        Percent.Text = $"{Zoom * 100:0.#}%";
+    }
+
+    /// <summary>Utrzymuje wybrany punkt obrazu pod kursorem, o ile pozwalają na to krawędzie.</summary>
+    internal void ZoomAt(Point point, double factor)
+    {
+        if (Viewer.Image == null) return;
+        double fit = FitScale();
+        double scale = Math.Clamp(Zoom * factor, Math.Min(fit, 0.1), Math.Max(fit, 32));
+        double ratio = scale / Zoom;
+        fitted = false;
+        ResizePicture(scale);
+        Position(point.X - (point.X - origin.X) * ratio, point.Y - (point.Y - origin.Y) * ratio);
+    }
+
+    /// <summary>Ogranicza przesuwanie do brzegów zdjęcia i centruje krótszy wymiar.</summary>
+    private void Position(double x, double y)
+    {
+        static double Clamp(double pos, double space) =>
+            space >= 0 ? space / 2 : Math.Clamp(pos, space, 0);
+        origin = new Point(Clamp(x, Surface.ActualWidth - Picture.Width),
+            Clamp(y, Surface.ActualHeight - Picture.Height));
+        if (Zoom == 1)
+        {
+            var dpi = VisualTreeHelper.GetDpi(Surface);
+            origin = new Point(Math.Round(origin.X * dpi.DpiScaleX) / dpi.DpiScaleX,
+                Math.Round(origin.Y * dpi.DpiScaleY) / dpi.DpiScaleY);
+        }
+        Canvas.SetLeft(Picture, origin.X);
+        Canvas.SetTop(Picture, origin.Y);
+    }
+
+    /// <summary>Zmienia skalę kółkiem myszy.</summary>
+    private void Wheel(object sender, MouseWheelEventArgs e)
+    {
+        Reveal();
+        ZoomAt(e.GetPosition(Surface), Math.Pow(1.2, e.Delta / 120.0));
+    }
+
+    /// <summary>Rozpoczyna przesuwanie lub przełącza dopasowanie i rozmiar rzeczywisty.</summary>
+    private void StartDrag(object sender, MouseButtonEventArgs e)
+    {
+        if (Viewer.Image == null) return;
+        if (e.ClickCount == 2) { ResetZoom(!fitted); Reveal(); return; }
+        if (Surface.CaptureMouse()) dragPoint = e.GetPosition(Surface);
+    }
+
+    /// <summary>Przesuwa zdjęcie zgodnie z ruchem myszy.</summary>
+    private void Drag(object sender, MouseEventArgs e)
+    {
+        if (dragPoint is not Point previous) return;
+        var current = e.GetPosition(Surface);
+        Position(origin.X + current.X - previous.X, origin.Y + current.Y - previous.Y);
+        dragPoint = current;
+    }
+
+    /// <summary>Kończy przechwytywanie myszy.</summary>
+    private void EndDrag(object sender, MouseButtonEventArgs e) => Surface.ReleaseMouseCapture();
+    /// <summary>Usuwa punkt zaczepienia po utracie przechwycenia.</summary>
+    private void ReleaseDrag(object sender, MouseEventArgs e) => dragPoint = null;
+
+    /// <summary>Obsługuje nawigację, zmianę skali, wybór monitora i powrót do galerii.</summary>
+    private async void KeyPressed(object sender, KeyEventArgs e)
+    {
+        e.Handled = true;
+        switch (e.Key)
+        {
+            case Key.Escape: Close(); return;
+            case Key.Enter:
+                if (Viewer.Standalone && Viewer.CurrentPath is string path)
                 {
-                    if (currentPossition.X != mousePositionAfterCapture.X)
-                    {
-                        Point actual = ImageS.TransformToAncestor(WindowView).Transform(new Point(0, 0));//to dać przy zmianie rozmiaru i zobaczyć co wyjdzie
-                        //Debug.WriteLine("przesunięto w x: " + (currentPossition.X - mousePositionAfterCapture.X)+", actual: "+actual.Y+" , "+actual.Y);
-                        //ImageS.VerticalAlignment
-                        //ImageS.TransformToAncestor(WindowView).Transform(new Point(actual.X+ (currentPossition.X - mousePositionAfterCapture.X), actual.Y+ (currentPossition.Y - mousePositionAfterCapture.Y)));
-                        CanvasLeft = (WindowView.ActualWidth / 2) - (ImageS.ActualWidth / 2);
-
-                        Canvas.SetLeft(ImageS, CanvasLeft + (currentPossition.X - mousePositionAfterCapture.X));
-
-
-                    }
-                    if (currentPossition.Y != mousePositionAfterCapture.Y)
-                    {
-                        CanvasTop = (WindowView.ActualHeight / 2) - (ImageS.ActualHeight / 2);
-                        Canvas.SetTop(ImageS, CanvasTop + (currentPossition.Y - mousePositionAfterCapture.Y));
-                        //Debug.WriteLine("przesunięto w y: " + (currentPossition.Y - mousePositionAfterCapture.Y));
-                    }
+                    var main = new MainWindow { DataContext = new MainWindowViewModel(path) };
+                    Application.Current.MainWindow = main;
+                    main.Show();
                 }
-
-            }
+                Close();
+                return;
+            case Key.Left: Reveal(); await Viewer.MoveAsync(-1); return;
+            case Key.Right: Reveal(); await Viewer.MoveAsync(1); return;
+            case Key.Delete:
+                if (!e.IsRepeat && !await Viewer.DeleteAsync() && IsLoaded) Close();
+                return;
+            case Key.D0: case Key.NumPad0: ResetZoom(true); break;
+            case Key.D1: case Key.NumPad1: ResetZoom(false); break;
+            case Key.Add: case Key.OemPlus: ZoomAt(Center, 1.2); break;
+            case Key.Subtract: case Key.OemMinus: ZoomAt(Center, 1 / 1.2); break;
+            case Key.M: if (!e.IsRepeat) MoveMonitor(); break;
+            default: e.Handled = false; return;
         }
+        Reveal();
     }
 
-    /// <summary>Kończy przesuwanie po utracie przechwycenia myszy.</summary>
-    private void Image_LostMouseCapture(object sender, MouseEventArgs e)
+    /// <summary>Przełącza ekran z zachowaniem trybu powiększenia.</summary>
+    internal void MoveMonitor()
     {
-        mousePositionAfterCapture = e.GetPosition(WindowView);
-        //Debug.WriteLine("mousePositionAfterCapture X: " + mousePositionAfterCapture.X + ", Y:" + mousePositionAfterCapture.Y);
+        MonitorButton.Visibility = FullscreenMonitor.Place(this, true) > 1 ? Visibility.Visible : Visibility.Collapsed;
+        ResetZoom(fitted, Zoom);
     }
 
-    /// <summary>Dopasowuje początkowe wymiary obrazu do okna.</summary>
-    private void Image_Loaded(object sender, RoutedEventArgs e)
+    /// <summary>Odsłania sterowanie po ruchu myszy.</summary>
+    private void ShowControls(object sender, MouseEventArgs e) => Reveal();
+    /// <summary>Uruchamia ponownie odliczanie czasu bezczynności.</summary>
+    private void Reveal()
     {
-        ImageS.Height = WindowView.ActualHeight;
-        /*
-        if (ImageS.ActualWidth > WindowView.ActualWidth)
-        {
-            ImageS.Width = WindowView.ActualWidth;
-        }
-        else if(ImageS.ActualHeight > 300) 
-        {
-            ImageS.Height = WindowView.ActualHeight;
-        }*/
-
-        //CanvasLeft = (WindowView.ActualWidth/2)-(ImageS.ActualWidth/2);
-        //CanvasTop = (WindowView.ActualHeight/2)-(ImageS.ActualHeight/2);
-
-        //Canvas.SetLeft(ImageS, CanvasLeft);
-        //Canvas.SetTop(ImageS, CanvasTop);
-        //Debug.WriteLine("WindowView.ActualWidth: " + WindowView.ActualWidth + ", WindowView.ActualHeight: " 
-        //    + WindowView.ActualHeight + ", ImageS.ActualWidth: " + ImageS.ActualWidth + ", ImageS.ActualHeight: " + ImageS.ActualHeight);
-
-        //Debug.WriteLine("CanvasLeft: " + CanvasLeft + ", CanvasTop: " + CanvasTop + ", canvaImage left: "+Canvas.GetLeft(ImageS) + ", canvaImage top: " + Canvas.GetTop(ImageS));
-
+        Toolbar.Visibility = Visibility.Visible;
+        Cursor = dragPoint == null ? Cursors.Arrow : Cursors.Hand;
+        idle.Stop();
+        idle.Start();
     }
 
-    /// <summary>Wyśrodkowuje obraz po zmianie jego rozmiaru.</summary>
-    private void Image_SizeChanged(object sender, SizeChangedEventArgs e)
+    /// <summary>Ukrywa sterowanie, jeśli użytkownik nie przesuwa obrazu ani nie korzysta z paska.</summary>
+    private void HideControls(object? sender, EventArgs e)
     {
-        CanvasLeft = (WindowView.ActualWidth / 2) - (ImageS.ActualWidth / 2);
-        CanvasTop = (WindowView.ActualHeight / 2) - (ImageS.ActualHeight / 2);
-        Canvas.SetLeft(ImageS, CanvasLeft);
-        Canvas.SetTop(ImageS, CanvasTop);
+        if (Toolbar.IsMouseOver || dragPoint != null) return;
+        idle.Stop();
+        Toolbar.Visibility = Visibility.Hidden;
+        Cursor = Cursors.None;
     }
 
-    /// <summary>Zapamiętuje punkt początkowy przeciągania.</summary>
-    private void Image_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
-    {
-        // tu jako punkt odniesienia może dać okno a nie image to może być inaczej
-        // nadal są problemy ale już nie takie
-        // nie działa to idealnie ale takie działanie moze eliminować kilka błędów,
-        // między innymi przeniesienie całego obrazu poza ekran
-        mousePositionAfterCapture = e.GetPosition(WindowView);
-    }
-
-    //protected override void OnSourceInitialized(EventArgs e)
-    //{
-    //    base.OnSourceInitialized(e);
-    //}
+    /// <summary>Przechodzi do poprzedniego zdjęcia.</summary>
+    private async void Previous(object sender, RoutedEventArgs e) => await Viewer.MoveAsync(-1);
+    /// <summary>Przechodzi do następnego zdjęcia.</summary>
+    private async void Next(object sender, RoutedEventArgs e) => await Viewer.MoveAsync(1);
+    /// <summary>Powiększa względem środka widoku.</summary>
+    private void ZoomIn(object sender, RoutedEventArgs e) => ZoomAt(Center, 1.2);
+    /// <summary>Pomniejsza względem środka widoku.</summary>
+    private void ZoomOut(object sender, RoutedEventArgs e) => ZoomAt(Center, 1 / 1.2);
+    /// <summary>Wyświetla jeden piksel zdjęcia na piksel ekranu.</summary>
+    private void ActualSize(object sender, RoutedEventArgs e) => ResetZoom(false);
+    /// <summary>Dopasowuje obraz do dostępnego ekranu.</summary>
+    private void Fit(object sender, RoutedEventArgs e) => ResetZoom(true);
+    /// <summary>Przenosi okno na kolejny ekran.</summary>
+    private void SwitchMonitor(object sender, RoutedEventArgs e) => MoveMonitor();
+    /// <summary>Zamyka podgląd.</summary>
+    private void Exit(object sender, RoutedEventArgs e) => Close();
 }

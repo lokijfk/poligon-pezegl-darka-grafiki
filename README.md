@@ -30,6 +30,29 @@ Wyświetlenie obrazu wymaga obsługi danego formatu przez dekoder w systemie.
   wykluczenia, wygląd, widok i sortowanie. Zachowuje listę przeglądanych
   katalogów, rozmiar i położenie okna oraz informacje o instalacji.
 
+## Podgląd pełnoekranowy
+
+Dwuklik zdjęcia lub Enter na wybranej miniaturze otwiera podgląd.
+Podgląd korzysta z kolejności i filtrów galerii. Po osiągnięciu 75% wczytanej
+listy zleca pobranie kolejnych 100 zdjęć. Na granicy stron wystarczy nacisnąć
+strzałkę raz. Po zamknięciu podglądu galeria zaznacza ostatnio oglądane zdjęcie.
+
+| Sterowanie | Działanie |
+|---|---|
+| ← / → | Poprzednie lub następne zdjęcie |
+| Kółko myszy | Zmiana skali wokół kursora |
+| + / − | Zmiana skali względem środka widoku |
+| Przeciąganie lewym przyciskiem | Przesuwanie powiększonego zdjęcia |
+| 0 / 1 | Dopasowanie do ekranu / jeden piksel zdjęcia na piksel ekranu |
+| Dwuklik w podglądzie | Przełączenie dopasowania i skali 1:1 |
+| M | Przejście na następny monitor |
+| Delete | Przeniesienie wyświetlanego zdjęcia do Kosza |
+| Esc | Zamknięcie podglądu |
+| Enter | Powrót do galerii lub otwarcie okna głównego po uruchomieniu pliku z Eksploratora |
+
+Górny pasek sterowania znika po trzech sekundach bezczynności.
+Porusz myszą, aby go przywrócić.
+
 ## Testy automatyczne
 
 Do uruchomienia testów potrzebny jest Windows z SDK .NET obsługującym

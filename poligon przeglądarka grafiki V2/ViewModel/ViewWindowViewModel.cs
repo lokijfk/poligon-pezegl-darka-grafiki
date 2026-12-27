@@ -1,315 +1,165 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 using poligon_pezeglądarka_grafiki.Model;
-using System.Collections.ObjectModel;
-using System.Diagnostics;
 using System.IO;
-using System.Reflection;
-using System.Text.RegularExpressions;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
-using System.Windows.Media;
 using System.Windows.Media.Imaging;
-
 
 namespace poligon_pezeglądarka_grafiki.ViewModel;
 
-/// <summary>Obsługuje podgląd zdjęcia i nawigację między plikami.</summary>
-public partial class ViewWindowViewModel : ObservableObject
+/// <summary>Udostępnia pełny obraz oraz nawigację w kolejności bieżącej galerii.</summary>
+public sealed partial class ViewWindowViewModel : ObservableObject, IDisposable
 {
-    /// <summary>Aktualnie wyświetlana bitmapa.</summary>
-    [ObservableProperty]
-    private BitmapImage myBitmapImage = new();
-    /// <summary>Szerokość obrazu w podglądzie.</summary>
-    [ObservableProperty]
-    double myWidth;
-    /// <summary>Wysokość obrazu w podglądzie.</summary>
-    [ObservableProperty]
-    double myHeight;
-    //private ImageSource myBitmapImage;// = new();
-    /// <summary>Kolor tła podglądu.</summary>
-    [ObservableProperty]
-    private Color _Bacground_C;
-    /// <summary>Stopień krycia tła podglądu.</summary>
-    [ObservableProperty]
-    private double _Opacity_C;
-    //czy to jest potrzebne??
-    /// <summary>Ścieżki obrazów dostępnych przy otwarciu pliku spoza galerii.</summary>
-    private List<string> ImagePaths = [];
+    /// <summary>Źródło wspólnej kolejki stron i operacji na zdjęciach.</summary>
+    private readonly MainWindowViewModel? owner;
+    /// <summary>Ścieżki są potrzebne tylko po otwarciu pliku spoza programu.</summary>
+    private readonly List<string> paths = [];
+    /// <summary>Token galerii chroniący przed przejściem do innego katalogu po zmianie sesji.</summary>
+    private readonly CancellationToken session;
+    /// <summary>Tylko jeden obraz w pełnej rozdzielczości może być dekodowany jednocześnie.</summary>
+    private readonly SemaphoreSlim decoder = new(1, 1);
+    /// <summary>Numer ostatniego żądania, pozwalający pominąć nieaktualne wyniki.</summary>
+    private int revision;
+    /// <summary>Pozycja docelowa uwzględniająca szybkie powtórzenia klawiszy.</summary>
+    private int requested;
+    /// <summary>Blokuje zmiany widoku po zamknięciu okna.</summary>
+    private bool closed;
+    /// <summary>Obraz otwarty z pełnym odczytem danych, bez blokowania pliku.</summary>
+    [ObservableProperty] private BitmapSource? image;
+    /// <summary>Nazwa pliku i pozycja względem liczby zdjęć w całym katalogu.</summary>
+    [ObservableProperty] private string caption = string.Empty;
+    /// <summary>Komunikat o oczekiwaniu na plik lub błędzie dekodowania.</summary>
+    [ObservableProperty] private string status = string.Empty;
+    /// <summary>Indeks zdjęcia do zaznaczenia po powrocie do galerii.</summary>
+    internal int Index { get; private set; }
+    /// <summary>Ścieżka odpowiadająca obrazowi wyświetlanemu w oknie.</summary>
+    internal string? CurrentPath { get; private set; }
+    /// <summary>Wskazuje, czy podgląd działa bez okna galerii.</summary>
+    internal bool Standalone => owner == null;
+    /// <summary>Liczba dostępnych pozycji, także jeszcze niewczytanych.</summary>
+    private int Total => owner == null ? paths.Count : Math.Max(owner.FilesToLoad, owner.Photos.Count);
 
-    /// <summary>Kolekcja zdjęć przekazana przez galerię.</summary>
-    public ObservableCollection<Photo> Photos = [];
-
-    /// <summary>Indeks bieżącego obrazu liczony od zera.</summary>
-    public int currentImageIndex = 0;
-    /// <summary>Inicjuje podgląd bez wskazania pliku.</summary>
-    public ViewWindowViewModel()
+    /// <summary>Otwiera zdjęcie z galerii bez ponownego skanowania i sortowania katalogu.</summary>
+    internal ViewWindowViewModel(MainWindowViewModel owner, int index)
     {
-        // Create a new instance of the model
-        // Model = new Model.Model();
+        this.owner = owner;
+        session = owner.Photos[index].Ctoken;
+        Index = requested = index;
     }
-    /// <summary>Otwiera podgląd pliku pod podaną ścieżką.</summary>
+
+    /// <summary>Odtwarza listę do nawigacji po bezpośrednim otwarciu pliku w systemie.</summary>
     public ViewWindowViewModel(string path)
     {
-        if ((path != null) && (File.Exists(path)))
+        string full = Path.GetFullPath(path);
+        string? folder = Path.GetDirectoryName(full);
+        var filter = BrokerIni.GetBroker().Filter;
+        if (folder != null && filter.AllowsFolder(folder) && filter.AllowsFile(full))
         {
-            //Debug.WriteLine("Load image and load files");
-            LoadImage(path);
-            LoadFiles(path);
+            try { paths.AddRange(Directory.EnumerateFiles(folder).Where(filter.AllowsFile)); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { paths.Clear(); }
         }
-        Init();        
-    }
-
-
-
-    /// <summary>Otwiera zdjęcie o wskazanym indeksie w kolekcji galerii.</summary>
-    public ViewWindowViewModel(int index, ref readonly ObservableCollection<Photo> Photos_X)
-    {
-        this.Photos = Photos_X;
-        // Debug.WriteLine("load only image");
-        currentImageIndex = index;
-        LoadImage(Photos[index].Path);
-        Init();
-    }
-
-    /// <summary>Przygotowuje początkowe ustawienia podglądu.</summary>
-    private void Init()
-    {
-        var vx = Application.Current.Resources["MaterialDesign.Brush.Background"];
-        Bacground_C = (Color)ColorConverter.ConvertFromString(vx.ToString());
-        Opacity_C = 0.9;
-
-        
-    }
-
-    /*
-    public ViewWindowViewModel(string path, ref readonly BrokerIni iniFile)
-    {
-        if ((path != null) && (File.Exists(path)))
+        Index = paths.FindIndex(p => p.Equals(full, StringComparison.OrdinalIgnoreCase));
+        if (Index < 0)
         {
-            LoadImage(path);
-            LoadFiles(path);
+            paths.Clear();
+            paths.Add(full);
+            Index = 0;
         }
+        requested = Index;
     }
-    */
 
-    /// <summary>Wczytuje bitmapę wskazanego pliku.</summary>
-    private void LoadImage(string path)
+    /// <summary>Pokazuje bieżące zdjęcie lub przesuwa wybór o podaną liczbę pozycji.</summary>
+    internal async Task MoveAsync(int step)
     {
-        /*
-        MyBitmapImage = new();
-        MyBitmapImage.BeginInit();
-        MyBitmapImage.UriSource = new Uri(path);
-        MyBitmapImage.EndInit();
-        */
-
-        //Uri src = new Uri(path, UriKind.RelativeOrAbsolute);
-        //dodać wysokość i szerokosć obrazka o ile jest to zaznaczone w ini
-
-        
-        MyBitmapImage = new();
-        MyBitmapImage.BeginInit();
-        MyBitmapImage.CacheOption = BitmapCacheOption.OnLoad;
-        MyBitmapImage.CreateOptions = BitmapCreateOptions.IgnoreImageCache;
-        MyBitmapImage.UriSource = new Uri(path, UriKind.RelativeOrAbsolute); //src;
-
-        MyBitmapImage.EndInit();
-        //myHeight = MyBitmapImage.Height.ToString();
-        //myWidth = MyBitmapImage.Width.ToString();
-        if ((MyBitmapImage.Height <= 300) || (MyBitmapImage.Width <= 300))
+        if (closed || session.IsCancellationRequested || Total == 0) return;
+        int target = Math.Clamp(requested + step, 0, Total - 1);
+        if (step != 0 && target == requested) return;
+        requested = target;
+        int version = ++revision;
+        Status = "Wczytywanie…";
+        if (owner != null)
         {
-            MyHeight = MyBitmapImage.Height;
-            //MyWidth = MyBitmapImage.Width;
+            while (target >= owner.Photos.Count && owner.Lock != Marker.End)
+            {
+                int before = owner.Photos.Count;
+                await owner.LoadPartFileList();
+                if (version != revision || session.IsCancellationRequested) return;
+                if (owner.Photos.Count == before) break;
+            }
+            if (target >= owner.Photos.Count)
+            {
+                requested = Index;
+                Status = "Nie udało się wczytać kolejnej strony.";
+                return;
+            }
+            // Używamy tej samej blokady i zadania co panel miniatur.
+            if (owner.Lock == Marker.Unlock && (target + 1) * 4 >= owner.Photos.Count * 3)
+                _ = owner.LoadPartFileList();
+        }
+
+        string path = owner == null ? paths[target] : owner.Photos[target].Path;
+        await decoder.WaitAsync();
+        try
+        {
+            if (version != revision || session.IsCancellationRequested) return;
+            BitmapSource? bitmap = null;
+            try { bitmap = await Task.Run(() => Decode(path)); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or
+                NotSupportedException or ArgumentException or FormatException or InvalidOperationException or
+                System.Runtime.InteropServices.COMException)
+            {
+                System.Diagnostics.Debug.WriteLine(ex);
+            }
+            if (version != revision || session.IsCancellationRequested) return;
+            Index = target;
+            CurrentPath = path;
+            Caption = $"{target + 1} / {Total}     ·     {Path.GetFileName(path)}";
+            Image = bitmap;
+            Status = bitmap == null ? "Nie można odczytać obrazu. Użyj strzałek, aby przejść dalej." : string.Empty;
+        }
+        finally { decoder.Release(); }
+    }
+
+    /// <summary>Wczytuje piksele poza wątkiem interfejsu i zwalnia uchwyt przed wyświetleniem.</summary>
+    private static BitmapSource Decode(string path)
+    {
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+        var bitmap = new BitmapImage();
+        bitmap.BeginInit();
+        bitmap.CacheOption = BitmapCacheOption.OnLoad;
+        bitmap.StreamSource = stream;
+        bitmap.EndInit();
+        bitmap.Freeze();
+        return bitmap;
+    }
+
+    /// <summary>Przenosi widoczne zdjęcie do Kosza. Zwraca fałsz, gdy okno należy zamknąć.</summary>
+    internal async Task<bool> DeleteAsync()
+    {
+        if (closed || session.IsCancellationRequested || CurrentPath == null || Image == null ||
+            requested != Index || Status.Length != 0) return true;
+        if (owner != null)
+        {
+            if (Index >= owner.Photos.Count || owner.Photos[Index].Path != CurrentPath) return true;
+            var photo = owner.Photos[Index];
+            owner.Files.DeleteFile([photo]);
+            if (owner.Photos.Contains(photo)) return true;
         }
         else
         {
-            MyHeight = double.NaN;
-            //MyWidth = double.NaN;
+            if (paths[Index] != CurrentPath || !BrokerFile.DeleteFile(CurrentPath)) return true;
+            paths.RemoveAt(Index);
         }
-
-
-        // Debug.WriteLine("rozmiar obrazka: " + myWidth + " x " + myHeight +", orginalny: "+MyBitmapImage.Width +" x "+MyBitmapImage.Height);
+        if (Total == 0 || session.IsCancellationRequested) return false;
+        CurrentPath = null;
+        requested = Math.Min(Index, Total - 1);
+        await MoveAsync(0);
+        return true;
     }
 
-
-    //czy to nie jst duplikat z MWVM? 
-    //dodaje wszystkie obsługiwane pliki(ze ścieżkami) z katalogu do listy
-    // i wyszukuje index podanego pliku 
-    // czy dało by się wykożystać Photos do tego ?? zamiast od początku skanować i pobierać dane bez autoryzacji
-    // inaczej mają się sprawy jak to okno jest otworzone jko pierwsze a więc treba badać jak to jest...
-    /// <summary>Buduje listę plików do nawigacji w katalogu.</summary>
-    private void LoadFiles(string path)
+    /// <summary>Odrzuca spóźnione wyniki bez anulowania kolejki nadal używanej przez galerię.</summary>
+    public void Dispose()
     {
-        string fullPath = Path.GetFullPath(path);
-        string? folder = Path.GetDirectoryName(fullPath);
-        var filter = BrokerIni.GetBroker().Filter;
-        if (folder != null && filter.AllowsFolder(folder) && filter.AllowsFile(fullPath))
-            ImagePaths.AddRange(Directory.EnumerateFiles(folder).Where(filter.AllowsFile));
-
-        // Plik otwarty bezpośrednio w systemie można obejrzeć bez ujawniania reszty wykluczonej gałęzi.
-        currentImageIndex = ImagePaths.FindIndex(x => x.Equals(fullPath, StringComparison.OrdinalIgnoreCase));
-        if (currentImageIndex < 0)
-        {
-            ImagePaths.Clear();
-            ImagePaths.Add(fullPath);
-            currentImageIndex = 0;
-        }
+        closed = true;
+        revision++;
+        Image = null;
     }
-    /// <summary>Wyszukuje okno powiązane z podglądem.</summary>
-    private Window GetWindow()
-    {
-        foreach (Window item in Application.Current.Windows)
-        {
-            if (item.DataContext == this)
-            {
-                return item; // to nie zamyka aplikacji z powodu że jest inaczej odpalona
-            }
-        }
-        throw new NotImplementedException("nie odnaleziono aktualnego okna");
-        //return null;// może tu przed nulem wywalić wyjątek ?? 
-    }
-
-    /// <summary>Sprawdza, czy okno główne jest wyświetlane.</summary>
-    private bool MainIsShow()
-    {
-        foreach (Window item in Application.Current.Windows)
-        {
-            if (item.GetType() == typeof(MainWindow)) { return true; }
-        }
-        return false;
-    }
-
-    /// <summary>Obsługuje nawigację strzałkami, zamknięcie klawiszem Escape i przejście do okna głównego klawiszem Enter.</summary>
-    [RelayCommand]
-    private void BTClick(object? parameter)
-    {
-        /*NOTATKI
-         * dodać wyświetlanie w orginalnym rozmiarze
-         * dodać zoom in/out    
-         * dodać przyciski do nawigacji - prawo, lewo i zamykanie
-         * 
-         * 
-         */
-        //Debug.WriteLine("jest ewent");
-        //myBitmapImage = Model.GetImage();
-        if (parameter is KeyEventArgs e)
-        {
-            //Debug.WriteLine("jest ewent - ewent KEY");
-            if (e.Key is Key.Escape)
-            {
-                if (!MainIsShow())
-                {
-                    System.Windows.Application.Current.Shutdown();
-                }
-                else GetWindow().Close();// tu to samo jak wyjdzie null to będzie błąd
-            }
-            else if (e.Key is Key.Left)
-            {
-                if (ImagePaths != null && ImagePaths.Count > 0)
-                {
-                    if ((currentImageIndex <= ImagePaths.Count) && (currentImageIndex > 0))
-                    {
-                        currentImageIndex--;
-                        LoadImage(ImagePaths[currentImageIndex]);
-                        //Debug.WriteLine("left - index z listy:" + currentImageIndex + " : "+ ImagePaths[currentImageIndex]);
-                    }
-                }
-                else if (Photos != null && Photos.Count > 0)
-                {
-                    if ((currentImageIndex <= Photos.Count) && (currentImageIndex > 0))
-                    {
-                        currentImageIndex--;
-                        LoadImage(Photos[currentImageIndex].Path);
-                        //Debug.WriteLine("left - index z listy:" + currentImageIndex + " : "+ ImagePaths[currentImageIndex]);
-                    }
-                }
-                //Debug.WriteLine("curentImageIndex: " + currentImageIndex);
-            }
-            else if (e.Key is Key.Right)
-            {
-                if (ImagePaths != null && ImagePaths.Count > 0)
-                {
-                    if (currentImageIndex + 1 < ImagePaths.Count)
-                    {
-                        currentImageIndex++;
-                        LoadImage(ImagePaths[currentImageIndex]);
-                        //Debug.WriteLine("right - index z listy:" + currentImageIndex + " : " + ImagePaths[currentImageIndex]);
-                    }
-                }
-                else if (Photos != null && Photos.Count > 0)
-                {
-                    if (currentImageIndex + 1 < Photos.Count)
-                    {
-                        currentImageIndex++;
-                        LoadImage(Photos[currentImageIndex].Path);
-                        //Debug.WriteLine("right - index z listy:" + currentImageIndex + " : " + ImagePaths[currentImageIndex]);
-                    }
-                }
-                //Debug.WriteLine("curentImageIndex: " + currentImageIndex);
-            }
-            else if (e.Key is Key.Enter)
-            {
-                // otwieranie okna powinno działać o ile nie ma go otwartego
-                //tu dodać DAtaContext i będzie ok
-                // tu trzeba dodać jakoś przekazywanie parametrów i jak przekazać info na jakim obrazku kliknięto enter??
-                // bo na ten obrazek powinno wskazywać okno
-                // może uda się jako parametr do MWVM
-                Window view = GetWindow();
-                if (!MainIsShow())
-                {
-                    try
-                    {
-                        MainWindow main = new MainWindow { DataContext = new MainWindowViewModel(ImagePaths[currentImageIndex]) };
-                        // tu będzie błąd jak wywalu null i trzeba to jakoś przechwycić
-                        main.Owner = view.Owner;
-                        main.Show();
-                        view.Owner = main;
-                    }
-                    catch
-                    {
-                        view.Close();
-                    }
-                }
-                view.Close();// jak przekazać index obrazu który jest wyświetlany w tym oknie?
-
-                /*
-                foreach (Window item in Application.Current.Windows)
-                {
-                    if (item.DataContext == this)
-                    {                        
-                        mnw.Owner = item.Owner;
-                        
-                        mnw.Show();
-                        item.Owner = mnw;
-                        item.Close(); // to nie zamyka aplikacji z powodu że jest inaczej odpalona
-                    }
-                }
-                */
-
-            }
-            else if (e.Key is Key.Delete)
-            {
-                string? file = MyBitmapImage?.UriSource?.LocalPath;
-                if (file == null || currentImageIndex < 0) return;
-                bool standalone = ImagePaths.Count > 0;
-                int count = standalone ? ImagePaths.Count : Photos?.Count ?? 0;
-                if (currentImageIndex >= count) return;
-                string selected = standalone ? ImagePaths[currentImageIndex] : Photos![currentImageIndex].Path;
-                if (!string.Equals(Path.GetFullPath(selected), file, StringComparison.OrdinalIgnoreCase)) return;
-                if (!BrokerFile.DeleteFile(file)) return;
-
-                if (standalone) ImagePaths.RemoveAt(currentImageIndex);
-                else Photos!.RemoveAt(currentImageIndex);
-                if (count == 1)
-                {
-                    GetWindow().Close();
-                    return;
-                }
-                currentImageIndex = Math.Min(currentImageIndex, count - 2);
-                LoadImage(standalone ? ImagePaths[currentImageIndex] : Photos![currentImageIndex].Path);
-            }
-        }
-    }
-
 }

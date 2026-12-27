@@ -1,9 +1,11 @@
 using poligon_pezeglądarka_grafiki.View.Control;
+using poligon_pezeglądarka_grafiki.View;
 using poligon_pezeglądarka_grafiki.View.ext;
 using System.IO;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Input;
 using System.Windows.Media.Imaging;
 using poligon_pezeglądarka_grafiki;
 using poligon_pezeglądarka_grafiki.Model;
@@ -206,6 +208,24 @@ internal static class Program
             element.DataContext == vm.Photos[42], "powrót i usunięcie elementu w środku strony");
 
         Open(large);
+        await WaitFor(() => vm.Lock == Marker.Unlock && vm.Photos.Count == 100);
+        list = (System.Windows.Controls.ListBox)((FrameworkElement)vm.SelectedViewModel).FindName("Lista");
+        var navigation = ExerciseFullscreenAsync(vm);
+        ViewWindow.Open(list, vm.Photos[73]);
+        await navigation;
+        Check(list.SelectedIndex == 249, "powrót z pełnego ekranu do ostatnio oglądanego zdjęcia");
+
+        Open(large);
+        await WaitFor(() => vm.Lock == Marker.Unlock);
+        using (var boundary = new ViewWindowViewModel(vm, 99))
+        {
+            var first = boundary.MoveAsync(0);
+            var next = boundary.MoveAsync(1);
+            await Task.WhenAll(first, next);
+            Check(boundary.Index == 100 && boundary.CurrentPath == vm.Photos[100].Path &&
+                vm.Photos.Count == 200, "strzałka na granicy nie gubi żądania ani nie powiela strony");
+        }
+        Open(large);
         vm.SelectionChangedCommand.Execute("Welcome");
         await Task.Delay(150);
         Check(vm.Lock == Marker.End && vm.Photos.Count == 0 && vm.FileLoaded == 0,
@@ -259,5 +279,59 @@ internal static class Program
         Check(preferences.VisibleStatusBar && !preferences.HideEmpty && vm.Tree.Count == 2 &&
             vm.Tree[0].Children.Count == 1 && preferences.ExtensionText.Contains(".jpg") &&
             File.Exists(source) && File.Exists(excluded), "reset ustawień zachowuje katalogi i pliki");
+    }
+
+    static async Task ExerciseFullscreenAsync(MainWindowViewModel vm)
+    {
+        await Task.Yield();
+        await WaitFor(() => Application.Current.Windows.OfType<ViewWindow>().Any());
+        var window = Application.Current.Windows.OfType<ViewWindow>().Single();
+        var preview = (ViewWindowViewModel)window.DataContext;
+        try
+        {
+            await WaitFor(() => preview.Image != null);
+            Check(preview.Index == 73 && vm.Photos.Count == 100 && vm.Lock == Marker.Unlock,
+                "pełny ekran nie ładuje kolejnej strony przed progiem");
+            void Press(Key key)
+            {
+                var args = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(window),
+                    Environment.TickCount, key) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+                window.RaiseEvent(args);
+            }
+            Press(Key.D1);
+            var picture = (System.Windows.Controls.Image)window.FindName("Picture");
+            Check(Math.Abs(picture.Width * VisualTreeHelper.GetDpi(picture).DpiScaleX - 2) < 0.01,
+                "pełny ekran 1:1 uwzględnia skalowanie DPI");
+            window.ZoomAt(new Point(1, 1), 2);
+            Check(window.Zoom == 2, "powiększenie obrazu");
+            Press(Key.D0);
+            var initialMonitor = FullscreenMonitor.Current(window);
+            bool multiple = ((FrameworkElement)window.FindName("MonitorButton")).IsVisible;
+            Press(Key.M);
+            await window.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            Check(initialMonitor != 0 && (FullscreenMonitor.Current(window) != initialMonitor) == multiple,
+                multiple ? "przełączenie na drugi monitor" : "jeden monitor – pozostanie na bieżącym ekranie");
+            Check(window.Zoom > 0 && picture.Width <= window.ActualWidth + 1 &&
+                picture.Height <= window.ActualHeight + 1, "dopasowanie do obszaru ekranu");
+            await preview.MoveAsync(1);
+            await WaitFor(() => vm.Lock == Marker.Unlock && vm.Photos.Count == 200);
+            Check(preview.Index == 74 && vm.FilesToLoad == 251, "próg 75% doładowuje jedną partię w podglądzie");
+            await preview.MoveAsync(25);
+            Press(Key.Right);
+            await WaitFor(() => preview.Index == 100);
+            Check(preview.Index == 100 && preview.CurrentPath == vm.Photos[100].Path,
+                "przejście ze zdjęcia 100 na 101");
+            await Task.WhenAll(Enumerable.Range(0, 100).Select(_ => preview.MoveAsync(1)));
+            Check(preview.Index == 200 && preview.CurrentPath == vm.Photos[200].Path &&
+                vm.Photos.Count == 251 && vm.Photos.DistinctBy(p => p.Path).Count() == 251,
+                "szybka nawigacja przez granicę 200 i ostatnia niepełna strona");
+            await preview.MoveAsync(50);
+            Check(preview.Image == null && preview.Status.Length > 0 && preview.Index == 250,
+                "uszkodzone zdjęcie nie zamyka podglądu");
+            Press(Key.Left);
+            await WaitFor(() => preview.Index == 249);
+            Check(preview.Image != null && preview.Index == 249, "powrót z uszkodzonego pliku");
+        }
+        finally { window.Close(); }
     }
 }

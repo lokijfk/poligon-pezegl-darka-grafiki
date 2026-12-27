@@ -29,11 +29,7 @@ public partial class FileList : UserControl
     /// <summary>Otwiera podgląd zdjęcia wybranego na liście.</summary>
     private void ListBox_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
-        if (((ListView)sender).SelectedItem is Photo photo)
-        {
-            ViewWindow viewWindow = new ViewWindow { DataContext = new ViewWindowViewModel(photo.Path) };
-            viewWindow.Show();
-        }
+        if (sender is ListView { SelectedItem: Photo photo } list) ViewWindow.Open(list, photo);
     }
 
     /// <summary>Punkt obsługi polecenia zmiany nazwy.</summary>

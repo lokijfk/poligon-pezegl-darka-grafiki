@@ -229,35 +229,8 @@ public partial class GalleryCan : UserControl
         }
     }
 
-    // Zmiana przekazania kolekcji Photos do ViewWindowViewModel - przypisz do zmiennej przed przekazaniem
-    /// <summary>Otwiera okno podglądu z bieżącą kolekcją i indeksem zdjęcia.</summary>
-    private void ViewSelectedImage(ListBox List, Photo ph)
-    {
-        int curentIndex = 0;
-        var mainWindowViewModel = DataContext as MainWindowViewModel;
-        if (ph != null && mainWindowViewModel != null && mainWindowViewModel.Photos != null)
-        {
-            var index = mainWindowViewModel.Photos.IndexOf(ph);
-            var photos = mainWindowViewModel.Photos; // przypisz do zmiennej, aby spełnić wymagania ref readonly
-            ViewWindow viewWindow = new()
-            {
-                DataContext = new ViewWindowViewModel(index, in photos) // <-- poprawka: dodaj "in"
-            };
-            _ = viewWindow.ShowDialog();
-            _ = viewWindow.Activate();
-            var viewWindowViewModel = viewWindow.DataContext as ViewWindowViewModel;
-            if (viewWindowViewModel != null)
-            {
-                curentIndex = viewWindowViewModel.currentImageIndex;
-                if (curentIndex >= 0)
-                {
-                    List.SelectedIndex = curentIndex;
-                    List.ScrollIntoView(List.SelectedItem);
-                }
-            }
-        }
-    }
-
+    /// <summary>Otwiera podgląd ze wspólną kolejką galerii i przywraca zaznaczenie.</summary>
+    private static void ViewSelectedImage(ListBox list, Photo photo) => ViewWindow.Open(list, photo);
     /// <summary>Przygotowuje menu kontekstowe dla klikniętej miniatury.</summary>
     private void ListBoxItem_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
     {
