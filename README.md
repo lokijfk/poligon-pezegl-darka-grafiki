@@ -10,16 +10,16 @@ Od wersji V2 program jest pisany przy użyciu Codex.
   ręczny wybór kolorów tła, tekstu, paneli i akcentów tam, gdzie pozwalają
   na to kontrolki. Uwzględnić podgląd zmian i przywracanie domyślnej palety.
 
-## Wydanie 2.0.0 dla Windows x64
+## Wydanie 2.1.0 dla Windows x64
 
 1. Zainstaluj [Microsoft .NET Desktop Runtime 10 dla Windows x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0).
-2. Pobierz archiwum ZIP z [wydań programu](https://github.com/lokijfk/poligon-pezegl-darka-grafiki/releases).
+2. Pobierz [Poligon-V2.1.0-win-x64.zip](https://github.com/lokijfk/poligon-pezegl-darka-grafiki/releases/download/v2.1.0/Poligon-V2.1.0-win-x64.zip).
 3. Rozpakuj całe archiwum do osobnego folderu i uruchom `poligon przeglądarka grafiki V2.exe`.
 
 Możesz korzystać z rozpakowanej aplikacji albo wybrać **Ustawienia → Instalacja
 i aktualizacje → Zainstaluj w profilu**. Do aktualizacji zamknij zainstalowany
 program i uruchom nowy pakiet spoza folderu instalacji. W ustawieniach wybierz
-**Aktualizuj**. Program zachowa pliki INI i kopię poprzedniego katalogu
+**Aktualizuj z katalogu**. Program zachowa pliki INI i kopię poprzedniego katalogu
 obok instalacji w `%LOCALAPPDATA%`. Biblioteka znajduje się w osobnym folderze.
 
 W razie nieoczekiwanego błędu sprawdź `%LOCALAPPDATA%\Poligon\GrafikaV2\Log`.
@@ -28,7 +28,7 @@ Przed udostępnieniem dziennika usuń prywatne ścieżki i nazwy zdjęć.
 <p>"Poligon to wydzielony teren do ćwiczeń wojskowych, testów i eksperymentów, ale słowo to ma też znaczenie geometryczne (wielokąt) oraz używane jest potocznie w innych kontekstach, np. jako obszar do prób czy badawczy, a także jako nazwa czasopisma czy skały wspinaczkowej. W terminologii wojskowej oznacza obszar do szkolenia strzeleckiego, taktycznego i innych, w tym np. użycia broni jądrowej."</p>
 <p>To jest mój własny poligon, tu testuję rozwiązania i ćwiczę moje umiejętności.</p>
 
-## Sprawdzanie aktualizacji w wersji rozwojowej po 2.0.0
+## Sprawdzanie aktualizacji
 
 Po otwarciu głównego okna program domyślnie pyta GitHub o najnowsze stabilne
 wydanie. Przy nowszej wersji obok koła zębatego pojawia się bursztynowa kropka.
