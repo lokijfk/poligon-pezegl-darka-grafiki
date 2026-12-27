@@ -17,8 +17,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <summary>Źródło ustawień użytkownika.</summary>
     private readonly BrokerIni settings;
     /// <summary>Wiąże panel preferencji z konfiguracją programu.</summary>
-    internal SettingsViewModel(BrokerIni settings, Func<bool, Task> refresh)
+    internal SettingsViewModel(BrokerIni settings, Func<bool, Task> refresh, IDialogService? dialogs = null)
     {
+        this.dialogs = dialogs ?? new DialogService();
         this.settings = settings;
         this.refresh = refresh;
         LoadFilters();
@@ -93,10 +94,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private async Task ResetPreferencesAsync()
     {
-        if (MessageBox.Show("Przywrócić domyślne filtry, sortowanie, motyw i paski interfejsu? " +
+        if (dialogs.Show(new("Przywrócić ustawienia?", "Przywrócone zostaną domyślne filtry, sortowanie, motyw i paski interfejsu. " +
             "Wykluczenia zostaną wyczyszczone. Lista przeglądanych katalogów, położenie okna i pliki pozostaną bez zmian.",
-            "Przywracanie ustawień", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No)
-            == MessageBoxResult.Yes) await SaveAsync(true);
+            "Przywróć")) == DialogChoice.Accept) await SaveAsync(true);
     }
 
     /// <summary>Aktualizuje widoki dopiero po poprawnym zapisie pliku INI.</summary>
@@ -215,8 +215,8 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         string target = BrokerFile.GetUserAppDataPath;
         if (Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory).Equals(target, StringComparison.OrdinalIgnoreCase)) return;
-        if (MessageBox.Show($"Przenieść zawartość folderu {target} poza plikami INI do Kosza?",
-            "Odinstaluj", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        if (dialogs.Show(new("Odinstalować program?", $"Zawartość folderu trafi do Kosza. Pliki INI pozostaną na miejscu.\n\n{target}",
+            "Odinstaluj", destructive: true)) != DialogChoice.Accept) return;
         try
         {
             InstallationService.Uninstall();
@@ -224,7 +224,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "Odinstalowanie przerwane");
+            dialogs.Show(new("Odinstalowanie przerwane", ex.Message, error: true));
         }
     }
 
@@ -245,7 +245,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "Nie ukończono instalacji");
+            dialogs.Show(new("Nie ukończono instalacji", ex.Message, error: true));
         }
     }
 
@@ -256,7 +256,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         using var current = Process.GetCurrentProcess();
         if (Process.GetProcessesByName(current.ProcessName).Any(p => p.Id != current.Id))
         {
-            MessageBox.Show("Zamknij pozostałe instancje programu i ponów aktualizację.");
+            dialogs.Show(new("Aktualizacja programu", "Zamknij pozostałe okna programu i ponów aktualizację."));
             return;
         }
         MovingFilesUI(true);
@@ -272,6 +272,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     private void OpenExplorer(string? path)
     {
         try { Process.Start(new ProcessStartInfo("explorer.exe") { ArgumentList = { path ?? InstallPath } }); }
-        catch (Exception ex) { MessageBox.Show(ex.Message, "Nie otwarto folderu"); }
+        catch (Exception ex) { dialogs.Show(new("Nie otwarto folderu", ex.Message, error: true)); }
     }
+    private readonly IDialogService dialogs;
 }

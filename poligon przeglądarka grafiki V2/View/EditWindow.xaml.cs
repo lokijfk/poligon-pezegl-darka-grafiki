@@ -66,10 +66,6 @@ public partial class EditWindow : Window
     protected override void OnClosing(CancelEventArgs e)
     {
         base.OnClosing(e);
-        if (e.Cancel || DataContext is not EditWindowViewModel { Dirty: true } model) return;
-        var answer = MessageBox.Show(this, "Zapisać zmiany przed zamknięciem?", "Edytor",
-            MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
-        if (answer == MessageBoxResult.Yes) model.SaveCommand.Execute(null);
-        e.Cancel = answer != MessageBoxResult.No && model.Dirty;
+        if (!e.Cancel && DataContext is EditWindowViewModel model) e.Cancel = !model.RequestClose();
     }
 }

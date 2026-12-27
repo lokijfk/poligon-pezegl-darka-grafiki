@@ -68,8 +68,13 @@ public sealed partial class EditWindowViewModel : ObservableObject
     private bool CanRedo => !Pending && index + 1 < history.Count;
 
     /// <summary>Wczytuje plik bez blokady i uwzględnia orientację zapisaną przez aparat.</summary>
-    public EditWindowViewModel(string path)
+    public EditWindowViewModel(string path) : this(path, new DialogService()) { }
+
+    private readonly IDialogService dialogs;
+
+    internal EditWindowViewModel(string path, IDialogService dialogs)
     {
+        this.dialogs = dialogs;
         this.path = path;
         try
         {
@@ -279,15 +284,32 @@ public sealed partial class EditWindowViewModel : ObservableObject
     private void TrySave(string filename)
     {
         try { SaveTo(filename); }
-        catch (Exception ex) { MessageBox.Show(ex.Message, "Nie udało się zapisać obrazu"); }
+        catch (Exception ex) { dialogs.Show(new("Nie udało się zapisać obrazu", ex.Message, error: true)); }
+    }
+
+    private bool CanOverwrite => Path.GetExtension(path).ToLowerInvariant() is ".png" or ".jpg" or ".jpeg";
+
+    /// <summary>Pozwala zamknąć okno po zapisaniu lub świadomym odrzuceniu zmian.</summary>
+    internal bool RequestClose()
+    {
+        if (!Dirty) return true;
+        var choice = dialogs.Show(new("Niezapisane zmiany",
+            CanOverwrite ? $"Zapis zastąpi plik na dysku. Aby utworzyć kopię, anuluj i wybierz „Zapisz jako”.\n\n{path}"
+                         : "Czy zapisać zmiany w nowym pliku przed zamknięciem edytora?",
+            CanOverwrite ? "Zapisz i zastąp" : "Zapisz jako…", allowDiscard: true));
+        if (choice == DialogChoice.Discard) return true;
+        if (choice != DialogChoice.Accept) return false;
+        if (CanOverwrite) TrySave(path);
+        else SaveAs();
+        return !Dirty;
     }
 
     [RelayCommand(CanExecute = nameof(Loaded))]
     private void Save()
     {
-        if (Path.GetExtension(path).ToLowerInvariant() is not (".png" or ".jpg" or ".jpeg")) { SaveAs(); return; }
-        if (MessageBox.Show($"Zastąpić plik {path}? Aby zachować oryginał, wybierz „Zapisz jako”.",
-            "Zapisz obraz", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes)
+        if (!CanOverwrite) { SaveAs(); return; }
+        if (dialogs.Show(new("Zastąpić obraz?", $"Poprzednia wersja pliku zostanie nadpisana. Aby zachować oryginał, wybierz „Zapisz jako”.\n\n{path}",
+            "Zastąp", destructive: true)) == DialogChoice.Accept)
             TrySave(path);
     }
 

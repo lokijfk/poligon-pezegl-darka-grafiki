@@ -16,6 +16,37 @@ public sealed class EditorTests : TemporaryFolder
         return new(At("test.png"));
     }
 
+    private sealed class Decision(DialogChoice result) : poligon_pezeglądarka_grafiki.Services.IDialogService
+    {
+        public DialogChoice Show(DialogViewModel model) => result;
+    }
+
+    [TestMethod]
+    public void RefusingOverwriteLeavesFileAndHistoryIntact()
+    {
+        var path = At("test.png");
+        SafeFiles.Save(Pixels(4), path);
+        var bytes = File.ReadAllBytes(path);
+        var vm = new EditWindowViewModel(path, new Decision(DialogChoice.Cancel));
+        vm.RotateRightCommand.Execute(null);
+        vm.SaveCommand.Execute(null);
+        Assert.IsFalse(vm.RequestClose());
+        Assert.IsTrue(vm.Dirty);
+        CollectionAssert.AreEqual(bytes, File.ReadAllBytes(path));
+    }
+
+    [TestMethod]
+    public void AcceptingCloseWritesEditedImage()
+    {
+        var path = At("test.png");
+        SafeFiles.Save(Pixels(4), path);
+        var vm = new EditWindowViewModel(path, new Decision(DialogChoice.Accept));
+        vm.RotateRightCommand.Execute(null);
+        Assert.IsTrue(vm.RequestClose());
+        Assert.IsFalse(vm.Dirty);
+        Assert.AreEqual(4, new EditWindowViewModel(path).Image!.PixelHeight);
+    }
+
     [TestMethod]
     public void SepiaPreservesAlphaAndCanBeUndone()
     {

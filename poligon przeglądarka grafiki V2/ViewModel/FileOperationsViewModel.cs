@@ -23,8 +23,9 @@ public sealed partial class FileOperationsViewModel : ObservableObject
 
     /// <summary>Łączy operacje plikowe z bieżącym drzewem i galerią.</summary>
     internal FileOperationsViewModel(DirectoryTreeViewModel tree, GalleryViewModel gallery,
-        BrokerIni settings, Action<TreeModel?> reload)
+        BrokerIni settings, Action<TreeModel?> reload, IDialogService? dialogs = null)
     {
+        this.dialogs = dialogs ?? new DialogService();
         this.tree = tree;
         this.gallery = gallery;
         this.settings = settings;
@@ -35,10 +36,10 @@ public sealed partial class FileOperationsViewModel : ObservableObject
     internal TreeModel? MenuTarget { get; set; }
 
     /// <summary>Zapisuje przyczynę błędu w dzienniku i wyświetla komunikat.</summary>
-    private static void Report(Exception error, string title)
+    private void Report(Exception error, string title)
     {
         Log.Write(LogLevel.Error, $"{title}: {error.Message}");
-        MessageBox.Show(error.Message, title);
+        dialogs.Show(new(title, error.Message, error: true));
     }
 
     /// <summary>Rozszerzenia dopuszczone przy przeciąganiu plików.</summary>
@@ -194,8 +195,9 @@ public sealed partial class FileOperationsViewModel : ObservableObject
     {
         if (parameter is not System.Collections.IList) return;
         var photos = Selection(parameter);
-        if (photos.Length > 0 && MessageBox.Show($"Trwale usunąć zaznaczone pliki ({photos.Length}) z pominięciem Kosza?",
-            "Trwałe usuwanie", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes)
+        if (photos.Length > 0 && dialogs.Show(new("Trwale usunąć zdjęcia?",
+            $"Liczba zaznaczonych plików: {photos.Length}. Pliki zostaną usunięte z pominięciem Kosza. Tej operacji nie można cofnąć.",
+            "Usuń trwale", destructive: true)) == DialogChoice.Accept)
             DeleteFile(photos, true);
     }
 
@@ -206,7 +208,7 @@ public sealed partial class FileOperationsViewModel : ObservableObject
         foreach (var photo in photos)
         {
             if (FileOperationService.DeleteImage(photo.Path, permanently)) changed |= gallery.Photos.Remove(photo);
-            else MessageBox.Show($"Nie udało się usunąć pliku {photo.Path}");
+            else dialogs.Show(new("Nie usunięto pliku", photo.Path, error: true));
         }
         if (changed && tree.SelectedItem is TreeModel current)
         {
@@ -312,4 +314,5 @@ public sealed partial class FileOperationsViewModel : ObservableObject
         }
         catch (Exception ex) { Report(ex, "Nie usunięto folderu"); }
     }
+    private readonly IDialogService dialogs;
 }

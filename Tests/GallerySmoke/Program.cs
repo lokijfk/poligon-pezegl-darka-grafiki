@@ -106,7 +106,28 @@ internal static class Program
         editorWindow.UpdateLayout();
         Check(editorWindow.Title.Contains(Path.GetFileName(source)) &&
             editorWindow.FindName("CropLayer") is FrameworkElement { ActualWidth: > 0 }, "okno edytora i obszar kadrowania");
-        editorWindow.Close();
+        editor.SepiaCommand.Execute(null);
+        bool safeFocus = false;
+        void CloseEditor(bool discard)
+        {
+            _ = editorWindow.Dispatcher.InvokeAsync(() =>
+            {
+                var dialog = Application.Current.Windows.OfType<DecisionWindow>().Single();
+                var cancel = (System.Windows.Controls.Button)dialog.FindName("CancelButton");
+                safeFocus = System.Windows.Input.FocusManager.GetFocusedElement(dialog) == cancel &&
+                    (!dialog.IsActive || cancel.IsKeyboardFocusWithin) && dialog.Owner == editorWindow;
+                var model = (DialogViewModel)dialog.DataContext;
+                if (discard) model.DiscardCommand.Execute(null);
+                else cancel.Command.Execute(null);
+            }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            editorWindow.Close();
+        }
+        CloseEditor(false);
+        Check(editorWindow.IsVisible && editor.Dirty && !editor.IsSaved, "anulowanie zamknięcia edytora");
+        Check(safeFocus, "aktywne Anuluj w oknie nad edytorem");
+        CloseEditor(true);
+        Check(!editorWindow.IsVisible && !editor.IsSaved, "odrzucenie zmian bez zapisu");
+        editor.UndoCommand.Execute(null);
         editor.RotateRightCommand.Execute(null);
         editor.FlipHorizontalCommand.Execute(null);
         editor.ToGrayScaleCommand.Execute(null);
