@@ -238,10 +238,11 @@ public sealed partial class SettingsViewModel : ObservableObject
         try
         {
             string target = BrokerFile.GetUserAppDataPath;
-            string exe = InstallationService.Install();
+            string exe = InstallationService.Install(out string? previous);
             settings.Version = Version;
             RefreshCommands();
-            if (update) dialogs.Show(new("Aktualizacja zakończona", $"Zainstalowano wersję {Version}. Kopia poprzedniego katalogu znajduje się obok instalacji."));
+            if (update) dialogs.Show(new("Aktualizacja zakończona",
+                $"Zainstalowano wersję {Version}. Aby wrócić do poprzedniej, zamknij program, uruchom kopię i wybierz aktualizację z jej katalogu.\n\nKopia: {previous}"));
             if (!update)
             {
                 Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = target });

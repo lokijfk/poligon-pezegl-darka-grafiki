@@ -22,6 +22,27 @@ Przed udostępnieniem dziennika usuń prywatne ścieżki i nazwy zdjęć.
 <p>"Poligon to wydzielony teren do ćwiczeń wojskowych, testów i eksperymentów, ale słowo to ma też znaczenie geometryczne (wielokąt) oraz używane jest potocznie w innych kontekstach, np. jako obszar do prób czy badawczy, a także jako nazwa czasopisma czy skały wspinaczkowej. W terminologii wojskowej oznacza obszar do szkolenia strzeleckiego, taktycznego i innych, w tym np. użycia broni jądrowej."</p>
 <p>To jest mój własny poligon, tu testuję rozwiązania i ćwiczę moje umiejętności.</p>
 
+## Sprawdzanie aktualizacji w wersji rozwojowej po 2.0.0
+
+Po otwarciu głównego okna program domyślnie pyta GitHub o najnowsze stabilne
+wydanie. Przy nowszej wersji obok koła zębatego pojawia się bursztynowa kropka.
+Nie otwiera się żadne okno. W **Ustawienia → Instalacja i aktualizacje** można
+wyłączyć sprawdzanie przy starcie, użyć **Sprawdź teraz** i przeczytać opis wydania.
+Reset wyglądu i filtrów zachowuje tę preferencję.
+
+1. **Pobierz i sprawdź** pobiera ZIP i porównuje jego SHA-256 z plikiem sumy i danymi
+   z API GitHuba. Oba źródła pochodzą z tego samego wydania. Paczka pozostaje
+   w pamięci do zamknięcia programu.
+2. Zapisz zmiany. **Uruchom nową wersję** po potwierdzeniu rozpakowuje program w
+   `%LOCALAPPDATA%\Poligon\GrafikaV2\Pakiety`, otwiera go i zamyka bieżącą kopię.
+3. Instalację w profilu potwierdź osobno. Możesz też pozostać przy kopii z katalogu
+   pakietu. Dotychczasowy katalog przenośny pozostaje bez zmian.
+
+Po aktualizacji instalator pokazuje ścieżkę kopii poprzedniej wersji.
+Aby wrócić, zamknij wszystkie okna programu, uruchom EXE z tej kopii i w ustawieniach
+wybierz **Aktualizuj z katalogu** (w 2.0.0 **Aktualizuj**). Zachowasz bieżące
+ustawienia z profilu. Kopia programu nie jest kopią biblioteki zdjęć.
+
 ## do tej pory zrobione	
 	* widok galerii
 	* widok pełnoekranowy - oprócz przeglądu pełnoekranowego, powiększanie i pomniejszanie przeglądanego obrazu

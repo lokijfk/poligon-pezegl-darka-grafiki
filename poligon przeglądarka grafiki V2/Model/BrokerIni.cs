@@ -148,6 +148,13 @@ internal class BrokerIni //: IBrokerIni
         set => SetIntValue(nameof(FullscreenFitPercent), Math.Clamp(value, 50, 100), "Interface");
     }
 
+    /// <summary>Sprawdza wydania bez pobierania paczki podczas uruchamiania programu.</summary>
+    public bool CheckOnStartup
+    {
+        get => !bool.TryParse(GetStringValue(nameof(CheckOnStartup)), out bool enabled) || enabled;
+        set => SetBoolValue(nameof(CheckOnStartup), value);
+    }
+
     /// <summary>Widoczność liczby obrazów przy nazwach katalogów.</summary>
     public bool VisibleFilesInTree
     {

@@ -47,11 +47,22 @@ public partial class App : Application
     }
 
     /// <summary>Wybiera okno startowe zależnie od argumentów wywołania.</summary>
-    private void Application_Startup(object sender, StartupEventArgs e)
+    private async void Application_Startup(object sender, StartupEventArgs e)
     {
         Window window = e.Args.Length > 0 && File.Exists(e.Args[0])
             ? new ViewWindow { DataContext = new ViewWindowViewModel(e.Args[0]) }
             : new MainWindow { DataContext = new MainWindowViewModel() };
         window.Show();
+        if (window.DataContext is not MainWindowViewModel vm) return;
+        var preferences = vm.Preferences;
+        window.Closed += (_, _) =>
+        {
+            preferences.CheckUpdatesCommand.Cancel();
+            preferences.DownloadUpdateCommand.Cancel();
+        };
+        if (e.Args is ["--offer-install", var pid] && int.TryParse(pid, out int parentId))
+            await preferences.OfferInstallAsync(parentId);
+        else if (preferences.CheckOnStartup)
+            await preferences.CheckUpdatesCommand.ExecuteAsync(null);
     }
 }

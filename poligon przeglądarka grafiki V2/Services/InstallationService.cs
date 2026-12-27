@@ -42,12 +42,12 @@ internal static class InstallationService
     }
 
     /// <summary>Sprawdza kompletność źródła przed rozpoczęciem podmiany katalogu.</summary>
-    internal static string Install()
+    internal static string Install(out string? previous)
     {
         string name = BrokerFile.GetProjectName;
         if (!Complete(AppContext.BaseDirectory, name))
             throw new IOException("Niepełny pakiet. Rozpakuj całe archiwum wydania do osobnego katalogu.");
-        return SafeFiles.Install(AppContext.BaseDirectory, Target, name, Dependencies);
+        return SafeFiles.Install(AppContext.BaseDirectory, Target, name, Dependencies, out previous);
     }
 
     /// <summary>Nie usuwa cudzych plików, dzienników ani konfiguracji.</summary>

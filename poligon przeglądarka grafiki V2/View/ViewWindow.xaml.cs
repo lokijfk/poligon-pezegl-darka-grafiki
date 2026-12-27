@@ -16,6 +16,8 @@ public partial class ViewWindow : Window
     private readonly DispatcherTimer idle = new() { Interval = TimeSpan.FromSeconds(3) };
     /// <summary>Ostatni punkt przeciągania w układzie płótna.</summary>
     private Point? dragPoint;
+    /// <summary>Odróżnia ruch wskaźnika od zdarzeń WPF po wyświetleniu okna pod nieruchomym kursorem.</summary>
+    private Point? lastPointer;
     /// <summary>Położenie lewego górnego rogu obrazu.</summary>
     private Point origin;
     /// <summary>Tryb dopasowania automatycznie reaguje na zmianę ekranu.</summary>
@@ -57,6 +59,13 @@ public partial class ViewWindow : Window
         Viewer.PropertyChanged += ImageChanged;
         idle.Start();
         await Viewer.MoveAsync(0);
+    }
+
+    /// <summary>Zapamiętuje położenie po rozmieszczeniu okna na docelowym monitorze.</summary>
+    protected override void OnContentRendered(EventArgs e)
+    {
+        base.OnContentRendered(e);
+        lastPointer = Mouse.GetPosition(this);
     }
 
     /// <summary>Przerywa oczekiwanie podglądu bez zatrzymywania galerii.</summary>
@@ -209,7 +218,10 @@ public partial class ViewWindow : Window
     /// <summary>Ruch myszy przywraca kursor, ale tylko górna krawędź odsłania pasek.</summary>
     private void ShowControls(object sender, MouseEventArgs e)
     {
-        UpdateToolbar(e.GetPosition(this).Y);
+        Point position = e.GetPosition(this);
+        if (!IsMouseOver || lastPointer == null || lastPointer == position) return;
+        lastPointer = position;
+        UpdateToolbar(position.Y);
         Cursor = dragPoint == null ? Cursors.Arrow : Cursors.Hand;
         idle.Stop();
         idle.Start();

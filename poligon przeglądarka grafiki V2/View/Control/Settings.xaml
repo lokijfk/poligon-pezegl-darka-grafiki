@@ -4,6 +4,7 @@
              xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes"
              Loaded="UserControl_Loaded">
     <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="UpdateVisibility"/>
         <Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}">
             <Setter Property="BorderBrush" Value="Indigo"/>
             <Setter Property="BorderThickness" Value="3"/>
@@ -128,12 +129,41 @@
                         <TextBlock x:Name="AssociationStatus" TextWrapping="Wrap"/>
                     </StackPanel>
                 </Expander>
-                <Expander Header="Instalacja i aktualizacje">
+                <Expander>
+                    <Expander.Style>
+                        <Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}">
+                            <Setter Property="Header" Value="Instalacja i aktualizacje"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Preferences.UpdateAvailable}" Value="True">
+                                    <Setter Property="Header" Value="Instalacja i aktualizacje  ·  Dostępna nowa wersja"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Expander.Style>
                     <StackPanel Margin="16,4,0,12">
                         <TextBlock Text="{Binding Preferences.StatusVersion}" TextWrapping="Wrap"/>
+                        <CheckBox IsChecked="{Binding Preferences.CheckOnStartup}">
+                            <TextBlock TextWrapping="Wrap" Text="Sprawdzaj przy starcie, czy na GitHubie jest nowa wersja"/>
+                        </CheckBox>
+                        <WrapPanel>
+                            <Button Content="Sprawdź teraz" Command="{Binding Preferences.CheckUpdatesCommand}"/>
+                            <TextBlock Text="{Binding Preferences.UpdateStatus}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                        </WrapPanel>
+                        <StackPanel Visibility="{Binding Preferences.UpdateAvailable, Converter={StaticResource UpdateVisibility}}">
+                            <ScrollViewer MaxHeight="180" VerticalScrollBarVisibility="Auto">
+                                <TextBlock Text="{Binding Preferences.ReleaseNotes}" TextWrapping="Wrap" Margin="0,6,12,6"/>
+                            </ScrollViewer>
+                            <WrapPanel>
+                                <Button Content="Pobierz i sprawdź" Command="{Binding Preferences.DownloadUpdateCommand}"/>
+                                <Button Content="Anuluj pobieranie" Command="{Binding Preferences.DownloadUpdateCancelCommand}"
+                                        Visibility="{Binding Preferences.DownloadUpdateCommand.IsRunning, Converter={StaticResource UpdateVisibility}}"/>
+                                <Button Content="Uruchom nową wersję" Command="{Binding Preferences.StartUpdateCommand}"/>
+                            </WrapPanel>
+                        </StackPanel>
+                        <TextBlock Text="Instalacja z bieżącego katalogu" FontWeight="SemiBold" Margin="0,14,0,4"/>
                         <WrapPanel>
                             <Button x:Name="InstallButton" Content="Zainstaluj w profilu" Command="{Binding Preferences.InstallCommand}"/>
-                            <Button Content="Aktualizuj" Command="{Binding Preferences.UpdateCommand}"/>
+                            <Button Content="Aktualizuj z katalogu" Command="{Binding Preferences.UpdateCommand}"/>
                             <Button Content="Odinstaluj" Command="{Binding Preferences.DeinstallCommand}"/>
                             <Button Content="Skrót na pulpicie" Command="{Binding Preferences.ShortcutCallCommand}"/>
                             <Button Content="Odśwież" Command="{Binding Preferences.RefreshCommandsCommand}"/>

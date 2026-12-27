@@ -136,8 +136,14 @@
                                         </materialDesign:ToggleButtonAssist.OnContent>
                                     </ToggleButton>
                                 </Viewbox-->
-                                <Button   Command="{Binding Path=SelectionChangedCommand}" CommandParameter="Settings">
-                                    <materialDesign:PackIcon Kind="CogOutline" />
+                                <Button Command="{Binding Path=SelectionChangedCommand}" CommandParameter="Settings"
+                                        ToolTip="{Binding Preferences.SettingsHint}" AutomationProperties.Name="{Binding Preferences.SettingsHint}">
+                                    <Grid>
+                                        <materialDesign:PackIcon Kind="CogOutline" />
+                                        <Ellipse x:Name="UpdateBadge" Width="7" Height="7" Fill="#FFB300" Stroke="#593B00" StrokeThickness="0.8"
+                                                 HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-2,-2,0"
+                                                 Visibility="{Binding Preferences.UpdateAvailable, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                                    </Grid>
                                 </Button>
                                 <Button 
                                     ToolTip="Dodaj katalogi do drzewa przeglądania"

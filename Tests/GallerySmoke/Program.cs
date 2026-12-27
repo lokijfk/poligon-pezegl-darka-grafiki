@@ -39,7 +39,7 @@ internal static class Program
                 File.WriteAllText(Path.Combine(large, "999.png"), "uszkodzony");
             }
             File.WriteAllText(typeof(App).Assembly.GetName().Name + ".ini",
-                $"[Interface]\nVisibleFilesInTree=True\n[Folders]\nPathFolderTree={small};{large}\n");
+                $"[General]\nCheckOnStartup=False\n[Interface]\nVisibleFilesInTree=True\n[Folders]\nPathFolderTree={small};{large}\n");
 
             var app = new App { LibraryPath = Path.Combine(root.FullName, "biblioteka.json") };
             app.InitializeComponent();
@@ -185,6 +185,18 @@ internal static class Program
         var sections = ((System.Windows.Controls.StackPanel)settings.FindName("Sections"))
             .Children.OfType<System.Windows.Controls.Expander>().ToArray();
         Check(sections.Length == 5 && sections.All(s => !s.IsExpanded), "ustawienia startują zwinięte");
+        var badge = (FrameworkElement)window.FindName("UpdateBadge");
+        Check(!vm.Preferences.CheckOnStartup && vm.Preferences.UpdateStatus == "" &&
+            badge.Visibility == Visibility.Collapsed && !vm.Preferences.DownloadUpdateCommand.CanExecute(null) &&
+            !vm.Preferences.StartUpdateCommand.CanExecute(null), "wyłączone sprawdzanie wydań i brak pobierania");
+        vm.Preferences.UpdateAvailable = true;
+        await WaitFor(() => badge.Visibility == Visibility.Visible);
+        Check(sections.Last().Header.ToString()!.Contains("Dostępna") && sections.All(s => !s.IsExpanded),
+            "znacznik aktualizacji nie rozwija ustawień");
+        vm.Preferences.UpdateAvailable = false;
+        vm.Preferences.CheckOnStartup = true;
+        Check(new BrokerIni().CheckOnStartup, "zapis preferencji sprawdzania aktualizacji");
+        vm.Preferences.CheckOnStartup = false;
         foreach (var section in sections)
         {
             section.IsExpanded = true;
@@ -460,6 +472,7 @@ internal static class Program
         await preferences.SaveAsync(true);
         Check(preferences.FullscreenFitPercent == 95, "domyślne dopasowanie po resecie");
         Check(preferences.AutoRotateExif, "domyślna orientacja EXIF po resecie");
+        Check(!preferences.CheckOnStartup, "reset wyglądu nie włącza ponownie połączeń z GitHubem");
         Check(preferences.VisibleStatusBar && !preferences.HideEmpty && vm.Tree.Count == 2 &&
             vm.Tree[0].Children.Count == 1 && preferences.ExtensionText.Contains(".jpg") &&
             File.Exists(source) && File.Exists(excluded), "reset ustawień zachowuje katalogi i pliki");

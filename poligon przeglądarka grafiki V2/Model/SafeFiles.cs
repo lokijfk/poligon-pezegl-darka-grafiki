@@ -203,6 +203,10 @@ internal static class SafeFiles
     /// <param name="dependencies">Wymagane biblioteki wydania lub wszystkie lokalne DLL, gdy pominięto listę.</param>
     /// <returns>Ścieżka zainstalowanego pliku wykonywalnego.</returns>
     public static string Install(string source, string target, string name, string[]? dependencies = null)
+        => Install(source, target, name, dependencies, out _);
+
+    /// <summary>Zwraca też dokładną lokalizację poprzedniej instalacji po udanej podmianie.</summary>
+    internal static string Install(string source, string target, string name, string[]? dependencies, out string? previous)
     {
         source = Path.TrimEndingDirectorySeparator(Path.GetFullPath(source));
         target = Path.TrimEndingDirectorySeparator(Path.GetFullPath(target));
@@ -255,6 +259,7 @@ internal static class SafeFiles
         {
             throw new IOException($"{ex.Message}\nKatalog roboczy: {staging}\nKopia poprzedniej wersji: {backup}", ex);
         }
+        previous = existing ? backup : null;
         return Path.Combine(target, name + ".exe");
     }
 }
