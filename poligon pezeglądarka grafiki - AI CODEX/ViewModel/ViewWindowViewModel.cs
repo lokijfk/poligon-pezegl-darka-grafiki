@@ -97,6 +97,7 @@ public partial class ViewWindowViewModel : ObservableObject
         MyBitmapImage = new();
         MyBitmapImage.BeginInit();
         MyBitmapImage.CacheOption = BitmapCacheOption.OnLoad;
+        MyBitmapImage.CreateOptions = BitmapCreateOptions.IgnoreImageCache;
         MyBitmapImage.UriSource = new Uri(path, UriKind.RelativeOrAbsolute); //src;
 
         MyBitmapImage.EndInit();
