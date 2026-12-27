@@ -6,6 +6,23 @@ namespace poligon_pezeglądarka_grafiki.Model;
 
 internal static class SafeFiles
 {
+    public static string TransferFile(string source, string folder, bool copy)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(source);
+        ArgumentException.ThrowIfNullOrWhiteSpace(folder);
+        if (!Directory.Exists(folder)) throw new DirectoryNotFoundException(folder);
+
+        string destination = Path.Combine(folder, Path.GetFileName(source));
+        string stem = Path.GetFileNameWithoutExtension(source);
+        string extension = Path.GetExtension(source);
+        for (int i = 1; Path.Exists(destination); i++)
+            destination = Path.Combine(folder, $"{stem}({i}){extension}");
+
+        if (copy) File.Copy(source, destination, overwrite: false);
+        else File.Move(source, destination);
+        return destination;
+    }
+
     public static void Save(BitmapSource image, string path, int quality = 92)
     {
         BitmapEncoder encoder = Path.GetExtension(path).ToLowerInvariant() switch

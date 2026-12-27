@@ -8,5 +8,44 @@
 	* panel ustawień i powitalny (pomocy)
 	* zapis/odczyt ustawień do pliku ini - plik ustawień domyślnych
 	* interakcje między widokami - kopiowanie, przenoszenie, drag&drop,usuwanie do kosza i permanentne
+
+## Testy automatyczne
+
+Do uruchomienia testów potrzebny jest Windows z SDK .NET obsługującym
+`net9.0-windows` i środowiskiem .NET Desktop Runtime 9. Przy pierwszym
+uruchomieniu NuGet pobierze brakujące pakiety.
+
+W PowerShellu w katalogu rozwiązania uruchom cały zestaw jednym poleceniem.
+
+```powershell
+.\Tests\Run-Tests.ps1
+```
+
+Skrypt kończy pracę przy pierwszym nieudanym zestawie. Parametr
+`-Configuration Release` wybiera kompilację Release, a `-SkipGallery`
+pomija test otwierający okno WPF. Po przywróceniu pakietów można użyć
+`-NoRestore`. Dane testowe powstają w katalogach tymczasowych.
+
+| Zestaw | Zakres |
+|---|---|
+| BasicOperations | Pliki, foldery, obrazy, INI, filtrowanie, sortowanie i aktualizacje |
+| FileSafety | Scenariusze zapisu, blokad, kolizji i odzyskiwania poprzedniej instalacji |
+| GallerySmoke | Okno WPF, przewijanie, anulowanie ładowania i pamięć miniatur |
+
+W Visual Studio otwórz **Test → Eksplorator testów**, żeby uruchomić
+pojedyncze przypadki MSTest z projektu **BasicOperations**. Ten sam
+zestaw uruchomisz z katalogu rozwiązania poleceniem `dotnet test -m:1`.
+
+Pomiar wydajności z 10 000 plików JPEG jest osobnym testem. Potrzebuje
+około 4 GiB wolnego miejsca w katalogu tymczasowym.
+
+```powershell
+$env:POLIGON_BENCHMARK = '10000'
+try {
+    dotnet run --project Tests/GallerySmoke/GallerySmoke.csproj -c Release
+} finally {
+    Remove-Item Env:POLIGON_BENCHMARK
+}
+```
 	
 	

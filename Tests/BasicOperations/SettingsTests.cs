@@ -1,0 +1,59 @@
+namespace BasicOperations;
+
+[TestClass]
+public sealed class SettingsTests : TemporaryFolder
+{
+    [TestMethod]
+    public void DefaultsRestoreMissingKeysWithoutOverwritingPreferences()
+    {
+        string path = Write("user.ini",
+            "[Interface]\nVisibleFilesInTree=False\n[Folders]\nPathFolderTree=Łódź;Żywiec\n");
+        var settings = new IniFile(path);
+        var defaults = new IniFile(Path.Combine(AppContext.BaseDirectory, "Config", "default.ini"));
+        settings.ApplyDefaults(defaults);
+        settings.ApplyDefaults(defaults);
+        settings.SaveIni();
+
+        var reloaded = new IniFile(path);
+        Assert.AreEqual("Welcome", reloaded.GetStringValue("Interface", "SelectedView"));
+        Assert.AreEqual("False", reloaded.GetStringValue("Interface", "VisibleFilesInTree"));
+        Assert.AreEqual("Łódź;Żywiec", reloaded.GetStringValue("Folders", "PathFolderTree"));
+        var extensions = reloaded.GetStringValue("General", "Extension").Split(',');
+        CollectionAssert.Contains(extensions, ".jpg");
+        CollectionAssert.Contains(extensions, ".png");
+    }
+
+    [TestMethod]
+    public void RoundTripPreservesEqualsSignsAndUnicode()
+    {
+        string path = At("ustawienia.ini");
+        var settings = new IniFile(path);
+        settings.SetValue("Folders", "PathFolderTree", @"C:\Zdjęcia\A=B;D:\Łódź");
+        settings.SetValue("Interface", "SelectedView", "Gallery");
+        var reloaded = new IniFile(path);
+        Assert.AreEqual(@"C:\Zdjęcia\A=B;D:\Łódź", reloaded.GetStringValue("Folders", "PathFolderTree"));
+        Assert.AreEqual("Gallery", reloaded.GetStringValue("Interface", "SelectedView"));
+    }
+
+    [TestMethod]
+    public void SaveAsCreatesFolderAndKeepsOriginal()
+    {
+        string source = Write("a.ini", "[Interface]\nSelectedView=Welcome\n");
+        var settings = new IniFile(source);
+        settings.SaveAs(At("nowy/b.ini"));
+        settings.SetValue("Interface", "SelectedView", "Gallery");
+        Assert.AreEqual("Welcome", new IniFile(source).GetStringValue("Interface", "SelectedView"));
+        Assert.AreEqual("Gallery", new IniFile(At("nowy/b.ini")).GetStringValue("Interface", "SelectedView"));
+    }
+
+    [TestMethod]
+    public void ReadOnlyDoesNotChangeFile()
+    {
+        string path = Write("user.ini", "[Interface]\nSelectedView=Gallery\n");
+        var before = File.ReadAllBytes(path);
+        var settings = new IniFile(path) { ReadOnly = true };
+        settings.SetValue("Interface", "SelectedView", "Settings");
+        settings.SaveIni();
+        CollectionAssert.AreEqual(before, File.ReadAllBytes(path));
+    }
+}

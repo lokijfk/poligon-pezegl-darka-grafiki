@@ -1758,60 +1758,12 @@ public partial class MainWindowViewModel : ObservableObject
     /// <returns>string: zwraca nowąścieżkę pliku z nazwą lub String.Empty jak pojawią się błędy</returns>
     private string FileMove(string file, string path, bool copy = false)
     {
-        //przenieść do BrokerFile??
-        //tu dodać wywoływanie wyjątków w razie błędów
-        if (string.IsNullOrEmpty(path))
-        {
-            //Debug.WriteLine("MoveFileToFolder: path is null or empty");
-            return String.Empty;
-        }
-        if (file == null)
-        {
-            //Debug.WriteLine("MoveFileToFolder: file is null");
-            return String.Empty;
-        }
-        if (!Directory.Exists(path))
-        {
-            //Debug.WriteLine("MoveFileToFolder: path does not exist: " + path);
-            return String.Empty;
-        }
-        //Debug.WriteLine("MoveFileToFolder: path: " + path + " , file: " + file);
-        string fileName = System.IO.Path.GetFileName(file);
-        string newPath = System.IO.Path.Combine(path, fileName);
-        if (File.Exists(newPath))
-        {
-            string ext = Path.GetExtension(file);
-            string filenameX = Path.GetFileNameWithoutExtension(file);
-            // dodać sprawdzenie czy istniejący plik nie ma nazwy z (x)
-            // i jeżeli ma to zwiększyć x o 1 i sprawdzić czy istnieje plik o takiej nazwie
-
-            int i = 1;
-            // to o ile dobrze pamiętam to jest zmiana nazwy pliku o ile istnieje plik o tekiej samej nazwie
-            // w katalogu docelowym i o ile nie ma zaznaczonego nadpisywania pliku docelowego
-            while (File.Exists(newPath))
-            {
-                fileName = filenameX + "(" + i.ToString() + ")" + ext;
-                newPath = System.IO.Path.Combine(path, fileName);
-                i++;
-            }
-
-        }
-        //Debug.WriteLine("MoveFileToFolder: newPath: " + newPath);
+        if (string.IsNullOrEmpty(path) || file == null || !Directory.Exists(path))
+            return string.Empty;
         try
         {
-            //tu dodać sprawdzanie czy w miejscu docelowym istnieje już pliko podanej nazwie
-            //jak istnieje to modyfikujemy ścieżkę (1) lub (x) i przenosimy wskazany
-            if (copy)
-            {
-                Log.Write(LogLevel.Info, $"Copy file: {file} to {newPath}");
-                File.Copy(file, newPath, false);
-            }
-            else 
-            {
-                Log.Write(LogLevel.Info, $"Move file: {file} to {newPath}");
-                File.Move(file, newPath);
-            }
-            return newPath;
+            Log.Write(LogLevel.Info, $"{(copy ? "Copy" : "Move")} file: {file} to {path}");
+            return SafeFiles.TransferFile(file, path, copy);
         }
         catch (Exception ex)
         {
@@ -1819,7 +1771,6 @@ public partial class MainWindowViewModel : ObservableObject
             MessageBox.Show(ex.Message, "Nie ukończono operacji na pliku");
             return String.Empty;
         }
-        //return String.Empty;
     }
 
     /**

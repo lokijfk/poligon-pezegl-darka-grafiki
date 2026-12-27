@@ -9,6 +9,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="GallerySmoke/**/*.cs" />
-    <Compile Include="../poligon pezeglądarka grafiki - AI CODEX/Model/SafeFiles.cs" Link="SafeFiles.cs" />
+    <Compile Remove="BasicOperations/**/*.cs" />
+    <ProjectReference Include="../poligon pezeglądarka grafiki - AI CODEX/poligon pezeglądarka grafiki - AI CODEX.csproj" />
   </ItemGroup>
 </Project>
