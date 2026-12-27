@@ -2,6 +2,8 @@
 
 Od wersji V2 program jest pisany przy użyciu Codex.
 
+[Plan rozwoju po wydaniu 2.0.0](PLAN.md)
+
 ## Wydanie 2.0.0 dla Windows x64
 
 1. Zainstaluj [Microsoft .NET Desktop Runtime 10 dla Windows x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0).
