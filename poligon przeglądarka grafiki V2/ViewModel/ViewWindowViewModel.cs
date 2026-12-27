@@ -70,12 +70,19 @@ public sealed partial class ViewWindowViewModel : ObservableObject, IDisposable
     /// <summary>Pokazuje bieżące zdjęcie lub przesuwa wybór o podaną liczbę pozycji.</summary>
     internal async Task MoveAsync(int step)
     {
+        PauseSlides();
         if (closed || session.IsCancellationRequested || Total == 0) return;
         int target = Math.Clamp(requested + step, 0, Total - 1);
         if (step != 0 && target == requested) return;
         requested = target;
+        await LoadAsync(target, false);
+    }
+
+    /// <summary>Pokaz zachowuje ostatni prawidłowy obraz aż do udanego odczytu następnego.</summary>
+    private async Task LoadAsync(int target, bool slide)
+    {
         int version = ++revision;
-        Status = "Wczytywanie…";
+        if (!slide) Status = "Wczytywanie…";
         if (owner != null)
         {
             while (target >= owner.Photos.Count && owner.Lock != Marker.End)
@@ -111,7 +118,8 @@ public sealed partial class ViewWindowViewModel : ObservableObject, IDisposable
                 System.Diagnostics.Debug.WriteLine(ex);
             }
             if (version != revision || session.IsCancellationRequested) return;
-            Index = target;
+            if (slide && bitmap == null) return;
+            requested = Index = target;
             CurrentPath = path;
             OnPropertyChanged(nameof(CurrentPath));
             Caption = $"{target + 1} / {Total}     ·     {Path.GetFileName(path)}";
@@ -139,6 +147,7 @@ public sealed partial class ViewWindowViewModel : ObservableObject, IDisposable
     /// <summary>Przenosi widoczne zdjęcie do Kosza. Zwraca fałsz, gdy okno należy zamknąć.</summary>
     internal async Task<bool> DeleteAsync()
     {
+        PauseSlides();
         if (closed || session.IsCancellationRequested || CurrentPath == null || Image == null ||
             requested != Index || Status.Length != 0) return true;
         if (owner != null)
@@ -173,6 +182,7 @@ public sealed partial class ViewWindowViewModel : ObservableObject, IDisposable
     public void Dispose()
     {
         closed = true;
+        PauseSlides();
         revision++;
         Image = null;
     }

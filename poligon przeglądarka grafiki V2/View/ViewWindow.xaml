@@ -59,6 +59,8 @@
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
                     <Button Content="❮" Click="Previous" ToolTip="Poprzednie zdjęcie (←)"/>
                     <Button Content="❯" Click="Next" ToolTip="Następne zdjęcie (→)"/>
+                    <Button Command="{Binding ToggleSlidesCommand}" ToolTip="{Binding SlideHint}"
+                            AutomationProperties.Name="{Binding SlideHint}" Content="{Binding SlideSymbol}" MinWidth="44"/>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
                     <Button Content="−" Click="ZoomOut" ToolTip="Pomniejsz (−)"/>

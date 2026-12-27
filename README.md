@@ -137,6 +137,20 @@ W **Ustawienia → Wygląd** można wyłączyć domyślne obracanie i odbijanie
 miniatur i zdjęć na pełnym ekranie według EXIF. Przeglądanie nie zmienia plików.
 Edytor nadal uwzględnia orientację podczas otwierania i normalizuje ją przy zapisie.
 
+## Pokaz slajdów
+
+W galerii lub na liście plików zaznacz zdjęcie i naciśnij **F5**. Bez zaznaczenia
+pokaz zacznie się od pierwszego zdjęcia. W podglądzie pełnoekranowym użyj
+**spacji**, **F5** lub przycisku **▶ / Ⅱ** na pasku przy górnej krawędzi.
+Te same przyciski wstrzymują i wznawiają pokaz. **Esc** zamyka podgląd.
+Ręczne przejście do innego zdjęcia lub próba usunięcia pliku wstrzymuje pokaz.
+
+W **Ustawienia → Wygląd → Pokaz slajdów** ustaw czas od 1 do 60 sekund
+(domyślnie 5 sekund) i opcjonalnie włącz powtarzanie od początku.
+Czas liczy się od wczytania zdjęcia. Pokaz zachowuje filtry i kolejność galerii,
+doładowuje kolejne strony i pomija nieczytelne obrazy. Domyślnie kończy się
+na ostatnim czytelnym zdjęciu, pozostawiając podgląd otwarty.
+
 ## Podgląd pełnoekranowy
 
 Dwuklik zdjęcia lub Enter na wybranej miniaturze otwiera podgląd.

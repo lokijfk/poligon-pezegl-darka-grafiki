@@ -65,6 +65,18 @@ public partial class MainWindow : Window
         InitializeComponent();
     }
 
+    /// <summary>Rozpoczyna pokaz w aktywnym widoku miniatur lub listy plików.</summary>
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
+    {
+        base.OnPreviewKeyDown(e);
+        if (e.Handled || e.Key != Key.F5 || e.IsRepeat || Keyboard.Modifiers != ModifierKeys.None ||
+            e.OriginalSource is TextBox || DataContext is not MainWindowViewModel vm ||
+            vm.SelectedViewModel is not FrameworkElement view || view.FindName("Lista") is not ListBox list ||
+            list.Items.Count == 0 || (list.SelectedItem ?? list.Items[0]) is not Photo photo) return;
+        e.Handled = true;
+        ViewWindow.Open(list, photo, true);
+    }
+
     /// <summary>Zatrzymuje ładowanie danych przy zamknięciu okna.</summary>
     protected override void OnClosed(EventArgs e)
     {

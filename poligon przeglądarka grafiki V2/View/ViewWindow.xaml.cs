@@ -37,13 +37,13 @@ public partial class ViewWindow : Window
     }
 
     /// <summary>Po zamknięciu podglądu przewija listę do ostatnio oglądanego zdjęcia.</summary>
-    internal static void Open(ListBox list, Photo photo)
+    internal static void Open(ListBox list, Photo photo, bool slideshow = false)
     {
         if (list.DataContext is not MainWindowViewModel owner) return;
         int index = owner.Photos.IndexOf(photo);
         if (index < 0) return;
         var model = new ViewWindowViewModel(owner, index);
-        var window = new ViewWindow { Owner = GetWindow(list), DataContext = model };
+        var window = new ViewWindow { Owner = GetWindow(list), DataContext = model, startSlides = slideshow };
         window.ShowDialog();
         if (model.Index < owner.Photos.Count && owner.Photos[model.Index].Path == model.CurrentPath)
         {
@@ -52,6 +52,9 @@ public partial class ViewWindow : Window
         }
     }
 
+    /// <summary>Żądanie pokazu przekazane z galerii, ważne do pierwszego odczytu.</summary>
+    private bool startSlides;
+
     /// <summary>Wybiera ekran okna źródłowego i wczytuje pierwsze zdjęcie.</summary>
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
@@ -59,6 +62,7 @@ public partial class ViewWindow : Window
         Viewer.PropertyChanged += ImageChanged;
         idle.Start();
         await Viewer.MoveAsync(0);
+        if (startSlides && IsLoaded) Viewer.ToggleSlides();
     }
 
     /// <summary>Zapamiętuje położenie po rozmieszczeniu okna na docelowym monitorze.</summary>
@@ -184,6 +188,9 @@ public partial class ViewWindow : Window
         switch (e.Key)
         {
             case Key.Escape: Close(); return;
+            case Key.Space: case Key.F5:
+                if (!e.IsRepeat) Viewer.ToggleSlides();
+                return;
             case Key.Enter:
                 if (Viewer.Standalone && Viewer.CurrentPath is string path)
                 {

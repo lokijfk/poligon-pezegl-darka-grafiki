@@ -394,8 +394,10 @@ internal static class Program
         Open(large);
         await WaitFor(() => vm.Lock == Marker.Unlock && vm.Photos.Count == 100);
         list = (System.Windows.Controls.ListBox)((FrameworkElement)vm.SelectedViewModel).FindName("Lista");
+        list.SelectedItem = vm.Photos[73];
         var navigation = ExerciseFullscreenAsync(vm);
-        ViewWindow.Open(list, vm.Photos[73]);
+        window.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(window),
+            Environment.TickCount, Key.F5) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
         await navigation;
         Check(list.SelectedIndex == 249, "powrót z pełnego ekranu do ostatnio oglądanego zdjęcia");
 
@@ -472,6 +474,7 @@ internal static class Program
         await preferences.SaveAsync(true);
         Check(preferences.FullscreenFitPercent == 95, "domyślne dopasowanie po resecie");
         Check(preferences.AutoRotateExif, "domyślna orientacja EXIF po resecie");
+        Check(preferences.SlideSeconds == 5 && !preferences.RepeatSlides, "domyślne ustawienia pokazu");
         Check(!preferences.CheckOnStartup, "reset wyglądu nie włącza ponownie połączeń z GitHubem");
         Check(preferences.VisibleStatusBar && !preferences.HideEmpty && vm.Tree.Count == 2 &&
             vm.Tree[0].Children.Count == 1 && preferences.ExtensionText.Contains(".jpg") &&
@@ -549,6 +552,9 @@ internal static class Program
                 window.RaiseEvent(args);
             }
             var picture = (System.Windows.Controls.Image)window.FindName("Picture");
+            Check(preview.Playing, "F5 uruchamia pokaz od zaznaczonego zdjęcia");
+            Press(Key.Space);
+            Check(!preview.Playing, "spacja wstrzymuje pokaz");
             var toolbar = (System.Windows.Controls.Border)window.FindName("Toolbar");
             var backdrop = (System.Windows.Controls.Border)window.FindName("Backdrop");
             Check(window.AllowsTransparency && backdrop.Background != null && backdrop.Opacity == 0.9 &&
@@ -585,12 +591,16 @@ internal static class Program
                 multiple ? "przełączenie na drugi monitor" : "jeden monitor – pozostanie na bieżącym ekranie");
             Check(window.Zoom > 0 && picture.Width <= window.ActualWidth + 1 &&
                 picture.Height <= window.ActualHeight + 1, "dopasowanie do obszaru ekranu");
-            await preview.MoveAsync(1);
-            await WaitFor(() => vm.Lock == Marker.Unlock && vm.Photos.Count == 200);
+            vm.Preferences.SlideSeconds = 1;
+            Press(Key.Space);
+            await WaitFor(() => preview.Index == 74 && vm.Lock == Marker.Unlock && vm.Photos.Count == 200);
+            Press(Key.Space);
             Check(preview.Index == 74 && vm.FilesToLoad == 251, "próg 75% doładowuje jedną partię w podglądzie");
             await preview.MoveAsync(25);
-            Press(Key.Right);
+            Press(Key.Space);
             await WaitFor(() => preview.Index == 100);
+            Check(preview.Playing, "pokaz przechodzi przez granicę stron");
+            Press(Key.Space);
             Check(!toolbar.IsVisible, "strzałki nie odsłaniają paska");
             Check(preview.Index == 100 && preview.CurrentPath == vm.Photos[100].Path,
                 "przejście ze zdjęcia 100 na 101");
@@ -604,6 +614,19 @@ internal static class Program
             Press(Key.Left);
             await WaitFor(() => preview.Index == 249);
             Check(preview.Image != null && preview.Index == 249, "powrót z uszkodzonego pliku");
+            Press(Key.Space);
+            await WaitFor(() => !preview.Playing);
+            Check(preview.Index == 249 && preview.Image != null, "koniec pokazu pomija uszkodzony plik");
+            vm.Preferences.RepeatSlides = true;
+            Check(new BrokerIni() is { RepeatSlides: true, SlideSeconds: 1 }, "zapis czasu i pętli w INI");
+            Press(Key.Space);
+            await WaitFor(() => preview.Index == 0);
+            Check(preview.Playing && preview.Image != null, "powtórzenie od pierwszego zdjęcia");
+            Press(Key.Right);
+            await WaitFor(() => preview.Index == 1);
+            Check(!preview.Playing, "ręczna nawigacja zatrzymuje pokaz");
+            await preview.MoveAsync(248);
+            Press(Key.Space);
         }
         finally { window.Close(); }
     }

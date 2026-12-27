@@ -119,6 +119,8 @@ public sealed partial class SettingsViewModel : ObservableObject
             OnPropertyChanged(nameof(VisibleStatusBar));
             OnPropertyChanged(nameof(VisibleFilesInTree));
             OnPropertyChanged(nameof(FullscreenFitPercent));
+            OnPropertyChanged(nameof(SlideSeconds));
+            OnPropertyChanged(nameof(RepeatSlides));
             OnPropertyChanged(nameof(AutoRotateExif));
             OnPropertyChanged(nameof(DropCollor));
         }
@@ -172,6 +174,20 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         get => settings.FullscreenFitPercent;
         set => SetProperty(settings.FullscreenFitPercent, value, settings, static (s, n) => s.FullscreenFitPercent = n);
+    }
+
+    /// <summary>Liczba sekund na obejrzenie jednego zdjęcia.</summary>
+    public int SlideSeconds
+    {
+        get => settings.SlideSeconds;
+        set => SetProperty(settings.SlideSeconds, value, settings, static (s, n) => s.SlideSeconds = n);
+    }
+
+    /// <summary>Automatyczne powtarzanie pokazu.</summary>
+    public bool RepeatSlides
+    {
+        get => settings.RepeatSlides;
+        set => SetProperty(settings.RepeatSlides, value, settings, static (s, n) => s.RepeatSlides = n);
     }
 
     /// <summary>Widoczność liczników zdjęć w drzewie.</summary>

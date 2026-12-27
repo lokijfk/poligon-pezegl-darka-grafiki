@@ -140,6 +140,21 @@ internal class BrokerIni //: IBrokerIni
         set => SetBoolValue(GetCurrentMethod(), value, "Interface");
     }
 
+    /// <summary>Czas prezentacji zdjęcia po zakończeniu odczytu.</summary>
+    public int SlideSeconds
+    {
+        get => int.TryParse(GetStringValue(nameof(SlideSeconds), "Interface"), out int seconds)
+            && seconds is >= 1 and <= 60 ? seconds : 5;
+        set => SetIntValue(nameof(SlideSeconds), Math.Clamp(value, 1, 60), "Interface");
+    }
+
+    /// <summary>Powrót do początku listy po ostatnim slajdzie.</summary>
+    public bool RepeatSlides
+    {
+        get => bool.TryParse(GetStringValue(nameof(RepeatSlides), "Interface"), out bool repeat) && repeat;
+        set => SetBoolValue(nameof(RepeatSlides), value, "Interface");
+    }
+
     /// <summary>Procent dostępnej szerokości i wysokości przy dopasowaniu zdjęcia do ekranu.</summary>
     public int FullscreenFitPercent
     {
