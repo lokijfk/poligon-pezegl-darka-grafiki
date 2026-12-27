@@ -69,7 +69,33 @@ internal sealed class GitHubUpdates(HttpClient client)
         byte[] bytes = await ReadAsync(url, MaxZip, timeout.Token).ConfigureAwait(false);
         if (!Convert.ToHexString(SHA256.HashData(bytes)).Equals(release.Digest, StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("Błędna suma SHA-256 pobranego archiwum.");
+        using var archive = new ZipArchive(new MemoryStream(bytes));
+        CheckContents(archive);
         return bytes;
+    }
+
+    /// <summary>Sprawdza kompletność już przy pobieraniu. Klucze pochodzą z listy aplikacji.</summary>
+    private static Dictionary<string, ZipArchiveEntry> CheckContents(ZipArchive archive)
+    {
+        string name = BrokerFile.GetProjectName;
+        var entries = new Dictionary<string, ZipArchiveEntry>(StringComparer.OrdinalIgnoreCase);
+        foreach (var entry in archive.Entries)
+            if (!entries.TryAdd(entry.FullName, entry))
+                throw new InvalidDataException("Pakiet zawiera powtórzone nazwy plików.");
+        var required = new[] { name + ".exe", name + ".dll", name + ".deps.json", name + ".runtimeconfig.json",
+            "Config/default.ini" }.Concat(InstallationService.Dependencies).ToArray();
+        long remaining = 256L * 1024 * 1024;
+        var files = new Dictionary<string, ZipArchiveEntry>();
+        foreach (string key in required)
+        {
+            if (!entries.TryGetValue(key, out var entry) || entry.Length == 0)
+                throw new InvalidDataException($"Brak pliku lub pusty plik w pakiecie: {key}.");
+            if (entry.Length > remaining)
+                throw new InvalidDataException("Rozpakowany program przekracza limit 256 MiB.");
+            remaining -= entry.Length;
+            files.Add(key, entry);
+        }
+        return files;
     }
 
     /// <summary>Rozpakowuje tylko znane składniki do nowego katalogu. Nigdy nie zapisuje ścieżek z ZIP-a.</summary>
@@ -77,17 +103,13 @@ internal sealed class GitHubUpdates(HttpClient client)
     {
         string name = BrokerFile.GetProjectName;
         using var archive = new ZipArchive(new MemoryStream(bytes));
-        var entries = archive.Entries.ToDictionary(e => e.FullName, StringComparer.OrdinalIgnoreCase);
-        var required = new[] { name + ".exe", name + ".dll", name + ".deps.json", name + ".runtimeconfig.json",
-            "Config/default.ini" }.Concat(InstallationService.Dependencies).ToArray();
-        if (required.Any(key => !entries.ContainsKey(key)) || required.Sum(key => entries[key].Length) > 256L * 1024 * 1024)
-            throw new InvalidDataException("Niepełny lub zbyt duży pakiet.");
+        var files = CheckContents(archive);
         string folder = Path.Combine(parent, $"{expected}-{Guid.NewGuid():N}");
         Directory.CreateDirectory(Path.Combine(folder, "Config"));
         try
         {
-            foreach (string key in required)
-                entries[key].ExtractToFile(Path.Combine(folder, key));
+            foreach (var (key, entry) in files)
+                entry.ExtractToFile(Path.Combine(folder, key));
             var actual = AssemblyName.GetAssemblyName(Path.Combine(folder, name + ".dll")).Version;
             if (actual?.ToString(3) != expected.ToString())
                 throw new InvalidDataException("Wersja programu nie odpowiada wydaniu.");

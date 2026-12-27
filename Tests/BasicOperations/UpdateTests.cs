@@ -23,7 +23,24 @@ public sealed class UpdateTests : TemporaryFolder
         }
     }
 
-    private static readonly byte[] Zip = [1, 2, 3];
+    private static byte[] TestZip(bool complete)
+    {
+        using var buffer = new MemoryStream();
+        using (var zip = new ZipArchive(buffer, ZipArchiveMode.Create, true))
+        {
+            string name = BrokerFile.GetProjectName;
+            foreach (string file in InstallationService.Dependencies.Concat(
+                [name + ".exe", name + ".dll", name + ".runtimeconfig.json", name + ".deps.json", "Config/default.ini"]))
+            {
+                if (!complete && file == "Config/default.ini") continue;
+                using var output = zip.CreateEntry(file).Open();
+                output.WriteByte(1);
+            }
+        }
+        return buffer.ToArray();
+    }
+
+    private static readonly byte[] Zip = TestZip(true);
     private static readonly string Hash = Convert.ToHexString(SHA256.HashData(Zip));
     private const string Name = "Poligon-V2.10.0-win-x64.zip";
 
@@ -73,6 +90,17 @@ public sealed class UpdateTests : TemporaryFolder
         await Assert.ThrowsExceptionAsync<InvalidDataException>(() => updates.DownloadAsync(release, default));
         await Assert.ThrowsExceptionAsync<InvalidDataException>(() => updates.DownloadAsync(release, default));
         Assert.AreEqual(6, handler.Requests.Count);
+    }
+
+    [TestMethod]
+    public async Task ValidDigestCannotHideMissingFileAtDownload()
+    {
+        byte[] zip = TestZip(false);
+        string digest = Convert.ToHexString(SHA256.HashData(zip));
+        using var client = new HttpClient(new Responses(Encoding.ASCII.GetBytes($"{digest}  {Name}"), zip));
+        var error = await Assert.ThrowsExceptionAsync<InvalidDataException>(() =>
+            new GitHubUpdates(client).DownloadAsync(new(new Version(2, 10, 0), "", digest), default));
+        StringAssert.Contains(error.Message, "Config/default.ini");
     }
 
     [TestMethod]

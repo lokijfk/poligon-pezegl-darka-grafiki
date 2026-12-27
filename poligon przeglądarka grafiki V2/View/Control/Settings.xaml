@@ -162,10 +162,22 @@
                         <CheckBox IsChecked="{Binding Preferences.CheckOnStartup}">
                             <TextBlock TextWrapping="Wrap" Text="Sprawdzaj przy starcie, czy na GitHubie jest nowa wersja"/>
                         </CheckBox>
-                        <WrapPanel>
-                            <Button Content="Sprawdź teraz" Command="{Binding Preferences.CheckUpdatesCommand}"/>
-                            <TextBlock Text="{Binding Preferences.UpdateStatus}" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                        </WrapPanel>
+                        <Button HorizontalAlignment="Left" Content="Sprawdź teraz" Command="{Binding Preferences.CheckUpdatesCommand}"/>
+                        <TextBlock x:Name="UpdateMessage" Text="{Binding Preferences.UpdateStatus}" Margin="0,6" TextWrapping="Wrap"
+                                   AutomationProperties.LiveSetting="Assertive">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Preferences.UpdateError}" Value="True">
+                                            <Setter Property="Foreground" Value="#B00020"/>
+                                            <Setter Property="Background" Value="#FFF0F0"/>
+                                            <Setter Property="FontWeight" Value="Bold"/>
+                                            <Setter Property="Padding" Value="8"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
                         <StackPanel Visibility="{Binding Preferences.UpdateAvailable, Converter={StaticResource UpdateVisibility}}">
                             <ScrollViewer MaxHeight="180" VerticalScrollBarVisibility="Auto">
                                 <TextBlock Text="{Binding Preferences.ReleaseNotes}" TextWrapping="Wrap" Margin="0,6,12,6"/>

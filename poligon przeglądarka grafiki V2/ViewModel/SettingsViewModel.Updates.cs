@@ -21,6 +21,13 @@ public sealed partial class SettingsViewModel
 
     /// <summary>Status widoczny wyłącznie w ustawieniach, także przy braku sieci.</summary>
     [ObservableProperty] private string updateStatus = "";
+    [ObservableProperty] private bool updateError;
+
+    private void ShowUpdateError(string message)
+    {
+        UpdateError = true;
+        UpdateStatus = message;
+    }
     /// <summary>Opis zmian pobrany jako zwykły tekst.</summary>
     [ObservableProperty] private string releaseNotes = "";
     /// <summary>Treść podpowiedzi przy ikonie ustawień.</summary>
@@ -41,6 +48,7 @@ public sealed partial class SettingsViewModel
     private async Task CheckUpdatesAsync(CancellationToken token)
     {
         UpdateBusy = true;
+        UpdateError = false;
         UpdateStatus = "Sprawdzanie wydań na GitHubie…";
         try
         {
@@ -54,7 +62,7 @@ public sealed partial class SettingsViewModel
         }
         catch (Exception ex)
         {
-            UpdateStatus = ex is InvalidDataException ? ex.Message : "Nie udało się sprawdzić wydań. Spróbuj później.";
+            ShowUpdateError(ex is InvalidDataException ? ex.Message : "Nie udało się sprawdzić wydań. Spróbuj później.");
         }
         finally { UpdateBusy = false; }
     }
@@ -65,14 +73,15 @@ public sealed partial class SettingsViewModel
     {
         if (release == null) return;
         UpdateBusy = true;
-        UpdateStatus = $"Pobieranie wersji {release.Version} i sprawdzanie SHA-256…";
+        UpdateError = false;
+        UpdateStatus = $"Pobieranie wersji {release.Version} i sprawdzanie pakietu…";
         try
         {
             package = await GitHubUpdates.Shared.DownloadAsync(release, token);
             UpdateStatus = $"Zweryfikowano wersję {release.Version}. Możesz ją uruchomić do końca tej sesji.";
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { UpdateStatus = "Anulowano pobieranie."; }
-        catch (Exception ex) { UpdateStatus = "Nie pobrano aktualizacji. " + ex.Message; }
+        catch (Exception ex) { ShowUpdateError("Błąd pobierania lub weryfikacji. " + ex.Message); }
         finally { UpdateBusy = false; }
     }
 
@@ -96,7 +105,7 @@ public sealed partial class SettingsViewModel
             }) ?? throw new IOException("Nie uruchomiono pakietu.");
             Application.Current.Shutdown();
         }
-        catch (Exception ex) { UpdateStatus = "Nie uruchomiono aktualizacji. " + ex.Message; }
+        catch (Exception ex) { ShowUpdateError("Nie uruchomiono aktualizacji. " + ex.Message); }
     }
 
     /// <summary>Po zamknięciu poprzedniego procesu proponuje użycie istniejącego instalatora z kopią zapasową.</summary>

@@ -239,6 +239,13 @@ internal static class Program
         Check(!vm.Preferences.CheckOnStartup && vm.Preferences.UpdateStatus == "" &&
             badge.Visibility == Visibility.Collapsed && !vm.Preferences.DownloadUpdateCommand.CanExecute(null) &&
             !vm.Preferences.StartUpdateCommand.CanExecute(null), "wyłączone sprawdzanie wydań i brak pobierania");
+        var updateMessage = (System.Windows.Controls.TextBlock)settings.FindName("UpdateMessage");
+        vm.Preferences.UpdateError = true;
+        await WaitFor(() => updateMessage.FontWeight == FontWeights.Bold);
+        Check(updateMessage.Foreground is SolidColorBrush brush && brush.Color == Color.FromRgb(176, 0, 32),
+            "czerwony komunikat błędu aktualizacji");
+        vm.Preferences.UpdateError = false;
+        await WaitFor(() => updateMessage.FontWeight != FontWeights.Bold);
         vm.Preferences.UpdateAvailable = true;
         await WaitFor(() => badge.Visibility == Visibility.Visible);
         Check(sections.Last().Header.ToString()!.Contains("Dostępna") && sections.All(s => !s.IsExpanded),
