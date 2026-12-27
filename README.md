@@ -255,6 +255,31 @@ PNG zachowuje przezroczystość. Przy odczycie JPEG i PNG edytor uwzględnia
 orientację EXIF. Aby zapisać bez danych EXIF, w tym współrzędnych GPS,
 odznacz **Zachowaj EXIF**. Edytor nie przenosi osobnych bloków XMP ani IPTC.
 
+## Porównywanie dwóch zdjęć
+
+W głównej galerii przytrzymaj **Ctrl** i zaznacz dwie miniatury. Wybierz
+**Porównaj zdjęcia…** z menu kontekstowego, kliknij ikonę porównania na pasku
+lub naciśnij **Ctrl+P** na liście miniatur. Zdjęcia otworzą się obok siebie
+w kolejności galerii. Możesz również wybrać zdjęcia z różnych katalogów
+w albumie lub wynikach wyszukiwania.
+
+Rolka powiększa obraz wokół kursora, a przeciąganie lewym przyciskiem myszy
+przesuwa widok. W oknie porównania rolka zawsze służy do zmiany skali.
+Domyślnie oba panele pokazują odpowiadający sobie fragment zdjęcia.
+Wyłącz **Synchronizuj widoki**, aby ustawić je niezależnie. Po ponownym
+włączeniu oba panele przyjmą ustawienia ostatnio używanego widoku.
+
+| Klawisz | Działanie |
+|---|---|
+| 0 | Dopasuj oba zdjęcia do ich paneli |
+| 1 | Wyświetl jeden piksel zdjęcia na piksel monitora |
+| X | Zamień strony bez ponownego odczytu plików |
+| Esc | Wróć do galerii z zachowanym zaznaczeniem |
+
+Pod zdjęciami widać nazwy plików, wymiary i skalę. Najedź na nazwę, aby
+sprawdzić ścieżkę. Podgląd uwzględnia ustawienie orientacji EXIF i nie
+modyfikuje plików.
+
 ## Operacje grupowe
 
 Zaznacz zdjęcia za pomocą **Ctrl** lub **Shift**. **Ctrl+A** zaznacza wszystkie

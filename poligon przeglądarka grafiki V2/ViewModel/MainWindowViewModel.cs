@@ -178,13 +178,34 @@ public partial class MainWindowViewModel : ObservableObject
         else ReloadFileList(SelectedItem);
     }
 
+    /// <summary>Zachowuje kolejność galerii również dla zaznaczeń poza ekranem.</summary>
+    private string[] SelectedPaths(Gallery gallery)
+    {
+        var selected = gallery.Lista.SelectedItems.OfType<Photo>().ToHashSet();
+        return Photos.Where(selected.Contains).Select(photo => photo.Path).ToArray();
+    }
+
+    /// <summary>Porównuje dwa zaznaczone zdjęcia bez zmiany zawartości galerii.</summary>
+    [RelayCommand]
+    private void Compare()
+    {
+        if (SelectedViewModel is not Gallery gallery) return;
+        if (SelectedPaths(gallery) is not [var left, var right])
+        {
+            new DialogService().Show(new("Porównaj zdjęcia",
+                "Zaznacz dokładnie dwa zdjęcia. Przytrzymaj Ctrl i kliknij obie miniatury."));
+            return;
+        }
+        new View.ComparisonWindow(left, right, settings.AutoRotateExif)
+            { Owner = Application.Current.MainWindow }.ShowDialog();
+    }
+
     /// <summary>Przekazuje do podglądu migawkę zaznaczenia w kolejności galerii, również spoza ekranu.</summary>
     [RelayCommand]
     private async Task BatchAsync()
     {
         if (SelectedViewModel is not Gallery gallery) return;
-        var selected = gallery.Lista.SelectedItems.OfType<Photo>().ToHashSet();
-        var paths = Photos.Where(selected.Contains).Select(photo => photo.Path).ToArray();
+        var paths = SelectedPaths(gallery);
         var dialogs = new DialogService();
         if (paths.Length == 0)
         {

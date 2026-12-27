@@ -181,6 +181,11 @@
                             <materialDesign:PackIcon Kind="SelectAll" />
                         </MenuItem.Icon>
                     </MenuItem>
+                    <MenuItem Header="Porównaj zdjęcia…" Command="{Binding DataContext.CompareCommand}" InputGestureText="Ctrl+P">
+                        <MenuItem.Icon>
+                            <materialDesign:PackIcon Kind="CompareHorizontal"/>
+                        </MenuItem.Icon>
+                    </MenuItem>
                     <MenuItem Header="Operacje grupowe…" Command="{Binding DataContext.BatchCommand}">
                         <MenuItem.Icon>
                             <materialDesign:PackIcon Kind="ImageMultipleOutline"/>
@@ -225,6 +230,7 @@
                 </ContextMenu>
             </ListBox.ContextMenu>
             <ListBox.InputBindings>
+                <KeyBinding Key="P" Modifiers="Ctrl" Command="{Binding CompareCommand}"/>
                 <KeyBinding Key="F5" Command="{Binding Path=MenuRefreshCommand}" />
                 <KeyBinding Key="A" Modifiers="Ctrl" Command="{Binding Path=SelectAllCommand}" />
                 <KeyBinding Key="C" Modifiers="Ctrl" Command="{Binding  Path=Files.CopyCommand}"

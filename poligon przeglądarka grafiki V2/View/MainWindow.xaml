@@ -201,6 +201,10 @@
                                               materialDesign:ToggleButtonAssist.OnContent="{materialDesign:PackIcon Kind=Heart,Size=21}"
                                               IsChecked="{Binding Library.Expanded, Mode=TwoWay}" IsEnabled="{Binding IsGallery}"
                                               ToolTip="Biblioteka • ulubione, oceny, tagi i albumy"/>
+                                <Button x:Name="CompareButton" Command="{Binding CompareCommand}" IsEnabled="{Binding IsGallery}"
+                                        ToolTip="Porównaj dwa zaznaczone zdjęcia (Ctrl+P)" Margin="5,0">
+                                    <materialDesign:PackIcon Kind="CompareHorizontal"/>
+                                </Button>
                                 <Button x:Name="BatchButton" Command="{Binding BatchCommand}" IsEnabled="{Binding IsGallery}"
                                         ToolTip="Operacje grupowe na zaznaczonych zdjęciach" Margin="5,0">
                                     <materialDesign:PackIcon Kind="ImageMultipleOutline"/>

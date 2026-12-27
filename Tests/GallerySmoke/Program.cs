@@ -341,6 +341,15 @@ internal static class Program
         Check(list.SelectedItems.Count == 0, "wyczyszczenie zaznaczenia grupowego");
         list.SelectedItems.Add(vm.Photos[99]);
         list.SelectedItems.Add(vm.Photos[0]);
+        var compareButton = (System.Windows.Controls.Button)window.FindName("CompareButton");
+        Check(compareButton.Command == vm.CompareCommand && compareButton.IsEnabled &&
+            list.InputBindings.OfType<KeyBinding>().Any(b => b.Command == vm.CompareCommand &&
+                b.Key == Key.P && b.Modifiers == ModifierKeys.Control), "przycisk i skrót porównania");
+        var comparison = ExerciseComparisonAsync(vm);
+        compareButton.Command.Execute(null);
+        await comparison;
+        Check(list.SelectedItems.Count == 2 && list.SelectedItems.Contains(vm.Photos[99]) &&
+            list.SelectedItems.Contains(vm.Photos[0]), "porównanie zachowuje zaznaczenie poza ekranem");
         var batchButton = (System.Windows.Controls.Button)window.FindName("BatchButton");
         Check(batchButton.Command == vm.BatchCommand && batchButton.IsEnabled, "przycisk operacji grupowych");
         var batchTest = ExerciseBatchAsync(vm);
@@ -583,6 +592,51 @@ internal static class Program
         for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
             if (FindVisual<T>(VisualTreeHelper.GetChild(parent, i), name) is { } child) return child;
         return null;
+    }
+
+    static async Task ExerciseComparisonAsync(MainWindowViewModel main)
+    {
+        await Task.Yield();
+        await WaitFor(() => Application.Current.Windows.OfType<ComparisonWindow>().Any());
+        var window = Application.Current.Windows.OfType<ComparisonWindow>().Single();
+        var a = window.First;
+        var b = window.Second;
+        void Press(Key key) => window.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice,
+            PresentationSource.FromVisual(window), Environment.TickCount, key) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+        try
+        {
+            await WaitFor(() => a.Width > 0 && b.Width > 0);
+            Check(a.FilePath == main.Photos[0].Path && b.FilePath == main.Photos[99].Path &&
+                a.Image!.IsFrozen && b.Image!.IsFrozen, "porównanie otwiera pełne obrazy w kolejności galerii");
+            var first = (FrameworkElement)window.FindName("FirstPane");
+            var second = (FrameworkElement)window.FindName("SecondPane");
+            Check(first.TranslatePoint(new Point(first.ActualWidth, 0), window).X <=
+                second.TranslatePoint(new Point(), window).X, "panele porównania leżą obok siebie");
+            var linked = (System.Windows.Controls.CheckBox)window.FindName("Linked");
+            double fit = a.Width;
+            window.UpdateView(a, a.ZoomAt(new Point(a.Left + fit / 2, a.Top + a.Height / 2), 3));
+            Check(a.Width > fit && a.Position == b.Position, "wspólne powiększenie zdjęć");
+            double left = a.Left;
+            window.UpdateView(a, a.Pan(new Vector(30, 0)));
+            Check(a.Left > left && a.Position == b.Position, "wspólne przesunięcie porównywanych zdjęć");
+            linked.IsChecked = false;
+            window.UpdateView(b, b.ZoomAt(new Point(120, 100), 1.5));
+            Check(a.Position != b.Position, "niezależna skala po rozłączeniu");
+            linked.IsChecked = true;
+            Check(a.Position == b.Position, "ponowna synchronizacja z aktywnego panelu");
+            Press(Key.D1);
+            Check(Math.Abs(a.Width * VisualTreeHelper.GetDpi(window).DpiScaleX - a.Image!.PixelWidth) < 0.01,
+                "porównanie 1:1 uwzględnia DPI");
+            var image = a.Image;
+            Press(Key.X);
+            Check(System.Windows.Controls.Grid.GetColumn(first) == 2 && a.Image == image,
+                "zamiana stron bez ponownego odczytu");
+            Press(Key.D0);
+            Check(a.Position == ComparisonPosition.Fit && b.Position == a.Position, "dopasowanie obu zdjęć");
+            Press(Key.Escape);
+            Check(!window.IsVisible && a.Image == null && b.Image == null, "Esc zwalnia obrazy porównania");
+        }
+        finally { if (window.IsVisible) window.Close(); }
     }
 
     static async Task ExerciseBatchAsync(MainWindowViewModel main)
