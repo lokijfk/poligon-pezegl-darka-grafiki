@@ -55,7 +55,7 @@ public partial class ViewWindow : Window
     {
         MonitorButton.Visibility = FullscreenMonitor.Place(this, false) > 1 ? Visibility.Visible : Visibility.Collapsed;
         Viewer.PropertyChanged += ImageChanged;
-        Reveal();
+        idle.Start();
         await Viewer.MoveAsync(0);
     }
 
@@ -86,7 +86,8 @@ public partial class ViewWindow : Window
     {
         if (Viewer.Image is not { } image) return 1;
         var dpi = VisualTreeHelper.GetDpi(Surface);
-        return Math.Min(Surface.ActualWidth * dpi.DpiScaleX / image.PixelWidth,
+        double fraction = BrokerIni.GetBroker().FullscreenFitPercent / 100.0;
+        return fraction * Math.Min(Surface.ActualWidth * dpi.DpiScaleX / image.PixelWidth,
             Surface.ActualHeight * dpi.DpiScaleY / image.PixelHeight);
     }
 
@@ -142,7 +143,6 @@ public partial class ViewWindow : Window
     /// <summary>Zmienia skalę kółkiem myszy.</summary>
     private void Wheel(object sender, MouseWheelEventArgs e)
     {
-        Reveal();
         ZoomAt(e.GetPosition(Surface), Math.Pow(1.2, e.Delta / 120.0));
     }
 
@@ -150,7 +150,7 @@ public partial class ViewWindow : Window
     private void StartDrag(object sender, MouseButtonEventArgs e)
     {
         if (Viewer.Image == null) return;
-        if (e.ClickCount == 2) { ResetZoom(!fitted); Reveal(); return; }
+        if (e.ClickCount == 2) { ResetZoom(!fitted); return; }
         if (Surface.CaptureMouse()) dragPoint = e.GetPosition(Surface);
     }
 
@@ -184,8 +184,8 @@ public partial class ViewWindow : Window
                 }
                 Close();
                 return;
-            case Key.Left: Reveal(); await Viewer.MoveAsync(-1); return;
-            case Key.Right: Reveal(); await Viewer.MoveAsync(1); return;
+            case Key.Left: await Viewer.MoveAsync(-1); return;
+            case Key.Right: await Viewer.MoveAsync(1); return;
             case Key.Delete:
                 if (!e.IsRepeat && !await Viewer.DeleteAsync() && IsLoaded) Close();
                 return;
@@ -196,7 +196,6 @@ public partial class ViewWindow : Window
             case Key.M: if (!e.IsRepeat) MoveMonitor(); break;
             default: e.Handled = false; return;
         }
-        Reveal();
     }
 
     /// <summary>Przełącza ekran z zachowaniem trybu powiększenia.</summary>
@@ -206,15 +205,22 @@ public partial class ViewWindow : Window
         ResetZoom(fitted, Zoom);
     }
 
-    /// <summary>Odsłania sterowanie po ruchu myszy.</summary>
-    private void ShowControls(object sender, MouseEventArgs e) => Reveal();
-    /// <summary>Uruchamia ponownie odliczanie czasu bezczynności.</summary>
-    private void Reveal()
+    /// <summary>Ruch myszy przywraca kursor, ale tylko górna krawędź odsłania pasek.</summary>
+    private void ShowControls(object sender, MouseEventArgs e)
     {
-        Toolbar.Visibility = Visibility.Visible;
+        UpdateToolbar(e.GetPosition(this).Y);
         Cursor = dragPoint == null ? Cursors.Arrow : Cursors.Hand;
         idle.Stop();
         idle.Start();
+    }
+
+    /// <summary>Pozostawia pasek widoczny podczas przejścia od krawędzi do przycisków.</summary>
+    internal void UpdateToolbar(double y)
+    {
+        if (dragPoint == null && y >= 0 && y <= 12)
+            Toolbar.Visibility = Visibility.Visible;
+        else if (y > Toolbar.Margin.Top + Toolbar.ActualHeight + 8)
+            Toolbar.Visibility = Visibility.Hidden;
     }
 
     /// <summary>Ukrywa sterowanie, jeśli użytkownik nie przesuwa obrazu ani nie korzysta z paska.</summary>

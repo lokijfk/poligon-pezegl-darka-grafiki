@@ -133,6 +133,14 @@ internal class BrokerIni //: IBrokerIni
         set => SetBoolValue(GetCurrentMethod(), value, "Interface");
     }
 
+    /// <summary>Procent dostępnej szerokości i wysokości przy dopasowaniu zdjęcia do ekranu.</summary>
+    public int FullscreenFitPercent
+    {
+        get => int.TryParse(GetStringValue(nameof(FullscreenFitPercent), "Interface"), out int value)
+            && value is >= 50 and <= 100 ? value : 95;
+        set => SetIntValue(nameof(FullscreenFitPercent), Math.Clamp(value, 50, 100), "Interface");
+    }
+
     /// <summary>Widoczność liczby obrazów przy nazwach katalogów.</summary>
     public bool VisibleFilesInTree
     {

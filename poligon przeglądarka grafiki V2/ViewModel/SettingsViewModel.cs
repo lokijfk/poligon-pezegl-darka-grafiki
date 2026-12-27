@@ -119,6 +119,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             OnPropertyChanged(nameof(VisibleSeparator));
             OnPropertyChanged(nameof(VisibleStatusBar));
             OnPropertyChanged(nameof(VisibleFilesInTree));
+            OnPropertyChanged(nameof(FullscreenFitPercent));
             OnPropertyChanged(nameof(DropCollor));
         }
         FilterStatus = "Odświeżanie katalogów…";
@@ -166,6 +167,13 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         get => settings.VisibleStatusBar;
         set => SetProperty(settings.VisibleStatusBar, value, settings, static (u, n) => u.VisibleStatusBar = n);
+    }
+
+    /// <summary>Rozmiar zdjęcia w trybie dopasowania, niezależny od skali 1:1.</summary>
+    public int FullscreenFitPercent
+    {
+        get => settings.FullscreenFitPercent;
+        set => SetProperty(settings.FullscreenFitPercent, value, settings, static (s, n) => s.FullscreenFitPercent = n);
     }
 
     /// <summary>Widoczność liczników zdjęć w drzewie.</summary>

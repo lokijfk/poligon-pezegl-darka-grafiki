@@ -84,6 +84,14 @@
                         <CheckBox IsChecked="{Binding Preferences.VisibleToolBar}" Content="Pasek narzędzi"/>
                         <CheckBox IsChecked="{Binding Preferences.VisibleStatusBar}" Content="Pasek stanu"/>
                         <CheckBox IsChecked="{Binding Preferences.VisibleFilesInTree}" Content="Liczba zdjęć w drzewie katalogów"/>
+                        <TextBlock Text="Dopasowanie zdjęcia do pełnego ekranu" Margin="0,12,0,4" TextWrapping="Wrap"/>
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0"
+                                       Text="{Binding Preferences.FullscreenFitPercent, StringFormat={}{0}%}"/>
+                            <Slider x:Name="FitPercentSlider" Minimum="50" Maximum="100" TickFrequency="1"
+                                    IsSnapToTickEnabled="True" Value="{Binding Preferences.FullscreenFitPercent, Mode=TwoWay}"
+                                    AutomationProperties.Name="Dopasowanie zdjęcia do pełnego ekranu w procentach"/>
+                        </DockPanel>
                     </StackPanel>
                 </Expander>
                 <Expander Header="Instalacja i aktualizacje">

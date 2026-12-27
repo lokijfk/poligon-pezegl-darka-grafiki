@@ -50,8 +50,11 @@ strzałkę raz. Po zamknięciu podglądu galeria zaznacza ostatnio oglądane zdj
 | Esc | Zamknięcie podglądu |
 | Enter | Powrót do galerii lub otwarcie okna głównego po uruchomieniu pliku z Eksploratora |
 
-Górny pasek sterowania znika po trzech sekundach bezczynności.
-Porusz myszą, aby go przywrócić.
+Pasek sterowania jest początkowo ukryty. Aby go pokazać, przesuń wskaźnik
+do górnej krawędzi ekranu. Po odsunięciu wskaźnika w dół pasek znika.
+W **Ustawienia → Wygląd** możesz zmienić dopasowanie zdjęcia od 50% do 100%
+rozmiaru dostępnego na ekranie. Domyślne 95% pozostawia niewielki margines.
+Ustawienie nie zmienia skali 1:1.
 
 ## Testy automatyczne
 

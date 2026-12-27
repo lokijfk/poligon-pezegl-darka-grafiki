@@ -235,6 +235,9 @@ internal static class Program
         var pageSettings = (FrameworkElement)vm.SelectedViewModel;
         await WaitFor(() => pageSettings.IsLoaded);
         var preferences = vm.Preferences;
+        var slider = (System.Windows.Controls.Slider)pageSettings.FindName("FitPercentSlider");
+        slider.Value = 87;
+        Check(new BrokerIni().FullscreenFitPercent == 87, "zapis dopasowania w ustawieniach");
         var inputExtensions = (System.Windows.Controls.TextBox)pageSettings.FindName("ExtensionsInput");
         var hideEmpty = (System.Windows.Controls.CheckBox)pageSettings.FindName("HideEmpty");
         var apply = (System.Windows.Controls.Button)pageSettings.FindName("ApplyFiltersButton");
@@ -276,6 +279,7 @@ internal static class Program
         vm.SelectionChangedCommand.Execute("Settings");
         preferences.VisibleStatusBar = false;
         await preferences.SaveAsync(true);
+        Check(preferences.FullscreenFitPercent == 95, "domyślne dopasowanie po resecie");
         Check(preferences.VisibleStatusBar && !preferences.HideEmpty && vm.Tree.Count == 2 &&
             vm.Tree[0].Children.Count == 1 && preferences.ExtensionText.Contains(".jpg") &&
             File.Exists(source) && File.Exists(excluded), "reset ustawień zachowuje katalogi i pliki");
@@ -298,15 +302,32 @@ internal static class Program
                     Environment.TickCount, key) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
                 window.RaiseEvent(args);
             }
-            Press(Key.D1);
             var picture = (System.Windows.Controls.Image)window.FindName("Picture");
+            var toolbar = (System.Windows.Controls.Border)window.FindName("Toolbar");
+            var backdrop = (System.Windows.Controls.Border)window.FindName("Backdrop");
+            Check(window.AllowsTransparency && backdrop.Background != null && backdrop.Opacity == 0.9 &&
+                picture.Opacity == 1, "półprzezroczyste tło i nieprzezroczysty obraz");
+            double Ratio() => Math.Max(picture.Width / window.ActualWidth, picture.Height / window.ActualHeight);
+            Check(Math.Abs(Ratio() - 0.95) < 0.001, "początkowy rozmiar 95%");
+            Check(!toolbar.IsVisible, "ukryty pasek po otwarciu podglądu");
+            window.UpdateToolbar(200);
+            Check(!toolbar.IsVisible, "ruch w środku ekranu nie odsłania paska");
+            window.UpdateToolbar(4);
+            window.UpdateToolbar(30);
+            Check(toolbar.IsVisible, "pasek dostępny przy górnej krawędzi i nad przyciskami");
+            window.UpdateToolbar(200);
+            vm.Preferences.FullscreenFitPercent = 80;
+            Press(Key.D0);
+            Check(Math.Abs(Ratio() - 0.8) < 0.001 && !toolbar.IsVisible, "regulacja dopasowania bez odsłaniania paska");
+            Press(Key.D1);
+            vm.Preferences.FullscreenFitPercent = 95;
             Check(Math.Abs(picture.Width * VisualTreeHelper.GetDpi(picture).DpiScaleX - 2) < 0.01,
                 "pełny ekran 1:1 uwzględnia skalowanie DPI");
             window.ZoomAt(new Point(1, 1), 2);
             Check(window.Zoom == 2, "powiększenie obrazu");
             Press(Key.D0);
             var initialMonitor = FullscreenMonitor.Current(window);
-            bool multiple = ((FrameworkElement)window.FindName("MonitorButton")).IsVisible;
+            bool multiple = ((FrameworkElement)window.FindName("MonitorButton")).Visibility == Visibility.Visible;
             Press(Key.M);
             await window.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
             Check(initialMonitor != 0 && (FullscreenMonitor.Current(window) != initialMonitor) == multiple,
@@ -319,6 +340,7 @@ internal static class Program
             await preview.MoveAsync(25);
             Press(Key.Right);
             await WaitFor(() => preview.Index == 100);
+            Check(!toolbar.IsVisible, "strzałki nie odsłaniają paska");
             Check(preview.Index == 100 && preview.CurrentPath == vm.Photos[100].Path,
                 "przejście ze zdjęcia 100 na 101");
             await Task.WhenAll(Enumerable.Range(0, 100).Select(_ => preview.MoveAsync(1)));
