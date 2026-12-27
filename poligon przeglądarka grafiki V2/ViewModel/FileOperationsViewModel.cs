@@ -119,6 +119,7 @@ public sealed partial class FileOperationsViewModel : ObservableObject
     {
         var changed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var extensions = settings.ImageExtensions;
+        var filter = settings.Filter;
         foreach (string path in paths)
         {
             try
@@ -127,12 +128,12 @@ public sealed partial class FileOperationsViewModel : ObservableObject
                 {
                     string result = FileOperationService.TransferFolder(path, target.Path, copy);
                     var source = tree.Find(path);
-                    var child = DirectoryService.ScanFolder(result, extensions);
-                    target.AddChild(child);
+                    var child = DirectoryService.ScanFolder(result, filter);
+                    if (filter.Show(child)) target.AddChild(child);
                     target.IsExpanded = true;
                     if (!copy && source != null)
                     {
-                        if (ContainsSelection(source)) SelectFolder(child);
+                        if (ContainsSelection(source)) SelectFolder(filter.Show(child) ? child : target);
                         Detach(source);
                     }
                 }
@@ -148,7 +149,9 @@ public sealed partial class FileOperationsViewModel : ObservableObject
         foreach (string folder in changed)
         {
             var node = folder.Equals(target.Path, StringComparison.OrdinalIgnoreCase) ? target : tree.Find(folder);
-            if (node != null) node.CountFiles = DirectoryService.CountFiles(folder, extensions);
+            if (node == null) continue;
+            node.CountFiles = DirectoryService.CountFiles(folder, filter);
+            Prune(node, filter);
         }
         if (tree.SelectedItem is TreeModel current && changed.Contains(current.Path)) reload(current);
     }
@@ -164,7 +167,17 @@ public sealed partial class FileOperationsViewModel : ObservableObject
     internal void RenameFile(Photo? photo, string newName)
     {
         if (photo == null) return;
-        try { PhotoHelper.Rename(photo, SafeFiles.Rename(photo.Path, newName, false)); }
+        try
+        {
+            PhotoHelper.Rename(photo, SafeFiles.Rename(photo.Path, newName, false));
+            var filter = settings.Filter;
+            if (!filter.AllowsFile(photo.Path) && tree.SelectedItem is TreeModel current)
+            {
+                current.CountFiles = DirectoryService.CountFiles(current.Path, filter);
+                Prune(current, filter);
+                reload(tree.SelectedItem);
+            }
+        }
         catch (Exception ex) { Report(ex, "Błąd zmiany nazwy pliku"); }
     }
 
@@ -197,8 +210,9 @@ public sealed partial class FileOperationsViewModel : ObservableObject
         }
         if (changed && tree.SelectedItem is TreeModel current)
         {
-            current.CountFiles = DirectoryService.CountFiles(current.Path, settings.ImageExtensions);
+            current.CountFiles = DirectoryService.CountFiles(current.Path, settings.Filter);
             gallery.UpdateCount(current.CountFiles);
+            Prune(current, settings.Filter);
         }
     }
 
@@ -208,7 +222,7 @@ public sealed partial class FileOperationsViewModel : ObservableObject
         try
         {
             string path = FileOperationService.CreateFolder(parent.Path);
-            var child = DirectoryService.ScanFolder(path, settings.ImageExtensions);
+            var child = DirectoryService.ScanFolder(path, settings.Filter);
             parent.AddChild(child);
             parent.IsExpanded = true;
             return child;
@@ -245,11 +259,31 @@ public sealed partial class FileOperationsViewModel : ObservableObject
             if (node.Parent == null) tree.RenameRoot(oldPath, target);
             node.Name = newName;
             node.Path = target;
+            var filter = settings.Filter;
+            var updated = DirectoryService.ScanFolder(target, filter);
+            node.CountFiles = updated.CountFiles;
             node.Children.Clear();
-            node.Addchild(DirectoryService.ScanFolder(target, settings.ImageExtensions).Children);
-            if (selected) SelectFolder(node);
+            node.Addchild(updated.Children);
+            if (!filter.Show(node)) Prune(node, filter);
+            else if (selected) SelectFolder(node);
         }
         catch (Exception ex) { Report(ex, "Błąd zmiany nazwy folderu"); }
+    }
+
+    /// <summary>Ukrywa pustą gałąź bez usuwania zapisanego katalogu głównego.</summary>
+    private void Prune(TreeModel node, BrowsingFilter filter)
+    {
+        if (filter.Show(node)) return;
+        bool selected = ContainsSelection(node);
+        TreeModel? visible = node;
+        while (visible != null && !filter.Show(visible))
+        {
+            var parent = visible.Parent;
+            if (parent == null) tree.Tree.Remove(visible);
+            else parent.Children.Remove(visible);
+            visible = parent;
+        }
+        if (selected) SelectFolder(visible);
     }
 
     /// <summary>Odłącza węzeł od rodzica lub usuwa go z listy korzeni.</summary>
@@ -259,6 +293,7 @@ public sealed partial class FileOperationsViewModel : ObservableObject
         {
             parent.Children.Remove(node);
             if (parent.Children.Count == 0) parent.IsExpanded = false;
+            Prune(parent, settings.Filter);
         }
         else tree.RemoveRoot(node.Path);
     }

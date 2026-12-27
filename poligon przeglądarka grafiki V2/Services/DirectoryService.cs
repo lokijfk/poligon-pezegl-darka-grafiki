@@ -11,11 +11,13 @@ internal static class DirectoryService
     /// <param name="path">Ścieżka katalogu źródłowego.</param>
     /// <param name="extensions">Rozszerzenia z kropką, porównywane bez rozróżniania wielkości liter.</param>
     /// <returns>Liczba obrazów w katalogu lub zero, jeśli katalog nie istnieje.</returns>
-    internal static int CountFiles(string path, string[] extensions)
+    internal static int CountFiles(string path, string[] extensions) => CountFiles(path, new BrowsingFilter(extensions));
+
+    /// <summary>Liczy tylko zdjęcia widoczne zgodnie z bieżącymi ustawieniami.</summary>
+    internal static int CountFiles(string path, BrowsingFilter filter)
     {
-        if (!Directory.Exists(path)) return 0;
-        return Directory.EnumerateFiles(path)
-            .Count(file => extensions.Contains(Path.GetExtension(file), StringComparer.OrdinalIgnoreCase));
+        if (!filter.AllowsFolder(path) || !Directory.Exists(path)) return 0;
+        return Directory.EnumerateFiles(path).Count(filter.AllowsFile);
     }
 
     /// <summary>Buduje drzewo katalogów z lokalnymi licznikami, pomijając dowiązania do podkatalogów.</summary>
@@ -24,11 +26,16 @@ internal static class DirectoryService
     /// <param name="token">Token anulowania bieżącej operacji.</param>
     /// <returns>Korzeń z podkatalogami i liczbą obrazów w każdym z nich.</returns>
     /// <exception cref="System.OperationCanceledException">Anulowano skanowanie.</exception>
-    internal static TreeModel ScanFolder(string path, string[] extensions, CancellationToken token = default)
+    internal static TreeModel ScanFolder(string path, string[] extensions, CancellationToken token = default) =>
+        ScanFolder(path, new BrowsingFilter(extensions), token);
+
+    /// <summary>Pomija wykluczone katalogi przed wejściem do nich, a puste gałęzie po sprawdzeniu potomków.</summary>
+    internal static TreeModel ScanFolder(string path, BrowsingFilter filter, CancellationToken token = default)
     {
         token.ThrowIfCancellationRequested();
         var directory = new DirectoryInfo(path);
         var node = new TreeModel { Name = directory.Name, Path = path };
+        if (!filter.AllowsFolder(path)) return node;
         try
         {
             int count = 0;
@@ -37,10 +44,11 @@ internal static class DirectoryService
                 token.ThrowIfCancellationRequested();
                 if (entry is DirectoryInfo sub)
                 {
-                    if (sub.LinkTarget == null && BrokerFile.AtrDir(sub.FullName))
-                        node.AddChild(ScanFolder(sub.FullName, extensions, token));
+                    if (!filter.AllowsFolder(sub.FullName) || sub.LinkTarget != null || !BrokerFile.AtrDir(sub.FullName)) continue;
+                    var child = ScanFolder(sub.FullName, filter, token);
+                    if (filter.Show(child)) node.AddChild(child);
                 }
-                else if (extensions.Contains(entry.Extension, StringComparer.OrdinalIgnoreCase))
+                else if (filter.AllowsFile(entry.FullName))
                     count++;
             }
             node.CountFiles = count;

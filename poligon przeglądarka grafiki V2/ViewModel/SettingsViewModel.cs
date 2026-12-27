@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using poligon_pezeglądarka_grafiki.Model;
 using poligon_pezeglądarka_grafiki.Services;
 using System.IO;
+using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Reflection;
 using System.Windows;
@@ -16,7 +17,114 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <summary>Źródło ustawień użytkownika.</summary>
     private readonly BrokerIni settings;
     /// <summary>Wiąże panel preferencji z konfiguracją programu.</summary>
-    internal SettingsViewModel(BrokerIni settings) => this.settings = settings;
+    internal SettingsViewModel(BrokerIni settings, Func<bool, Task> refresh)
+    {
+        this.settings = settings;
+        this.refresh = refresh;
+        LoadFilters();
+    }
+
+    /// <summary>Odświeża drzewo, a po resecie także motyw i sortowanie.</summary>
+    private readonly Func<bool, Task> refresh;
+
+    /// <summary>Lista rozszerzeń edytowana przed zatwierdzeniem.</summary>
+    [ObservableProperty] private string extensionText = string.Empty;
+    /// <summary>Ukrywa gałęzie bez pasujących zdjęć.</summary>
+    [ObservableProperty] private bool hideEmpty;
+    /// <summary>Komunikat o walidacji lub wyniku zapisu.</summary>
+    [ObservableProperty] private string filterStatus = string.Empty;
+    /// <summary>Katalogi wyłączone razem z całą zawartością.</summary>
+    public ObservableCollection<string> ExcludedFolders { get; } = [];
+    /// <summary>Wykluczenia poszczególnych zdjęć według pełnej ścieżki.</summary>
+    public ObservableCollection<string> ExcludedFiles { get; } = [];
+
+    /// <summary>Usuwa komunikat o zapisie po zmianie listy formatów.</summary>
+    partial void OnExtensionTextChanged(string value) => FilterStatus = string.Empty;
+
+    /// <summary>Usuwa komunikat po zmianie widoczności pustych gałęzi.</summary>
+    partial void OnHideEmptyChanged(bool value) => FilterStatus = string.Empty;
+
+    /// <summary>Przywraca ostatnio zapisane wartości formularza.</summary>
+    [RelayCommand]
+    private void LoadFilters()
+    {
+        ExtensionText = settings.Extension;
+        HideEmpty = settings.HideEmpty;
+        ExcludedFolders.Clear();
+        ExcludedFiles.Clear();
+        foreach (var path in settings.Exclusions("PathFolderExcluded")) ExcludedFolders.Add(path);
+        foreach (var path in settings.Exclusions("PathFileExcluded")) ExcludedFiles.Add(path);
+        FilterStatus = string.Empty;
+    }
+
+    /// <summary>Dodaje pełne ścieżki, pomijając powtarzające się wpisy.</summary>
+    internal void Exclude(IEnumerable<string> paths, bool folders)
+    {
+        var list = folders ? ExcludedFolders : ExcludedFiles;
+        foreach (var path in paths)
+        {
+            string full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+            if (!list.Contains(full, StringComparer.OrdinalIgnoreCase)) list.Add(full);
+        }
+        FilterStatus = string.Empty;
+    }
+
+    /// <summary>Przywraca katalog do przeglądania po zatwierdzeniu formularza.</summary>
+    [RelayCommand]
+    private void IncludeFolder(string path)
+    {
+        ExcludedFolders.Remove(path);
+        FilterStatus = string.Empty;
+    }
+
+    /// <summary>Przywraca plik do przeglądania po zatwierdzeniu formularza.</summary>
+    [RelayCommand]
+    private void IncludeFile(string path)
+    {
+        ExcludedFiles.Remove(path);
+        FilterStatus = string.Empty;
+    }
+
+    /// <summary>Sprawdza i zapisuje wszystkie filtry jako jedną zmianę.</summary>
+    [RelayCommand]
+    private Task ApplyFiltersAsync() => SaveAsync(false);
+
+    /// <summary>Pyta o zgodę na przywrócenie preferencji z pliku domyślnego.</summary>
+    [RelayCommand]
+    private async Task ResetPreferencesAsync()
+    {
+        if (MessageBox.Show("Przywrócić domyślne filtry, sortowanie, motyw i paski interfejsu? " +
+            "Wykluczenia zostaną wyczyszczone. Lista przeglądanych katalogów, położenie okna i pliki pozostaną bez zmian.",
+            "Przywracanie ustawień", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No)
+            == MessageBoxResult.Yes) await SaveAsync(true);
+    }
+
+    /// <summary>Aktualizuje widoki dopiero po poprawnym zapisie pliku INI.</summary>
+    internal async Task SaveAsync(bool reset)
+    {
+        try
+        {
+            if (reset) settings.RestorePreferences();
+            else settings.SaveFilter(ExtensionText, HideEmpty, ExcludedFolders, ExcludedFiles);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            FilterStatus = "Nie zapisano zmian. " + ex.Message;
+            return;
+        }
+        LoadFilters();
+        if (reset)
+        {
+            OnPropertyChanged(nameof(VisibleToolBar));
+            OnPropertyChanged(nameof(VisibleSeparator));
+            OnPropertyChanged(nameof(VisibleStatusBar));
+            OnPropertyChanged(nameof(VisibleFilesInTree));
+            OnPropertyChanged(nameof(DropCollor));
+        }
+        FilterStatus = "Odświeżanie katalogów…";
+        await refresh(reset);
+        FilterStatus = reset ? "Przywrócono ustawienia domyślne." : "Filtry zostały zapisane.";
+    }
 
     /// <summary>Bieżący katalog roboczy procesu.</summary>
     public string ActualPath => Directory.GetCurrentDirectory();

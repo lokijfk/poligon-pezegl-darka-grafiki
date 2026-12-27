@@ -210,5 +210,54 @@ internal static class Program
         await Task.Delay(150);
         Check(vm.Lock == Marker.End && vm.Photos.Count == 0 && vm.FileLoaded == 0,
             "anulowanie po opuszczeniu galerii");
+
+        vm.SelectionChangedCommand.Execute("Settings");
+        var pageSettings = (FrameworkElement)vm.SelectedViewModel;
+        await WaitFor(() => pageSettings.IsLoaded);
+        var preferences = vm.Preferences;
+        var inputExtensions = (System.Windows.Controls.TextBox)pageSettings.FindName("ExtensionsInput");
+        var hideEmpty = (System.Windows.Controls.CheckBox)pageSettings.FindName("HideEmpty");
+        var apply = (System.Windows.Controls.Button)pageSettings.FindName("ApplyFiltersButton");
+        Check(apply.Command == preferences.ApplyFiltersCommand, "polecenie zapisu filtrów");
+        inputExtensions.Text = "*.png";
+        await preferences.ApplyFiltersCommand.ExecuteAsync(null);
+        Check(preferences.FilterStatus.StartsWith("Nie zapisano") && vm.Tree.Count == 2,
+            "błędny filtr nie zmienia widoku");
+        inputExtensions.Text = "PNG, .png";
+        hideEmpty.IsChecked = true;
+        string excluded = Path.Combine(large.Path, "żółć;test=2.png");
+        File.Copy(source, excluded);
+        preferences.Exclude([excluded, excluded], false);
+        preferences.Exclude([small.Path], true);
+        await preferences.ApplyFiltersCommand.ExecuteAsync(null);
+        var saved = new BrokerIni();
+        Check(saved.HideEmpty && saved.Extension == ".png" && !saved.Filter.AllowsFile(excluded)
+            && !saved.Filter.AllowsFolder(small.Path) && saved.Exclusions("PathFileExcluded").Length == 1,
+            "ponowny odczyt filtrów z INI i ścieżka ze średnikiem");
+        Check(vm.Tree.Count == 1 && vm.Tree[0].CountFiles == 251 && vm.FolderTree.Roots.Length == 2,
+            "wykluczenia zachowują korzenie i aktualizują liczniki");
+        Open(vm.Tree[0]);
+        await WaitFor(() => vm.Lock == Marker.Unlock);
+        Check(vm.FilesToLoad == 251 && !vm.Photos.Any(p => p.Path == excluded), "filtry w galerii");
+        vm.SelectionChangedCommand.Execute("Settings");
+        preferences.IncludeFolderCommand.Execute(small.Path);
+        preferences.IncludeFileCommand.Execute(excluded);
+        await preferences.ApplyFiltersCommand.ExecuteAsync(null);
+        Check(vm.Tree.Count == 2 && vm.Tree[0].Children.Count == 0 && vm.Tree[1].CountFiles == 252,
+            "cofnięcie wykluczeń oraz ukrycie pustej gałęzi");
+        Open(vm.Tree[0]);
+        await WaitFor(() => vm.Lock == Marker.End);
+        vm.Files.Transfer([source], vm.Tree[1], false);
+        Check(vm.Tree.Count == 1 && vm.FolderTree.Roots.Length == 2 && vm.Photos.Count == 0,
+            "przeniesienie ostatniego zdjęcia ukrywa pusty korzeń bez usuwania ustawień");
+        File.Move(Path.Combine(large.Path, Path.GetFileName(source)), source);
+        await vm.MenuRefreshCommand.ExecuteAsync(null);
+        Check(vm.Tree.Count == 2, "odświeżenie przywraca katalog po dodaniu zdjęcia");
+        vm.SelectionChangedCommand.Execute("Settings");
+        preferences.VisibleStatusBar = false;
+        await preferences.SaveAsync(true);
+        Check(preferences.VisibleStatusBar && !preferences.HideEmpty && vm.Tree.Count == 2 &&
+            vm.Tree[0].Children.Count == 1 && preferences.ExtensionText.Contains(".jpg") &&
+            File.Exists(source) && File.Exists(excluded), "reset ustawień zachowuje katalogi i pliki");
     }
 }

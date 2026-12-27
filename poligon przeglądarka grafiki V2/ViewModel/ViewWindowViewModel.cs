@@ -141,45 +141,21 @@ public partial class ViewWindowViewModel : ObservableObject
     /// <summary>Buduje listę plików do nawigacji w katalogu.</summary>
     private void LoadFiles(string path)
     {
+        string fullPath = Path.GetFullPath(path);
+        string? folder = Path.GetDirectoryName(fullPath);
+        var filter = BrokerIni.GetBroker().Filter;
+        if (folder != null && filter.AllowsFolder(folder) && filter.AllowsFile(fullPath))
+            ImagePaths.AddRange(Directory.EnumerateFiles(folder).Where(filter.AllowsFile));
 
-        //if ((path == null) || (!Directory.Exists(path))) return;
-        var p = Path.GetDirectoryName(path);
-        if ((path != null) && (Directory.Exists(p)))
+        // Plik otwarty bezpośrednio w systemie można obejrzeć bez ujawniania reszty wykluczonej gałęzi.
+        currentImageIndex = ImagePaths.FindIndex(x => x.Equals(fullPath, StringComparison.OrdinalIgnoreCase));
+        if (currentImageIndex < 0)
         {
-            //Debug.WriteLine("katalog istnieje");
-            //string pattern = @"\.(jpg|bmp|png)";
-            string[] patternArray = [".jpg", ".jpeg",".bmp",".png",".webp"];
-            //tu wprowadzić poprawki zgodnie ze zmianami z VM
-            //List<string> files = [.. Directory.GetFiles(p).Where(f => patternArray.Contains(new FileInfo(f).Extension.ToLower()))];
-            List<string> files = [.. Directory.GetFiles(p).Where(f => patternArray.Contains(System.IO.Path.GetExtension(f).ToLower()))];
-            //var imFiles = Directory.EnumerateFiles(p);
-            //Match m;
-            //foreach (var item in imFiles.Select((value, i) => (value, i)))
-            ImagePaths.AddRange(files);
-            currentImageIndex = ImagePaths.FindIndex(x => x == path);
-            /*
-            foreach (var item in files)
-            {
-                string currentFile = item;
-               // string ext = System.IO.Path.GetExtension(currentFile);
-                //m = Regex.Match(ext, pattern, RegexOptions.IgnoreCase);
-                //if (m.Success)//jeżeli rozszeżenia jest jednym z obsługiwanych to dodaje plik do listy  plików
-                //{
-                    ImagePaths.Add(currentFile);
-                    if (currentFile == path)// jeżeli dodany plik ma taką samąścieżkęjak ten na wejściu to zapisujemy jego insex z ImagePaths
-                    {
-                        //currentImageIndex = item.i;
-                        currentImageIndex = ImagePaths.FindIndex(x => x == path);
-                        //Debug.WriteLine("index z listy:"+ currentImageIndex+" , index kolejny z for: "+ item.i);
-                        // tego nie jestem pewien, zepisuje kolejn¹ liczbê a nie indeks z listy
-                    }
-                //}
-            }
-            */
+            ImagePaths.Clear();
+            ImagePaths.Add(fullPath);
+            currentImageIndex = 0;
         }
     }
-
-
     /// <summary>Wyszukuje okno powiązane z podglądem.</summary>
     private Window GetWindow()
     {

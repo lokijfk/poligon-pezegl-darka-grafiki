@@ -14,9 +14,9 @@ namespace poligon_pezeglądarka_grafiki.ViewModel;
 /// <param name="Folder">Ścieżka katalogu źródłowego.</param>
 /// <param name="Sort">Kryterium sortowania zdjęć.</param>
 /// <param name="Direction">Kierunek sortowania zdjęć.</param>
-/// <param name="Extensions">Rozszerzenia z kropką, porównywane bez rozróżniania wielkości liter.</param>
+/// <param name="Filter">Reguły widoczności katalogów i zdjęć.</param>
 /// <param name="Paged">Określa, czy po pierwszej stronie czekać na żądania widoku.</param>
-internal sealed record GalleryRequest(string Folder, string Sort, string Direction, string[] Extensions, bool Paged);
+internal sealed record GalleryRequest(string Folder, string Sort, string Direction, BrowsingFilter Filter, bool Paged);
 
 /// <summary>Zarządza asynchronicznym ładowaniem stron zdjęć i pamięcią miniatur.</summary>
 public sealed partial class GalleryViewModel : ObservableObject
@@ -131,7 +131,7 @@ public sealed partial class GalleryViewModel : ObservableObject
             if (request != null)
             {
                 var files = await BrokerFile.ReadGalleryAsync(request.Folder, request.Sort,
-                    request.Direction, request.Extensions, token);
+                    request.Direction, request.Filter, token);
                 token.ThrowIfCancellationRequested();
                 galleryFiles = files;
                 FilesToLoad = files.Length;

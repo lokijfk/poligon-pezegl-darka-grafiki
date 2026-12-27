@@ -2,6 +2,7 @@
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
+using System.Text.Json;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Media;
@@ -139,12 +140,58 @@ internal class BrokerIni //: IBrokerIni
         set => SetBoolValue(GetCurrentMethod(), value, "Interface");
     }
 
-    /*
-    public bool OnlyFoldersWithFiles
+    /// <summary>Wczytuje także starsze listy ścieżek oddzielone średnikami.</summary>
+    internal string[] Exclusions(string key)
     {
-        get => GetBoolValue(GetCurrentMethod(), "Interface");
-        set => SetBoolValue(GetCurrentMethod(), value, "Interface");
-    }*/
+        string raw = iniFile.GetValue("Folders", key);
+        if (!raw.StartsWith('['))
+            return raw.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        try
+        {
+            return JsonSerializer.Deserialize<string[]>(raw)?
+                .Where(path => !string.IsNullOrWhiteSpace(path) && Path.IsPathFullyQualified(path)).ToArray() ?? [];
+        }
+        catch (JsonException) { return []; }
+    }
+
+    /// <summary>Określa, czy ukrywać gałęzie bez zdjęć.</summary>
+    internal bool HideEmpty => bool.TryParse(iniFile.GetValue("Interface", "OnlyFoldersWithFiles"), out bool hide) && hide;
+
+    /// <summary>Tworzy migawkę reguł do bezpiecznego odczytu poza wątkiem interfejsu.</summary>
+    internal BrowsingFilter Filter => new(ImageExtensions, Exclusions("PathFolderExcluded"), Exclusions("PathFileExcluded"), HideEmpty);
+
+    /// <summary>Zapisuje reguły przeglądania, zachowując średniki i znaki narodowe w ścieżkach.</summary>
+    internal void SaveFilter(string extensions, bool hideEmpty, IEnumerable<string> folders, IEnumerable<string> files)
+    {
+        string normalized = BrowsingFilter.NormalizeExtensions(extensions);
+        iniFile.Update(copy =>
+        {
+            copy.SetValue("General", "Extension", normalized);
+            copy.SetValue("Interface", "OnlyFoldersWithFiles", hideEmpty.ToString());
+            copy.SetValue("Folders", "PathFolderExcluded", JsonSerializer.Serialize(folders));
+            copy.SetValue("Folders", "PathFileExcluded", JsonSerializer.Serialize(files));
+        });
+    }
+
+    /// <summary>Przywraca preferencje z konfiguracji dostarczonej z programem, zachowując katalogi użytkownika i geometrię okna.</summary>
+    internal void RestorePreferences()
+    {
+        string path = Path.Combine(AppContext.BaseDirectory, "Config", "default.ini");
+        if (!File.Exists(path)) throw new FileNotFoundException("Brak pliku Config/default.ini.");
+        var defaults = new IniFile(path);
+        iniFile.Update(copy =>
+        {
+            foreach (string section in new[] { "Interface", "Sortowanie", "Color" })
+            {
+                var values = defaults.GetSection(section) ?? throw new IOException($"Brak sekcji {section} w pliku domyślnym.");
+                foreach (var (key, value) in values) copy.SetValue(section, key, value);
+            }
+            copy.SetValue("General", "Extension", BrowsingFilter.NormalizeExtensions(defaults.GetValue("General", "Extension")));
+            copy.SetValue("Folders", "PathFolderExcluded", "[]");
+            copy.SetValue("Folders", "PathFileExcluded", "[]");
+            copy.SetValue("Interface", "OnlyFoldersWithFiles", defaults.GetValue("Interface", "OnlyFoldersWithFiles"));
+        });
+    }
 
     #endregion interface
 

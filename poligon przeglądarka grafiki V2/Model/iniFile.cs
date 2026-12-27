@@ -270,6 +270,22 @@ internal class IniFile //: IDisposable
         return string.Empty;
     }
 
+    /// <summary>Zapisuje grupę zmian do pliku tymczasowego. Po udanej podmianie aktualizuje pamięć.</summary>
+    internal void Update(Action<IniFile> change)
+    {
+        if (ReadOnly) throw new IOException("Konfiguracja jest tylko do odczytu.");
+        var copy = new IniFile { ReadOnly = true };
+        copy.ApplyDefaults(this);
+        change(copy);
+        SafeFiles.Write(iniPath, stream =>
+        {
+            using var writer = new StreamWriter(stream, leaveOpen: true);
+            foreach (string line in copy.IniToArray()) writer.WriteLine(line);
+        });
+        ListAdw.Clear();
+        ApplyDefaults(copy);
+    }
+
     /// <summary>Uzupełnia brakujące ustawienia bez zastępowania wartości użytkownika.</summary>
     internal void ApplyDefaults(IniFile defaults)
     {

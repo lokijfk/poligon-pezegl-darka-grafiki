@@ -77,7 +77,7 @@ public partial class MainWindowViewModel : ObservableObject
     public MainWindowViewModel(string path)
     {
         FolderTree = new(settings);
-        Preferences = new(settings);
+        Preferences = new(settings, RefreshPreferencesAsync);
         Shell = new(settings);
         Files = new(FolderTree, GalleryState, settings, ReloadFileList);
         GalleryState.PropertyChanged += (_, e) => OnPropertyChanged(e.PropertyName);
@@ -85,7 +85,21 @@ public partial class MainWindowViewModel : ObservableObject
         Initialize(path);
     }
 
-    /// <summary>Odtwarza sortowanie i widok oraz uruchamia wczytywanie katalogów.</summary>
+    /// <summary>Stosuje zapisane preferencje i odtwarza widoczne katalogi.</summary>
+    private async Task RefreshPreferencesAsync(bool reset)
+    {
+        if (reset)
+        {
+            Shell.DarkMode = settings.SwitchToggleButton;
+            MenuSort.Clear();
+            LoadSortOptions(settings.Sortowaniekryterium, settings.Sortowaniekierunek);
+        }
+        StartGallery(null);
+        await FolderTree.RefreshAsync();
+        if (SelectedView is not ("Welcome" or "Settings")) ReloadFileList(SelectedItem);
+    }
+
+    /// <summary>Odtwarza widok, sortowanie oraz zaznaczenie przy uruchomieniu programu.</summary>
     private void Initialize(string path)
     {
         LoadSortOptions(settings.Sortowaniekryterium, settings.Sortowaniekierunek);
@@ -145,7 +159,11 @@ public partial class MainWindowViewModel : ObservableObject
 
     /// <summary>Ponownie wczytuje zaznaczony katalog.</summary>
     [RelayCommand]
-    private void MenuRefresh() => ReloadFileList(SelectedItem);
+    private async Task MenuRefreshAsync()
+    {
+        if (settings.HideEmpty) await RefreshPreferencesAsync(false);
+        else ReloadFileList(SelectedItem);
+    }
 
     /// <summary>Zaznacza wszystkie wczytane zdjęcia lub czyści pełne zaznaczenie.</summary>
     [RelayCommand]
@@ -211,14 +229,23 @@ public partial class MainWindowViewModel : ObservableObject
     private void StartGallery(string? path)
     {
         GalleryRequest? request = string.IsNullOrWhiteSpace(path) || SelectedView is "Welcome" or "Settings"
-            ? null : new(path, settings.Sortowaniekryterium, settings.Sortowaniekierunek, settings.ImageExtensions, SelectedView == "Gallery");
+            ? null : new(path, settings.Sortowaniekryterium, settings.Sortowaniekierunek, settings.Filter, SelectedView == "Gallery");
         GalleryState.Start(request, SelectedItem);
     }
 
     /// <summary>Dodaje katalog do listy przeglądanych korzeni.</summary>
     public bool AddRootFolderToTree(string folder) => FolderTree.AddRoot(folder);
     /// <summary>Usuwa katalog z listy przeglądania bez zmian na dysku.</summary>
-    public void RemoveFolder(string folder) => FolderTree.RemoveRoot(folder);
+    public void RemoveFolder(string folder)
+    {
+        FolderTree.RemoveRoot(folder);
+        if (SelectedItem != null && FolderTree.Find(SelectedItem.Path) == null)
+        {
+            SelectedItem = null;
+            FolderTree.SelectedPath = string.Empty;
+            StartGallery(null);
+        }
+    }
     /// <summary>Zatrzymuje ładowanie zdjęć i drzewa przed zamknięciem okna.</summary>
     public void StopLoading()
     {

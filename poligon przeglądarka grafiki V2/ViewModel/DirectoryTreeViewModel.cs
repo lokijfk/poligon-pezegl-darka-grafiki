@@ -12,7 +12,7 @@ public sealed partial class DirectoryTreeViewModel : ObservableObject, IDisposab
     /// <summary>Ustawienia katalogów i rozszerzeń obrazów.</summary>
     private readonly BrokerIni settings;
     /// <summary>Wspólne źródło anulowania skanów na czas życia drzewa.</summary>
-    private readonly CancellationTokenSource treeLifetime = new();
+    private CancellationTokenSource treeLifetime = new();
 
     /// <summary>Wiąże drzewo z ustawieniami użytkownika.</summary>
     internal DirectoryTreeViewModel(BrokerIni settings) => this.settings = settings;
@@ -23,7 +23,7 @@ public sealed partial class DirectoryTreeViewModel : ObservableObject, IDisposab
     [ObservableProperty] private TreeModel? selectedItem;
 
     /// <summary>Ścieżki korzeni odczytane z ustawień, bez pustych wpisów.</summary>
-    private string[] Roots => settings.PathFolderTree.Split(';', StringSplitOptions.RemoveEmptyEntries);
+    public string[] Roots => settings.PathFolderTree.Split(';', StringSplitOptions.RemoveEmptyEntries);
     /// <summary>Określa, czy użytkownik nie dodał jeszcze żadnego katalogu.</summary>
     public bool FirstAdd => Roots.Length == 0;
     /// <summary>Ścieżka zapamiętana do odtworzenia zaznaczenia przy następnym uruchomieniu.</summary>
@@ -44,15 +44,19 @@ public sealed partial class DirectoryTreeViewModel : ObservableObject, IDisposab
         if (string.IsNullOrWhiteSpace(folder) || Roots.Contains(folder, StringComparer.OrdinalIgnoreCase))
             return false;
         settings.PathFolderTree = string.Join(";", Roots.Append(folder));
+        OnPropertyChanged(nameof(Roots));
         OnPropertyChanged(nameof(FirstAdd));
         _ = AddTreeAsync(folder, null, treeLifetime.Token);
         return true;
     }
 
     /// <summary>Aktualizuje zapisaną ścieżkę korzenia po zmianie nazwy na dysku.</summary>
-    internal void RenameRoot(string source, string destination) =>
+    internal void RenameRoot(string source, string destination)
+    {
         settings.PathFolderTree = string.Join(";", Roots.Select(path =>
             path.Equals(source, StringComparison.OrdinalIgnoreCase) ? destination : path));
+        OnPropertyChanged(nameof(Roots));
+    }
 
     /// <summary>Usuwa korzeń z widoku i ustawień, pozostawiając katalog na dysku.</summary>
     public void RemoveRoot(string folder)
@@ -61,6 +65,7 @@ public sealed partial class DirectoryTreeViewModel : ObservableObject, IDisposab
             !path.Equals(folder, StringComparison.OrdinalIgnoreCase)));
         var root = Tree.FirstOrDefault(node => node.Path.Equals(folder, StringComparison.OrdinalIgnoreCase));
         if (root != null) Tree.Remove(root);
+        OnPropertyChanged(nameof(Roots));
         OnPropertyChanged(nameof(FirstAdd));
     }
 
@@ -76,6 +81,22 @@ public sealed partial class DirectoryTreeViewModel : ObservableObject, IDisposab
     }
 
     /// <summary>Wczytuje zapisane korzenie po kolei i odtwarza zaznaczenie.</summary>
+    internal async Task RefreshAsync()
+    {
+        string path = SelectedItem?.Path ?? SelectedPath;
+        treeLifetime.Cancel();
+        treeLifetime.Dispose();
+        treeLifetime = new();
+        var token = treeLifetime.Token;
+        SelectedItem = null;
+        Tree.Clear();
+        if (!settings.Filter.AllowsFolder(path)) SelectedPath = string.Empty;
+        await BuildTreeAsync(path);
+        if (!token.IsCancellationRequested && SelectedItem == null && SelectedPath == path)
+            SelectedPath = string.Empty;
+    }
+
+    /// <summary>Odczytuje korzenie i próbuje odtworzyć zaznaczenie.</summary>
     internal async Task BuildTreeAsync(string? initialPath)
     {
         var token = treeLifetime.Token;
@@ -91,8 +112,9 @@ public sealed partial class DirectoryTreeViewModel : ObservableObject, IDisposab
     {
         try
         {
-            var extensions = settings.ImageExtensions;
-            var root = await Task.Run(() => DirectoryService.ScanFolder(path, extensions, token), token);
+            var filter = settings.Filter;
+            var root = await Task.Run(() => DirectoryService.ScanFolder(path, filter, token), token);
+            if (!filter.Show(root)) return;
             if (token.IsCancellationRequested || !Roots.Contains(path, StringComparer.OrdinalIgnoreCase) ||
                 Tree.Any(item => item.Path.Equals(path, StringComparison.OrdinalIgnoreCase))) return;
             if (SelectedItem == null && !string.IsNullOrEmpty(initialPath))

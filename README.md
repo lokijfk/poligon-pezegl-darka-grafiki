@@ -12,6 +12,24 @@ Od wersji V2 program jest pisany przy użyciu Codex.
 	* zapis/odczyt ustawień do pliku ini - plik ustawień domyślnych
 	* interakcje między widokami - kopiowanie, przenoszenie, drag&drop,usuwanie do kosza i permanentne
 
+## Ustawienia przeglądania
+
+W panelu **Ustawienia → Filtry zdjęć i katalogów** wpisz rozszerzenia, np.
+`jpg, jpeg, png`. Wielkość liter i kropka przed rozszerzeniem są opcjonalne.
+Wyświetlenie obrazu wymaga obsługi danego formatu przez dekoder w systemie.
+
+- **Wyklucz katalog** ukrywa całą gałąź. **Wyklucz pliki** ukrywa wyłącznie
+  wybrane ścieżki. Wykluczenia nie usuwają plików ani nie blokują ich otwarcia
+  bezpośrednio z Eksploratora Windows.
+- **Ukryj katalogi bez zdjęć** zachowuje katalogi prowadzące do widocznych
+  zdjęć w podkatalogach. Licznik przy nazwie pokazuje zdjęcia bezpośrednio
+  w danym katalogu. Ukryte korzenie nadal są na liście **Przeglądane katalogi**.
+- **Zastosuj filtry** zapisuje reguły w pliku INI i ponownie skanuje drzewo.
+  **Cofnij zmiany filtrów** wczytuje ostatnio zapisane reguły.
+- **Przywróć ustawienia domyślne** po potwierdzeniu resetuje filtry,
+  wykluczenia, wygląd, widok i sortowanie. Zachowuje listę przeglądanych
+  katalogów, rozmiar i położenie okna oraz informacje o instalacji.
+
 ## Testy automatyczne
 
 Do uruchomienia testów potrzebny jest Windows z SDK .NET obsługującym

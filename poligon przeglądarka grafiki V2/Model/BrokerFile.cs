@@ -133,14 +133,19 @@ internal class BrokerFile
     /// <param name="token">Token anulowania bieżącej operacji.</param>
     /// <returns>Metadane wszystkich pasujących plików w kolejności wyświetlania.</returns>
     public static Task<FileInfo[]> ReadGalleryAsync(string folder, string sort, string direction,
-        string[] extensions, CancellationToken token) => Task.Run(() =>
+        string[] extensions, CancellationToken token) =>
+        ReadGalleryAsync(folder, sort, direction, new BrowsingFilter(extensions), token);
+
+    /// <summary>Odczytuje zdjęcia z uwzględnieniem wykluczeń katalogów i pojedynczych plików.</summary>
+    internal static Task<FileInfo[]> ReadGalleryAsync(string folder, string sort, string direction,
+        BrowsingFilter filter, CancellationToken token) => Task.Run(() =>
     {
-        var allowed = new HashSet<string>(extensions, StringComparer.OrdinalIgnoreCase);
+        if (!filter.AllowsFolder(folder)) return Array.Empty<FileInfo>();
         var files = new List<FileInfo>();
         foreach (var file in new DirectoryInfo(folder).EnumerateFiles())
         {
             token.ThrowIfCancellationRequested();
-            if (allowed.Contains(file.Extension)) files.Add(file);
+            if (filter.AllowsFile(file.FullName)) files.Add(file);
         }
 
         bool descending = direction == "Malejąco";

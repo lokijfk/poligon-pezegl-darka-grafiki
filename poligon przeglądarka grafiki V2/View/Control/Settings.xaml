@@ -1,211 +1,110 @@
 ﻿<UserControl x:Class="poligon_pezeglądarka_grafiki.View.Control.Settings"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
-             xmlns:local="clr-namespace:poligon_pezeglądarka_grafiki.View.Control"
-             xmlns:vm ="clr-namespace:poligon_pezeglądarka_grafiki.ViewModel"
-             xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
-             mc:Ignorable="d" 
-             d:DesignHeight="450" d:DesignWidth="800"
-             Loaded="UserControl_Loaded"
-             
-             >
-    <!--d:DataContext="{d:DesignInstance vm:MainWindowViewModel}" -->
+             Loaded="UserControl_Loaded">
     <UserControl.Resources>
-        <Style x:Key="HorizontalDividerBorder" TargetType="{x:Type Border}">
-            <Setter Property="Background" Value="{DynamicResource MaterialDesignDivider}" />
-            <Setter Property="Height" Value="1" />
-            <Setter Property="HorizontalAlignment" Value="Stretch" />
-            <Setter Property="UseLayoutRounding" Value="True" />
+        <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+            <Setter Property="Margin" Value="0,6,16,6"/>
+        </Style>
+        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Margin" Value="0,5,8,5"/>
         </Style>
     </UserControl.Resources>
-    <StackPanel Name="kontener" Cursor="">
-
-
-        <Expander Name="SettingsX"  VerticalAlignment="Center" Expanded="Expander_Expanded" Header="ustawienia ogólne"
-                  BorderBrush="Indigo" BorderThickness="3"   materialDesign:ExpanderAssist.HeaderBackground="Indigo"                  
-                  >
-            <StackPanel MinHeight="200">
-                <ListBox x:Name="DemoItemsListBox"
-                           Margin="12,16,12,16"
-                           AutomationProperties.Name="DemoPagesListBox">
-                    <ListBoxItem>
-                        <StackPanel Orientation="Horizontal" >
-                            <CheckBox IsChecked="{Binding Preferences.VisibleToolBar, Mode=TwoWay}" Margin="0,0,10,0">pasek narzędziowy</CheckBox>
-                            <CheckBox IsChecked="{Binding Preferences.VisibleStatusBar, Mode=TwoWay}" Margin="0,0,10,0">pasek stanu</CheckBox>
-                            <CheckBox IsChecked="{Binding Preferences.VisibleFilesInTree, Mode=TwoWay}">pokaż ilość plików w katalogach na drzewie</CheckBox>
-                        </StackPanel>
-                    </ListBoxItem>                      
-                    <ListBoxItem>
-                        <StackPanel Orientation="Horizontal" >
-                            <Button Command="{Binding Path=Preferences.RefreshCommandsCommand}"  ToolTip="odświerza stan przyciskó">
-                                <!--materialDesign:PackIcon Kind="DatabasePlus" /-->
-                                <materialDesign:PackIcon Kind="Refresh" />
-                            </Button>
-                            <Button Content="Kopiuj do Profilu urzytkownika" ToolTip="przenosi do katalogu w profilu urzytkownika i tworzy skrót na pulpicie,odblokowuje kojazeie plików"
-                                    x:Name="InstallButton" Command="{Binding Path=Preferences.InstallCommand}" Margin="0,0,10,0"
-                             />                                                      
-                            <Button Content="Otwórz katalog programu" ToolTip="test otwarcie explorera windows na podanej ściezce"
-                                    Command="{Binding Path=Preferences.OpenExplorerCommand}" Margin="0,0,10,0"
-                             />                            
-                        </StackPanel>
-                    </ListBoxItem>
-                    <ListBoxItem>
-                        <StackPanel Orientation="Horizontal" >                            
-                            <Button Content="usuń z profilu urzytkownika" ToolTip="przenosi do katalogu w profilu urzytkownika i tworzy skrót na pulpicie,odblokowuje kojazeie plików"
-                                    Command="{Binding Path=Preferences.DeinstallCommand}" Margin="0,0,10,0" />
-                            <Button Content="Aktualizuj" ToolTip="aktualizuje wersję zainstalowaną w profilu urzytkownika urzytkownika"
-                                     Margin="0,0,10,0" Command="{Binding Path=Preferences.UpdateCommand}"/>
-                            <Button Content="Skrót na pulpicie" Command="{Binding Path=Preferences.ShortcutCallCommand}"  />
-                        </StackPanel>
-                    </ListBoxItem>
-                    <ListBoxItem>
-                        <!-- tu pozmieniać kolory i podłączyć tekst z VM -->
-                        <materialDesign:Card   Padding="8" UniformCornerRadius="6"
-                          Background="{DynamicResource PrimaryHueDarkBrush}" >
-                            <StackPanel Orientation="Horizontal" >
-                                <TextBlock TextWrapping="Wrap" Text="{Binding Path=Preferences.StatusVersion}" />
-                                <!--<TextBlock  Text=" aktualna wersja programu: "/>-->
-                                <!--<TextBlock TextWrapping="Wrap" Text="{Binding Path=Version}" />-->
-                                <!--TextBlock TextWrapping="Wrap" Text="{Binding Path=Preferences.ActualPath}" /-->
-                            </StackPanel>
-                        </materialDesign:Card>
-                    </ListBoxItem>
-                    <ListBoxItem>
-                        <!-- tu pozmieniać kolory i podłączyć tekst z VM -->
-                        <materialDesign:Card   Padding="8" UniformCornerRadius="6"
-                          Background="{DynamicResource PrimaryHueDarkBrush}" >
-                            <StackPanel Orientation="Horizontal" >
-                                <TextBlock  Text=" aktualny katalog: "/>
-                                <!--<TextBlock TextWrapping="Wrap" Text="{Binding Path=Preferences.ActualPath}" />-->
-                                <TextBlock TextWrapping="Wrap">
-                                    <Hyperlink Command="{Binding Path=Preferences.OpenExplorerCommand}" CommandParameter="{Binding Path=Preferences.ActualPath}">
-                                        <TextBlock Text="{Binding Path=Preferences.ActualPath}"  />
-                                    </Hyperlink>
-                                </TextBlock>
-                            </StackPanel>
-                        </materialDesign:Card>
-                    </ListBoxItem>
-                    <ListBoxItem>
-                        <!-- tu pozmieniać kolory i podłączyć tekst z VM -->
-                        <materialDesign:Card   Padding="8" UniformCornerRadius="6"
-                             Background="{DynamicResource PrimaryHueDarkBrush}" >
-                            <StackPanel Orientation="Horizontal" >
-                                <TextBlock  Text="katalog programu w profilu urzytkownika: "/>
-                                <!--<TextBlock TextWrapping="Wrap" Text="{Binding Path=Preferences.InstallPath}" />-->
-                                <TextBlock TextWrapping="Wrap">
-                                    <Hyperlink Command="{Binding Path=Preferences.OpenExplorerCommand}" CommandParameter="{Binding Path=Preferences.InstallPath}">
-                                        <TextBlock Text="{Binding Path=Preferences.InstallPath}"  />
-                                    </Hyperlink>
-                                </TextBlock>
-                            </StackPanel>
-                        </materialDesign:Card>
-                    </ListBoxItem>
-                </ListBox>
+    <DockPanel Margin="16,8">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <Button Content="Zamknij" DockPanel.Dock="Right" Command="{Binding ReloadViewCommand}"/>
+            <TextBlock Text="Ustawienia" FontSize="23" VerticalAlignment="Center"/>
+        </DockPanel>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="0,0,12,16">
+                <Expander Header="Filtry zdjęć i katalogów" IsExpanded="True">
+                    <StackPanel Margin="16,4,0,12">
+                        <TextBlock Text="Rozszerzenia obrazów" FontWeight="SemiBold"/>
+                        <TextBox x:Name="ExtensionsInput" Text="{Binding Preferences.ExtensionText, UpdateSourceTrigger=PropertyChanged}"
+                                 AutomationProperties.Name="Rozszerzenia obrazów" TextWrapping="Wrap"/>
+                        <TextBlock Text="Oddziel formaty przecinkami, np. jpg, jpeg, png. Podgląd wymaga dekodera danego formatu w systemie." TextWrapping="Wrap" Opacity="0.8"/>
+                        <CheckBox x:Name="HideEmpty" IsChecked="{Binding Preferences.HideEmpty}">
+                            <TextBlock Text="Ukryj katalogi bez zdjęć w całej gałęzi" TextWrapping="Wrap"/>
+                        </CheckBox>
+                        <TextBlock Text="Wykluczenia" FontWeight="SemiBold" Margin="0,10,0,4"/>
+                        <TextBlock TextWrapping="Wrap" Text="Wykluczenie ukrywa plik lub cały katalog z podkatalogami. Pliki pozostają na dysku."/>
+                        <WrapPanel>
+                            <Button Content="Wyklucz katalog" Click="ExcludeFolders"/>
+                            <Button Content="Wyklucz pliki" Click="ExcludeFiles"/>
+                        </WrapPanel>
+                    <ItemsControl ItemsSource="{Binding Preferences.ExcludedFolders}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="0,3">
+                                    <Button DockPanel.Dock="Right" Content="Przywróć" Style="{StaticResource MaterialDesignFlatButton}"
+                                        Command="{Binding DataContext.Preferences.IncludeFolderCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+                                    <TextBlock Text="{Binding}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <ItemsControl ItemsSource="{Binding Preferences.ExcludedFiles}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="0,3">
+                                    <Button DockPanel.Dock="Right" Content="Przywróć" Style="{StaticResource MaterialDesignFlatButton}"
+                                        Command="{Binding DataContext.Preferences.IncludeFileCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+                                    <TextBlock Text="{Binding}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                        <WrapPanel Margin="0,10,0,0">
+                            <Button x:Name="ApplyFiltersButton" Content="Zastosuj filtry" Command="{Binding Preferences.ApplyFiltersCommand}"/>
+                            <Button Content="Cofnij zmiany filtrów" Style="{StaticResource MaterialDesignFlatButton}" Command="{Binding Preferences.LoadFiltersCommand}"/>
+                        </WrapPanel>
+                    </StackPanel>
+                </Expander>
+                <TextBlock Text="{Binding Preferences.FilterStatus}" TextWrapping="Wrap" Margin="16,0,0,6" FontWeight="SemiBold"/>
+                <Expander Header="Przeglądane katalogi">
+                    <StackPanel Margin="16,4,0,12">
+                        <TextBlock Text="Lista zawiera również katalogi ukryte przez filtry. Usunięcie z listy nie usuwa zdjęć." TextWrapping="Wrap"/>
+                    <ItemsControl ItemsSource="{Binding FolderTree.Roots}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="0,3">
+                                    <Button DockPanel.Dock="Right" Content="Usuń z listy" Style="{StaticResource MaterialDesignFlatButton}"
+                                        Click="RemoveRoot" />
+                                    <TextBlock Text="{Binding}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                        <Button Content="Dodaj katalog" HorizontalAlignment="Left" Click="AddRoot"/>
+                    </StackPanel>
+                </Expander>
+                <Expander Header="Wygląd">
+                    <StackPanel Margin="16,4,0,12">
+                        <CheckBox IsChecked="{Binding Shell.DarkMode}" Content="Ciemny motyw"/>
+                        <CheckBox IsChecked="{Binding Preferences.VisibleToolBar}" Content="Pasek narzędzi"/>
+                        <CheckBox IsChecked="{Binding Preferences.VisibleStatusBar}" Content="Pasek stanu"/>
+                        <CheckBox IsChecked="{Binding Preferences.VisibleFilesInTree}" Content="Liczba zdjęć w drzewie katalogów"/>
+                    </StackPanel>
+                </Expander>
+                <Expander Header="Instalacja i aktualizacje">
+                    <StackPanel Margin="16,4,0,12">
+                        <TextBlock Text="{Binding Preferences.StatusVersion}" TextWrapping="Wrap"/>
+                        <WrapPanel>
+                            <Button x:Name="InstallButton" Content="Zainstaluj w profilu" Command="{Binding Preferences.InstallCommand}"/>
+                            <Button Content="Aktualizuj" Command="{Binding Preferences.UpdateCommand}"/>
+                            <Button Content="Odinstaluj" Command="{Binding Preferences.DeinstallCommand}"/>
+                            <Button Content="Skrót na pulpicie" Command="{Binding Preferences.ShortcutCallCommand}"/>
+                            <Button Content="Odśwież" Command="{Binding Preferences.RefreshCommandsCommand}"/>
+                        </WrapPanel>
+                        <TextBlock Text="Katalog roboczy" Margin="0,8,0,2"/>
+                        <TextBlock TextWrapping="Wrap"><Hyperlink Command="{Binding Preferences.OpenExplorerCommand}" CommandParameter="{Binding Preferences.ActualPath}"><Run Text="{Binding Preferences.ActualPath, Mode=OneWay}"/></Hyperlink></TextBlock>
+                        <TextBlock Text="Katalog instalacji" Margin="0,8,0,2"/>
+                        <TextBlock TextWrapping="Wrap"><Hyperlink Command="{Binding Preferences.OpenExplorerCommand}" CommandParameter="{Binding Preferences.InstallPath}"><Run Text="{Binding Preferences.InstallPath, Mode=OneWay}"/></Hyperlink></TextBlock>
+                    </StackPanel>
+                </Expander>
+                <Separator Margin="0,12"/>
+                <Button Content="Przywróć ustawienia domyślne" HorizontalAlignment="Left" Command="{Binding Preferences.ResetPreferencesCommand}"/>
             </StackPanel>
-        </Expander>
-        <Border Style="{StaticResource HorizontalDividerBorder}" />
-
-        <Expander Name="RegistryWrite" Header="Wpisy do rejestru, kojażenie plików z programem" Expanded="Expander_Expanded"
-          BorderBrush="Indigo" BorderThickness="3"   materialDesign:ExpanderAssist.HeaderBackground="Indigo"
-          >
-            <StackPanel>
-                <TextBlock Text="wpisy do rejestru" />
-                <!-- tu potrzebna jest struktura danych w ViewModel
-                    oprócz nazwy rozszeżenia ma być również jego stan
-                (czy jest kojażone z programem czy nie) i możliwość odznaczenia/odkojażenia rozszeżenia
-                patternArray daje tylko nazwy 
-                -->
-                <ListView ItemsSource="{Binding MovieList}">
-                    <ListView.ItemTemplate>
-                        <DataTemplate>
-                            <ListView ItemsSource="{Binding}">
-                                <ListView.ItemTemplate>
-                                    <DataTemplate>
-                                        <StackPanel Orientation="Horizontal">
-                                            <CheckBox IsChecked="{Binding IsChecked, Mode=TwoWay}" Margin="0,0,10,0"/>
-                                            <TextBlock Text="{Binding Title}" />
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </ListView.ItemTemplate>
-                            </ListView>
-                        </DataTemplate>
-                    </ListView.ItemTemplate>
-                </ListView>
-
-                <!--<List >
-                -->
-                <!-- tu trzeba zobaczyć jak dodawać dynamicznie check pointy-->
-                <!--
-            </List>-->
-            </StackPanel>
-        </Expander>
-        <Border Style="{StaticResource HorizontalDividerBorder}" />
-        <Expander Name="AddFolderX"  VerticalAlignment="Center" 
-                  Expanded="Expander_Expanded" Header="katalogi przeglądane"
-                  BorderBrush="Indigo" BorderThickness="3"   materialDesign:ExpanderAssist.HeaderBackground="Indigo"
-                  >
-            <!-- ścieżki do katalogów w drzewie i ich usuwanie z programu -->
-            <StackPanel MinHeight="200">
-                
-                <!--ListBox Name="LList" ItemsSource="{Binding DirPath}" -->
-                <ListBox Name="LList" ItemsSource="{Binding Path=Tree}" >
-                    <ListBox.ItemTemplate>
-                        <DataTemplate>
-                            <WrapPanel VerticalAlignment="Center">
-                                <Label Content="{Binding Path=Path}" />
-                                <Button Style="{StaticResource MaterialDesignPaperDarkButton}"
-                                        Click="Button_Click_Usun" ToolTip="usuwa katalo z przeglądania, nie usuwa z dysku"
-                                        >
-                                    <materialDesign:PackIcon Kind="DeleteForever" />
-                                </Button>
-
-                            </WrapPanel>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>                    
-                </ListBox>
-                
-                <Button Content="Dodaj" Click="Button_Click_AddFolder" VerticalAlignment="Bottom" Cursor="Hand" />
-            </StackPanel>
-            
-            
-        </Expander>
-        
-        <Border Style="{StaticResource HorizontalDividerBorder}" />
-        <Expander Name="ExcludeFolder" Header="katalogi wykluczone z przeglądania" Expanded="Expander_Expanded"
-                  BorderBrush="Indigo" BorderThickness="3"   materialDesign:ExpanderAssist.HeaderBackground="Indigo"
-                  >
-            <!--StackPanel>                
-                <ListBox Name="DList" ItemsSource="{Binding DirPath}" AllowDrop="True" DragEnter="DList_DragEnter">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate>
-                            <WrapPanel>
-                                <Label Content="{Binding }" />
-                                <Button Style="{StaticResource MaterialDesignPaperDarkButton}"
-                                       Click="Button_Click_UsunD" 
-                                       >
-                                    <materialDesign:PackIcon Kind="DeleteForever" />
-                                </Button>
-
-                            </WrapPanel>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
-                <Button Content="Dodaj" Click="Button_Click_ExcludeFolder"/>
-            </StackPanel-->
-            <TextBlock Text="Chwilowo nie wspiwrane" />
-        </Expander>
-        <Border Style="{StaticResource HorizontalDividerBorder}" />
-        
-        <Expander Name="ExcludeFile"  Expanded="Expander_Expanded" Header="pliki wykluczone z przeglądania"
-                  BorderBrush="Indigo" BorderThickness="3"   materialDesign:ExpanderAssist.HeaderBackground="Indigo"
-                  >
-
-            
-            <TextBlock Text="Chwilowo nie wspiwrane" />
-            
-        </Expander>
-        <Button Content="Zamknij" Command="{Binding Path=ReloadViewCommand}"/>
-    </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
 </UserControl>
