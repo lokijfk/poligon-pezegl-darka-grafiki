@@ -10,6 +10,7 @@
   <ItemGroup>
     <Compile Remove="GallerySmoke/**/*.cs" />
     <Compile Remove="BasicOperations/**/*.cs" />
+    <Compile Remove="LibraryStorage/**/*.cs" />
     <ProjectReference Include="../poligon przeglądarka grafiki V2/poligon przeglądarka grafiki V2.csproj" />
   </ItemGroup>
 </Project>

@@ -102,7 +102,7 @@ public sealed partial class FileOperationsViewModel : ObservableObject
         try
         {
             var (paths, move) = clipboard.Read(Clipboard.GetDataObject(), settings.ImageExtensions);
-            Transfer(paths, destination, !move, false);
+            Transfer(paths, destination, !move);
             if (move && paths.All(path => !File.Exists(path)) &&
                 clipboard.Read(Clipboard.GetDataObject(), settings.ImageExtensions).Move)
                 Clipboard.Clear();
@@ -120,15 +120,30 @@ public sealed partial class FileOperationsViewModel : ObservableObject
     {
         var changed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var moved = new List<(string, string?)>();
-        var extensions = settings.ImageExtensions;
-        var filter = settings.Filter;
-        foreach (string path in paths)
+        var session = new TransferSession(paths, target.Path, copy, includeFolders, settings.ImageExtensions);
+        if (session.Interactive)
         {
+            var window = new View.TransferWindow(new TransferViewModel(session))
+            {
+                Owner = Application.Current.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive) ?? Application.Current.MainWindow
+            };
+            window.ShowDialog();
+        }
+        else
+        {
+            session.Run(false, CancellationToken.None, (_, _) => { });
+            foreach (string error in session.Errors)
+                Report(new IOException(error), Txt.Get("Message.FileOrFolderOperationIncomplete"));
+        }
+        var filter = settings.Filter;
+        foreach (var change in session.Changes)
+        {
+            string path = change.Source;
             try
             {
-                if (includeFolders && Directory.Exists(path))
+                if (change.Folder)
                 {
-                    string result = FileOperationService.TransferFolder(path, target.Path, copy);
+                    string result = change.Destination;
                     if (!copy) gallery.Library?.Relocate([(path, result)], folder: true);
                     var source = tree.Find(path);
                     var child = DirectoryService.ScanFolder(result, filter);
@@ -140,9 +155,9 @@ public sealed partial class FileOperationsViewModel : ObservableObject
                         Detach(source);
                     }
                 }
-                else if (FileOperationService.TransferImage(path, target.Path, copy, extensions) is string destination)
+                else
                 {
-                    if (!copy) moved.Add((path, destination));
+                    if (!copy) moved.Add((path, change.Destination));
                     changed.Add(target.Path);
                     if (!copy && Path.GetDirectoryName(path) is string parent) changed.Add(parent);
                 }

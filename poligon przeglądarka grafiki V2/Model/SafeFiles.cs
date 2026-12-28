@@ -127,8 +127,10 @@ internal static class SafeFiles
     /// <param name="destination">Pełna ścieżka nowego katalogu, łącznie z jego nazwą.</param>
     /// <param name="copy">Wartość <see langword="true"/> oznacza kopiowanie, a <see langword="false"/> przenoszenie.</param>
     /// <exception cref="System.IO.IOException">Cel istnieje, wskazuje źródło lub jego podkatalog albo kopiowanie nie powiodło się.</exception>
-    public static void TransferDirectory(string source, string destination, bool copy)
+    public static void TransferDirectory(string source, string destination, bool copy,
+        CancellationToken token = default, Action<string, int, int>? progress = null)
     {
+        token.ThrowIfCancellationRequested();
         source = Path.TrimEndingDirectorySeparator(Path.GetFullPath(source));
         destination = Path.TrimEndingDirectorySeparator(Path.GetFullPath(destination));
         if (Directory.GetParent(source) == null ||
@@ -148,10 +150,11 @@ internal static class SafeFiles
         if (Path.Exists(staging)) throw new IOException(Txt.Get("Message.WorkingFolderAlreadyExists"));
         try
         {
-            CopyTree(source, staging);
+            CopyTree(source, staging, token, progress);
             Directory.Move(staging, destination);
             if (copy) return;
         }
+        catch (OperationCanceledException) { throw; }
         catch (Exception ex)
         {
             throw new IOException(Txt.Get("Message.CopyInterruptedCheckTheWorkingFolder", staging, ex.Message), ex);
@@ -167,33 +170,58 @@ internal static class SafeFiles
     }
 
     /// <summary>Zbiera ścieżki, rozmiary i czasy modyfikacji do kontroli zmian podczas kopiowania.</summary>
-    private static IEnumerable<(string Path, long Size, DateTime Modified)> Snapshot(string folder)
+    internal static IEnumerable<(string Path, long Size, DateTime Modified)> Snapshot(string folder, CancellationToken token = default)
     {
+        token.ThrowIfCancellationRequested();
         RejectLink(folder);
         yield return (folder, -1, Directory.GetLastWriteTimeUtc(folder));
         foreach (var entry in new DirectoryInfo(folder).EnumerateFileSystemInfos().OrderBy(e => e.Name, StringComparer.Ordinal))
         {
+            token.ThrowIfCancellationRequested();
             RejectLink(entry.FullName);
             if (entry is FileInfo file)
                 yield return (file.FullName, file.Length, file.LastWriteTimeUtc);
             else
-                foreach (var child in Snapshot(entry.FullName))
+                foreach (var child in Snapshot(entry.FullName, token))
                     yield return child;
         }
     }
 
     /// <summary>Kopiuje strukturę katalogów i sprawdza, czy źródło zmieniło się podczas operacji.</summary>
-    private static void CopyTree(string source, string target)
+    private static void CopyTree(string source, string target, CancellationToken token = default,
+        Action<string, int, int>? progress = null)
     {
-        var entries = Snapshot(source).ToArray();
-        foreach (var item in entries)
+        var entries = Snapshot(source, token).ToArray();
+        int done = 0;
+        try
         {
-            string dest = Path.Combine(target, Path.GetRelativePath(source, item.Path));
-            if (item.Size < 0) Directory.CreateDirectory(dest);
-            else File.Copy(item.Path, dest);
+            foreach (var item in entries)
+            {
+                progress?.Invoke(item.Path, done, entries.Length);
+                token.ThrowIfCancellationRequested();
+                string dest = Path.Combine(target, Path.GetRelativePath(source, item.Path));
+                if (item.Size < 0) Directory.CreateDirectory(dest);
+                else File.Copy(item.Path, dest);
+                done++;
+            }
+            if (!entries.SequenceEqual(Snapshot(source, token)))
+                throw new IOException(Txt.Get("Message.SourceContentsChangedDuringCopying"));
+            token.ThrowIfCancellationRequested();
         }
-        if (!entries.SequenceEqual(Snapshot(source)))
-            throw new IOException(Txt.Get("Message.SourceContentsChangedDuringCopying"));
+        catch (OperationCanceledException)
+        {
+            // Usuwamy tylko utworzone elementy, nigdy obce pliki dodane do katalogu roboczego.
+            while (done > 0)
+            {
+                var item = entries[--done];
+                string dest = Path.GetFullPath(Path.GetRelativePath(source, item.Path), target);
+                RejectLink(dest);
+                if (item.Size < 0) Directory.Delete(dest);
+                else if (new FileInfo(dest).Length == item.Size && File.GetLastWriteTimeUtc(dest) == item.Modified)
+                    File.Delete(dest);
+            }
+            throw;
+        }
     }
 
     /// <summary>Przygotowuje instalację w oddzielnym katalogu i zachowuje pliki INI poprzedniej wersji.</summary>

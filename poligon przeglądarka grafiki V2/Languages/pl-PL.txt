@@ -5,6 +5,11 @@ Code=pl-PL
 Author=Poligon
 
 [Message]
+CopyingFiles=Kopiowanie
+MovingFiles=Przenoszenie
+TransferHint=Anuluj zatrzyma operację po bieżącym pliku. Wykonane zmiany możesz cofnąć przed zamknięciem okna.
+TransferDone=Zakończono · elementy: {0}
+TransferChanged=Nie można cofnąć zmiany. Sprawdź zawartość plików i katalogów.
 FileAssociationDetails={0}    Teraz: {1}    Poprzednio: {2}
 ConfirmPackageUpdate={0}\n\nBieżący pakiet zastąpi program w profilu. Ustawienia i biblioteka zostaną zachowane.
 InstallationRollback={0}\nKatalog roboczy: {1}\nKopia poprzedniej wersji: {2}

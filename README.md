@@ -412,6 +412,21 @@ Pod zdjęciami widać nazwy plików, wymiary i skalę. Najedź na nazwę, aby
 sprawdzić ścieżkę. Podgląd uwzględnia ustawienie orientacji EXIF i nie
 modyfikuje plików.
 
+## Kopiowanie i przenoszenie
+
+Przy przeciąganiu lub wklejaniu co najmniej dwóch zdjęć oraz przy każdym
+katalogu pojawia się okno postępu. Pokazuje cel, bieżącą ścieżkę i procent
+przetworzonych elementów. Katalog możesz przeciągnąć na inny katalog w drzewie.
+Przytrzymaj Ctrl podczas przeciągania, aby skopiować zawartość.
+
+- **Anuluj** lub **Esc** zatrzymuje dalsze operacje po bieżącym pliku.
+  Gotowe elementy zostają w miejscu docelowym.
+- **Cofnij** działa do zamknięcia okna, również po anulowaniu. Przywraca
+  przeniesione elementy bez nadpisywania zajętych ścieżek. Kopie usuwa
+  po sprawdzeniu zgodności z oryginałami. Jeśli wystąpi konflikt, okno
+  pokaże ścieżkę i przyczynę. Po usunięciu konfliktu można ponowić cofanie.
+- **Zamknij** kończy operację i usuwa historię cofania tej serii.
+
 ## Operacje grupowe
 
 Zaznacz zdjęcia za pomocą **Ctrl** lub **Shift**. **Ctrl+A** zaznacza wszystkie

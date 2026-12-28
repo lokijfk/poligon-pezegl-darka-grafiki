@@ -5,6 +5,11 @@ Code=ja-JP
 Author=Poligon · 自動翻訳（テスト版）
 
 [Message]
+CopyingFiles=コピー中
+MovingFiles=移動中
+TransferHint=キャンセルすると現在のファイルの処理後に停止します。ウィンドウを閉じる前に変更を元に戻せます。
+TransferDone=完了した項目数：{0}
+TransferChanged=元に戻せません。ファイルとフォルダーの内容を確認してください。
 FileAssociationDetails={0}    現在: {1}    以前: {2}
 ConfirmPackageUpdate={0}\n\nこのパッケージでプロファイル内のアプリを置き換えます。設定とライブラリは保持されます。
 InstallationRollback={0}\n作業フォルダー: {1}\n以前のバージョンのバックアップ: {2}

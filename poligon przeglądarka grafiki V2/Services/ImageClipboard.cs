@@ -33,7 +33,7 @@ internal sealed class ImageClipboard
         if (data?.GetData(DataFormats.FileDrop) is not string[] paths) return ([], false);
         bool move = cutId != null && paths.SequenceEqual(cutPaths, StringComparer.OrdinalIgnoreCase)
             && data.GetData(CutFormat) is MemoryStream id && id.Length == cutId.Length && id.ToArray().SequenceEqual(cutId);
-        return (paths.Where(path => extensions.Contains(Path.GetExtension(path),
+        return (paths.Where(path => Directory.Exists(path) || extensions.Contains(Path.GetExtension(path),
             StringComparer.OrdinalIgnoreCase)).ToArray(), move);
     }
 }

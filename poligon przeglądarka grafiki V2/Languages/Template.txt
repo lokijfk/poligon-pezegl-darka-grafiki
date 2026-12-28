@@ -5,6 +5,16 @@ Code=Template
 Author=Poligon
 
 [Message]
+# Copying
+CopyingFiles=
+# Moving
+MovingFiles=
+# Cancel stops after the current file. You can undo completed changes before closing this window.
+TransferHint=
+# Completed items: {0}
+TransferDone=
+# Cannot undo. Check the contents of the files and folders.
+TransferChanged=
 # {0}    Current: {1}    Previous: {2}
 FileAssociationDetails=
 # {0}\n\nThe current package will replace the app in your profile. Settings and library will be preserved.

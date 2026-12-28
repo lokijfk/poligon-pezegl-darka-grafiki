@@ -254,6 +254,22 @@ internal static class Program
         vm.Files.ReconcileDrag([original]);
         Check(vm.Photos.Contains(original), "anulowane przenoszenie zachowuje zdjęcie");
         var child = vm.Files.AddFolder(small)!;
+        var folderData = new DataObject(DataFormats.FileDrop, new[] { child.Path });
+        Check(clipboard.Read(folderData, [".png"]).Paths.Single() == child.Path, "katalog ze schowka");
+        var session = new poligon_pezeglądarka_grafiki.Services.TransferSession(
+            [source, source], child.Path, true, true, [".png"]);
+        var transfer = new TransferViewModel(session);
+        var progressWindow = new TransferWindow(transfer);
+        progressWindow.Show();
+        try
+        {
+            await WaitFor(() => transfer.CanUndo);
+            Check(transfer.Percent == 100 && Directory.GetFiles(child.Path).Length == 2, "okno postępu kopiowania");
+            await transfer.UndoCommand.ExecuteAsync(null);
+            Check(!transfer.CanUndo && Directory.GetFiles(child.Path).Length == 0 && File.Exists(source),
+                "cofnięcie kopii z okna postępu");
+        }
+        finally { progressWindow.Close(); }
         vm.Files.Transfer([source], child, true);
         Check(child.CountFiles == 1 && small.CountFiles == 1 && File.Exists(source), "kopia do podfolderu");
         vm.Files.Transfer([Directory.GetFiles(child.Path).Single()], small, false);

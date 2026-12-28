@@ -27,6 +27,8 @@ internal static class Program
         {
             var image = BitmapSource.Create(2, 1, 96, 96, PixelFormats.Bgr24, null,
                 new byte[] { 0, 0, 255, 255, 0, 0 }, 6);
+            if (Environment.GetEnvironmentVariable("POLIGON_TEST_SECOND_VOLUME") is { Length: > 0 } second)
+                VolumeTransfers.Run(root.FullName, second, image);
             foreach (string ext in new[] { ".JPG", ".jpeg", ".png" })
             {
                 string path = P("zdjęcie" + ext);
