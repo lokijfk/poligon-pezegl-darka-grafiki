@@ -5,6 +5,7 @@ Code=en-US
 Author=Poligon
 
 [Message]
+TransferClosing=Done. Closing in {0} s.
 CopyingFiles=Copying
 MovingFiles=Moving
 TransferHint=Cancel stops after the current file. You can undo completed changes before closing this window.
@@ -308,6 +309,10 @@ WscriptShellIsMissing=WScript.Shell is missing.
 YouAreUpToDate=You are up to date.
 
 [UI]
+Transfers=Copying and moving
+ShowTransferProgress=Show progress window
+TransferThreshold=Minimum number of files
+TransferNote=The threshold applies to files. When enabled, the window always opens for folders. Cancel and undo require the window.
 Processing=Processing:\s
 Cancelled=Cancelled.
 Camera=Camera:\s

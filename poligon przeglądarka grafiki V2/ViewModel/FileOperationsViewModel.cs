@@ -18,6 +18,7 @@ public sealed partial class FileOperationsViewModel : ObservableObject
     private readonly BrokerIni settings;
     /// <summary>Funkcja ponownego wczytania zawartości katalogu.</summary>
     private readonly Action<TreeModel?> reload;
+    internal Action<TreeModel, HashSet<string>>? RefreshAfterTransfer { get; init; }
     /// <summary>Rozpoznaje pliki wycięte w tej instancji programu.</summary>
     private readonly ImageClipboard clipboard = new();
 
@@ -120,7 +121,8 @@ public sealed partial class FileOperationsViewModel : ObservableObject
     {
         var changed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var moved = new List<(string, string?)>();
-        var session = new TransferSession(paths, target.Path, copy, includeFolders, settings.ImageExtensions);
+        var session = new TransferSession(paths, target.Path, copy, includeFolders, settings.ImageExtensions,
+            settings.ShowTransferProgress, settings.TransferThreshold);
         if (session.Interactive)
         {
             var window = new View.TransferWindow(new TransferViewModel(session))
@@ -131,7 +133,9 @@ public sealed partial class FileOperationsViewModel : ObservableObject
         }
         else
         {
-            session.Run(false, CancellationToken.None, (_, _) => { });
+            if (paths.Length == 1 && !Directory.Exists(paths[0]))
+                session.Run(false, CancellationToken.None, (_, _) => { });
+            else RunWithoutWindow(session);
             foreach (string error in session.Errors)
                 Report(new IOException(error), Txt.Get("Message.FileOrFolderOperationIncomplete"));
         }
@@ -174,14 +178,49 @@ public sealed partial class FileOperationsViewModel : ObservableObject
             Prune(node, filter);
         }
         if (tree.SelectedItem is TreeModel current && (changed.Contains(current.Path) || gallery.IsFiltered && changed.Count > 0))
-            reload(current);
+        {
+            RefreshTransferFolder(current, moved.Select(m => m.Item1));
+        }
+    }
+
+    /// <summary>Obsługa upuszczenia musi zaczekać na zapis. W tym czasie WPF nadal odrysowuje okno.</summary>
+    private static void RunWithoutWindow(TransferSession session)
+    {
+        var owner = Application.Current.MainWindow;
+        var frame = new System.Windows.Threading.DispatcherFrame();
+        bool enabled = owner?.IsEnabled == true;
+        var cursor = System.Windows.Input.Mouse.OverrideCursor;
+        try
+        {
+            if (enabled) owner!.IsEnabled = false;
+            System.Windows.Input.Mouse.OverrideCursor = System.Windows.Input.Cursors.Wait;
+            var work = Task.Run(() => session.Run(false, CancellationToken.None, (_, _) => { }));
+            work.GetAwaiter().OnCompleted(() => frame.Continue = false);
+            System.Windows.Threading.Dispatcher.PushFrame(frame);
+            work.GetAwaiter().GetResult();
+        }
+        finally
+        {
+            System.Windows.Input.Mouse.OverrideCursor = cursor;
+            if (enabled) owner!.IsEnabled = true;
+        }
+    }
+
+    private void RefreshTransferFolder(TreeModel? current, IEnumerable<string> removed)
+    {
+        if (current != null && RefreshAfterTransfer != null)
+            RefreshAfterTransfer(current, removed.ToHashSet(StringComparer.OrdinalIgnoreCase));
+        else reload(current);
     }
 
     /// <summary>Odświeża galerię, jeśli przeciągnięty plik zniknął z dysku pod poprzednią ścieżką.</summary>
     internal void ReconcileDrag(IEnumerable<Photo> photos)
     {
-        if (photos.Any(photo => gallery.Photos.Contains(photo) && !File.Exists(photo.Path)))
-            reload(tree.SelectedItem);
+        var missing = photos.Where(photo => gallery.Photos.Contains(photo) && !File.Exists(photo.Path)).ToArray();
+        if (missing.Length == 0) return;
+        if (tree.SelectedItem is TreeModel current)
+            current.CountFiles = DirectoryService.CountFiles(current.Path, settings.Filter);
+        RefreshTransferFolder(tree.SelectedItem, missing.Select(p => p.Path));
     }
 
     /// <summary>Kopiuje wyłącznie tekst ścieżki, bez listy plików i znaczników wycięcia.</summary>

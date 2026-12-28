@@ -9,6 +9,18 @@ public sealed class TransferSessionTests : TemporaryFolder
         session.Run(undo, CancellationToken.None, (_, _) => { });
 
     [TestMethod]
+    public void ProgressRespectsThresholdAndSwitch()
+    {
+        string[] paths = [Write("a.jpg"), Write("b.jpg")];
+        string target = Folder("cel");
+        Assert.IsFalse(new TransferSession(paths, target, true, true, [], true, 3).Interactive);
+        Assert.IsTrue(new TransferSession(paths, target, false, true, [], true, 2).Interactive);
+        Assert.IsTrue(new TransferSession([paths[0]], target, true, true, [], true, 1).Interactive);
+        Assert.IsTrue(new TransferSession([Folder("album")], target, true, true, [], true, 25).Interactive);
+        Assert.IsFalse(new TransferSession([At("album")], target, true, true, [], false, 1).Interactive);
+    }
+
+    [TestMethod]
     [DataRow(true)]
     [DataRow(false)]
     public void CancelThenUndoPreservesNameCollision(bool copy)

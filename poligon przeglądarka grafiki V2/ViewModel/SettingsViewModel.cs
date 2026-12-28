@@ -121,6 +121,8 @@ public sealed partial class SettingsViewModel : ObservableObject
             OnPropertyChanged(nameof(FullscreenFitPercent));
             OnPropertyChanged(nameof(WheelChangesPhoto));
             OnPropertyChanged(nameof(SingleLineCaptions));
+            OnPropertyChanged(nameof(ShowTransferProgress));
+            OnPropertyChanged(nameof(TransferThreshold));
             OnPropertyChanged(nameof(ShowExifButton));
             OnPropertyChanged(nameof(SlideSeconds));
             OnPropertyChanged(nameof(RepeatSlides));
@@ -191,6 +193,18 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         get => settings.FullscreenFitPercent;
         set => SetProperty(settings.FullscreenFitPercent, value, settings, static (s, n) => s.FullscreenFitPercent = n);
+    }
+
+    public bool ShowTransferProgress
+    {
+        get => settings.ShowTransferProgress;
+        set => SetProperty(settings.ShowTransferProgress, value, settings, static (s, n) => s.ShowTransferProgress = n);
+    }
+
+    public int TransferThreshold
+    {
+        get => settings.TransferThreshold;
+        set => SetProperty(settings.TransferThreshold, Math.Max(1, value), settings, static (s, n) => s.TransferThreshold = n);
     }
 
     /// <summary>Wyświetlanie nazw z wielokropkiem zamiast zawijania.</summary>

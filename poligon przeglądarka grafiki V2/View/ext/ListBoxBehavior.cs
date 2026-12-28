@@ -290,7 +290,10 @@ public static class ListBoxBehavior
 
         if (itemsControl.ItemsSource is INotifyCollectionChanged collection)
         {
-            collection.CollectionChanged += (o, args) => DoScrollToTop(itemsControl);
+            collection.CollectionChanged += (_, args) =>
+            {
+                if (args.Action == NotifyCollectionChangedAction.Reset) DoScrollToTop(itemsControl);
+            };
         }
     }
 

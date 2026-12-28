@@ -13,6 +13,10 @@ public partial class Settings : UserControl
     /// <summary>Inicjuje panel ustawień.</summary>
     public Settings() => InitializeComponent();
 
+    /// <summary>Przywraca zapisaną liczbę po opuszczeniu pustego lub nieprawidłowego pola.</summary>
+    private void NormalizeTransferThreshold(object sender, RoutedEventArgs e) =>
+        TransferThreshold.GetBindingExpression(TextBox.TextProperty)?.UpdateTarget();
+
     /// <summary>Po rozwinięciu sekcji zamyka pozostałe sekcje tego samego panelu.</summary>
     private void SectionExpanded(object sender, RoutedEventArgs e)
     {

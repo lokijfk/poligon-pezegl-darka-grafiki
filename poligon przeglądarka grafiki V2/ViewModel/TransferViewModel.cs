@@ -8,6 +8,7 @@ namespace poligon_pezeglądarka_grafiki.ViewModel;
 internal sealed partial class TransferViewModel(TransferSession session) : ObservableObject
 {
     private CancellationTokenSource? cancellation;
+    internal bool AutoClose { get; private set; }
     public string Destination => session.Target;
     [ObservableProperty] private string title = Txt.Get(session.Copy ? "Message.CopyingFiles" : "Message.MovingFiles");
     [ObservableProperty] private string current = "";
@@ -34,6 +35,7 @@ internal sealed partial class TransferViewModel(TransferSession session) : Obser
     internal async Task RunAsync(bool undo = false)
     {
         if (Busy) return;
+        AutoClose = false;
         using var source = new CancellationTokenSource();
         cancellation = source;
         Busy = CanCancel = true;
@@ -60,6 +62,7 @@ internal sealed partial class TransferViewModel(TransferSession session) : Obser
             }));
             Percent = 100;
             Status = "";
+            AutoClose = !undo && !source.IsCancellationRequested && session.Errors.Count == 0;
         }
         catch (OperationCanceledException) { Status = Txt.Get("UI.Cancelled") + " "; }
         catch (Exception ex) { session.Errors.Add(ex.Message); Status = ""; }

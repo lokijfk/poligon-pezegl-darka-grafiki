@@ -5,6 +5,7 @@ Code=uk-UA
 Author=Poligon · автоматичний переклад (тестова версія)
 
 [Message]
+TransferClosing=Завершено. Вікно закриється через {0} с.
 CopyingFiles=Копіювання
 MovingFiles=Переміщення
 TransferHint=Скасування зупинить операцію після поточного файлу. Виконані зміни можна відкотити до закриття вікна.
@@ -308,6 +309,10 @@ WscriptShellIsMissing=Відсутній WScript.Shell.
 YouAreUpToDate=У вас остання версія.
 
 [UI]
+Transfers=Копіювання та переміщення
+ShowTransferProgress=Показувати вікно прогресу
+TransferThreshold=Мінімальна кількість файлів
+TransferNote=Поріг стосується файлів. Якщо функцію ввімкнено, вікно завжди з’являється для папок. Без вікна неможливо зупинити або скасувати операцію.
 Processing=Обробка:\s
 Cancelled=Скасовано.
 Camera=Камера:\s

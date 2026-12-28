@@ -414,9 +414,10 @@ modyfikuje plików.
 
 ## Kopiowanie i przenoszenie
 
-Przy przeciąganiu lub wklejaniu co najmniej dwóch zdjęć oraz przy każdym
-katalogu pojawia się okno postępu. Pokazuje cel, bieżącą ścieżkę i procent
-przetworzonych elementów. Katalog możesz przeciągnąć na inny katalog w drzewie.
+W **Ustawienia → Kopiowanie i przenoszenie** możesz wyłączyć okno postępu
+lub ustawić minimalną liczbę plików (domyślnie 2). Przy włączonej opcji
+okno pojawia się dla każdego katalogu. Bez okna nie można anulować ani cofnąć
+operacji. Katalog możesz przeciągnąć na inny katalog w drzewie.
 Przytrzymaj Ctrl podczas przeciągania, aby skopiować zawartość.
 
 - **Anuluj** lub **Esc** zatrzymuje dalsze operacje po bieżącym pliku.
@@ -425,7 +426,9 @@ Przytrzymaj Ctrl podczas przeciągania, aby skopiować zawartość.
   przeniesione elementy bez nadpisywania zajętych ścieżek. Kopie usuwa
   po sprawdzeniu zgodności z oryginałami. Jeśli wystąpi konflikt, okno
   pokaże ścieżkę i przyczynę. Po usunięciu konfliktu można ponowić cofanie.
-- **Zamknij** kończy operację i usuwa historię cofania tej serii.
+- Po udanym kopiowaniu lub przenoszeniu okno zamyka się po 3 sekundach.
+  W tym czasie możesz wybrać **Cofnij**. Po anulowaniu lub błędzie okno czeka na
+  decyzję. **Zamknij** usuwa historię cofania tej serii.
 
 ## Operacje grupowe
 

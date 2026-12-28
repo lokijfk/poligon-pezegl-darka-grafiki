@@ -5,6 +5,7 @@ Code=pl-PL
 Author=Poligon
 
 [Message]
+TransferClosing=Zakończono. Okno zamknie się za {0} s.
 CopyingFiles=Kopiowanie
 MovingFiles=Przenoszenie
 TransferHint=Anuluj zatrzyma operację po bieżącym pliku. Wykonane zmiany możesz cofnąć przed zamknięciem okna.
@@ -308,6 +309,10 @@ WscriptShellIsMissing=Brak WScript.Shell.
 YouAreUpToDate=Używasz aktualnej wersji.
 
 [UI]
+Transfers=Kopiowanie i przenoszenie
+ShowTransferProgress=Pokazuj okno postępu
+TransferThreshold=Minimalna liczba plików
+TransferNote=Próg dotyczy plików. Przy włączonej opcji okno pojawia się dla każdego katalogu. Bez okna nie można anulować ani cofnąć operacji.
 Processing=Przetwarzanie:\s
 Cancelled=Przerwano.
 Camera=Aparat:\s

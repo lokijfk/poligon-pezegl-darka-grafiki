@@ -68,6 +68,7 @@ internal static class Program
                     {
                         await CheckStandaloneWheelAsync(vm, large);
                         await CheckGifAsync(root.CreateSubdirectory("animacja").FullName);
+                        await CheckTransferClosingAsync(root.CreateSubdirectory("transfer"), file);
                         await RunAsync(vm);
                     }
                     app.Shutdown(0);
@@ -97,6 +98,35 @@ internal static class Program
     {
         if (!success) throw new Exception(scenario);
         Console.WriteLine("OK " + scenario);
+    }
+
+    static async Task CheckTransferClosingAsync(DirectoryInfo root, string image)
+    {
+        foreach (bool copy in new[] { true, false })
+        {
+            string target = root.CreateSubdirectory(copy ? "kopie" : "przeniesione").FullName;
+            string[] paths = [Path.Combine(root.FullName, "1.png"), Path.Combine(root.FullName, "2.png")];
+            foreach (var path in paths) File.Copy(image, path, true);
+            var session = new poligon_pezeglądarka_grafiki.Services.TransferSession(paths, target, copy, true, [".png"]);
+            var model = new TransferViewModel(session);
+            var dialog = new TransferWindow(model) { Owner = Application.Current.MainWindow };
+            var timer = new System.Diagnostics.Stopwatch();
+            model.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(model.Busy) && !model.Busy) timer.Start();
+            };
+            var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            dialog.Closed += (_, _) => { timer.Stop(); closed.TrySetResult(); };
+            dialog.Show();
+            try
+            {
+                await Task.WhenAny(closed.Task, Task.Delay(6000));
+                Check(closed.Task.IsCompleted && timer.ElapsedMilliseconds is >= 2900 and < 5000 &&
+                    Directory.GetFiles(target).Length == 2 && paths.All(p => File.Exists(p) == copy),
+                    $"samoczynne zamknięcie: {(copy ? "kopiowanie" : "przenoszenie")} {timer.ElapsedMilliseconds} ms, {model.Status}");
+            }
+            finally { if (dialog.IsVisible) dialog.Close(); }
+        }
     }
 
     static async Task CheckGifAsync(string folder)
@@ -286,6 +316,74 @@ internal static class Program
         await Task.WhenAll(page, repeat);
         Check(vm.Photos.Count == 200 && vm.Photos.DistinctBy(p => p.Path).Count() == 200,
             "równoczesne żądania strony");
+        var photoList = ((Gallery)vm.SelectedViewModel).Lista;
+        var copyScroll = photoList.GetScrollViewer()!;
+        photoList.SelectedIndex = 132;
+        string chosen = vm.Photos[132].Path;
+        photoList.UpdateLayout();
+        photoList.ScrollIntoView(vm.Photos[132]);
+        await WaitFor(() => copyScroll.VerticalOffset > 0);
+        double TileY() => ((FrameworkElement)photoList.ItemContainerGenerator.ContainerFromItem(photoList.SelectedItem))
+            .TranslatePoint(new Point(), photoList).Y;
+        double previousY = TileY();
+        vm.Files.Transfer([source, source], large, true);
+        await WaitFor(() => vm.Lock != Marker.Lock && vm.FilesToLoad == 253);
+        await window.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        Check(!Application.Current.Windows.OfType<TransferWindow>().Any() && vm.GalleryState.SelectedPhoto?.Path == chosen &&
+            copyScroll.VerticalOffset > 0 && Math.Abs(TileY() - previousY) < 1,
+            $"automatyczne zamknięcie i zachowanie zdjęcia po kopiowaniu ({previousY} → {TileY()}, {photoList.SelectedIndex})");
+        int movedIndex = photoList.SelectedIndex;
+        string nextPhoto = vm.Photos[movedIndex + 1].Path;
+        var dragPhoto = vm.Photos[movedIndex];
+        var neighbor = vm.Photos[movedIndex + 1];
+        var folderTree = (System.Windows.Controls.TreeView)window.FindName("TreeViewX");
+        large.IsSelected = true;
+        small.IsExpanded = true;
+        window.UpdateLayout();
+        var parentItem = (System.Windows.Controls.TreeViewItem)folderTree.ItemContainerGenerator.ContainerFromItem(small);
+        var childItem = (System.Windows.Controls.TreeViewItem)parentItem.ItemContainerGenerator.ContainerFromItem(child);
+        var point = childItem.TranslatePoint(new Point(55, 10), folderTree);
+        Check(folderTree.GetItem(point)?.DataContext == child, "trafienie w podkatalog na drzewie");
+        var draggedTile = (FrameworkElement)photoList.ItemContainerGenerator.ContainerFromItem(dragPhoto);
+        draggedTile.Focus();
+        await window.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        previousY = TileY();
+        bool hadFocus = photoList.IsKeyboardFocusWithin;
+        // WPF udostępnia konstruktor argumentów upuszczenia tylko wewnątrz PresentationCore.
+        var drop = (DragEventArgs)Activator.CreateInstance(typeof(DragEventArgs),
+            BindingFlags.Instance | BindingFlags.NonPublic, null,
+            [new DataObject(DataFormats.FileDrop, new[] { chosen }), DragDropKeyStates.None,
+                DragDropEffects.Copy | DragDropEffects.Move, folderTree, point], null)!;
+        drop.RoutedEvent = DragDrop.DropEvent;
+        folderTree.RaiseEvent(drop);
+        vm.Files.ReconcileDrag([dragPhoto]);
+        folderTree.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left)
+            { RoutedEvent = UIElement.MouseLeftButtonUpEvent });
+        Check(drop.Effects == DragDropEffects.Move && vm.Photos.Contains(neighbor) && File.Exists(Path.Combine(child.Path, Path.GetFileName(chosen))),
+            "upuszczenie w drzewie bez ponownego tworzenia miniatur");
+        await WaitFor(() => vm.Lock != Marker.Lock && vm.FilesToLoad == 252);
+        await window.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        Check(vm.GalleryState.SelectedPhoto?.Path == nextPhoto && photoList.SelectedIndex == movedIndex &&
+            Math.Abs(TileY() - previousY) < 1, "po przeniesieniu na drugiej stronie następne zdjęcie pozostaje w miejscu");
+        Check(!hadFocus || ((FrameworkElement)photoList.ItemContainerGenerator.ContainerFromItem(neighbor)).IsKeyboardFocusWithin,
+            $"fokus po upuszczeniu w drzewie (aktywny przed operacją: {hadFocus})");
+        await vm.LoadPartFileList(true);
+        var lastPhoto = vm.Photos[^1];
+        var precedingPath = vm.Photos[^2].Path;
+        photoList.SelectedItem = lastPhoto;
+        photoList.UpdateLayout();
+        photoList.ScrollIntoView(lastPhoto);
+        await window.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        string outside = Path.Combine(child.Path, Path.GetFileName(lastPhoto.Path));
+        File.Move(lastPhoto.Path, outside);
+        vm.Files.ReconcileDrag([lastPhoto]);
+        await WaitFor(() => vm.Lock == Marker.End && vm.FilesToLoad == 251);
+        await window.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        Check(vm.GalleryState.SelectedPhoto?.Path == precedingPath && photoList.SelectedIndex == 250 &&
+            copyScroll.VerticalOffset > 0, "po przeniesieniu ostatniego pliku poza aplikację zaznaczone jest poprzednie zdjęcie");
+        File.Move(outside, lastPhoto.Path);
+        File.Move(Path.Combine(child.Path, Path.GetFileName(chosen)), chosen);
+        foreach (var file in Directory.GetFiles(large.Path, "zdjęcie*")) File.Delete(file);
         var old = vm.LoadPartFileList(true);
         for (int i = 0; i < 10; i++) { Open(small); Open(large); }
         Open(small);
@@ -325,7 +423,12 @@ internal static class Program
         await WaitFor(() => settings.IsLoaded);
         var sections = ((System.Windows.Controls.StackPanel)settings.FindName("Sections"))
             .Children.OfType<System.Windows.Controls.Expander>().ToArray();
-        Check(sections.Length == 6 && sections.All(s => !s.IsExpanded), "ustawienia startują zwinięte");
+        Check(sections.Length == 7 && sections.All(s => !s.IsExpanded), "ustawienia startują zwinięte");
+        vm.Preferences.ShowTransferProgress = false;
+        vm.Preferences.TransferThreshold = 25;
+        Check(new BrokerIni() is { ShowTransferProgress: false, TransferThreshold: 25 }, "zapis ustawień postępu w INI");
+        vm.Preferences.ShowTransferProgress = true;
+        vm.Preferences.TransferThreshold = 2;
         var picker = (System.Windows.Controls.ComboBox)settings.FindName("LanguagePicker");
         sections.Last().IsExpanded = true;
         foreach (var (code, language, filters) in new[]

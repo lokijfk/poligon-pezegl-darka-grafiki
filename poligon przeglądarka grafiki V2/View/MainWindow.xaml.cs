@@ -380,9 +380,26 @@ public partial class MainWindow : Window
     private void TreeView_DragOver(object sender, DragEventArgs e) =>
         GalleryDragDrop.Handle(sender, e);
 
+    /// <summary>Upuszczenie zdjęcia nad drzewem nie jest kliknięciem katalogu.</summary>
+    private TreeModel? pressedFolder;
+
+    private void TreePress(object sender, MouseButtonEventArgs e) =>
+        pressedFolder = TreeViewX.GetItem(e.GetPosition(TreeViewX))?.DataContext as TreeModel;
+
+    private void TreeRelease(object sender, MouseButtonEventArgs e)
+    {
+        var folder = pressedFolder;
+        pressedFolder = null;
+        if (folder != null && TreeViewX.SelectedItem == folder &&
+            TreeViewX.GetItem(e.GetPosition(TreeViewX))?.DataContext == folder &&
+            DataContext is MainWindowViewModel vm)
+            vm.OpenFolderCommand.Execute(folder);
+    }
+
     /// <summary>Przekazuje upuszczone elementy do katalogu pod kursorem.</summary>
     private void TreeView_Drop(object sender, DragEventArgs e)
     {
+        pressedFolder = null;
         if (sender is TreeView tree && tree.GetItem(e.GetPosition(tree)) is TreeViewItem item)
             SetForeground(item);
         GalleryDragDrop.Handle(sender, e, drop: true);
@@ -403,6 +420,7 @@ public partial class MainWindow : Window
                     if ((dc != null) && (item != null))
                     {
                         paths = [dc.Path];
+                        pressedFolder = null;
                         var effect = DragDrop.DoDragDrop(item, new DataObject(DataFormats.FileDrop, paths),
                           DragDropEffects.Copy | DragDropEffects.Move);
                     }

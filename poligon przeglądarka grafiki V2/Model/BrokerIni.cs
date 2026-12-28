@@ -188,6 +188,20 @@ internal class BrokerIni //: IBrokerIni
         set => SetBoolValue(GetCurrentMethod(), value, "Interface");
     }
 
+    /// <summary>Pokazuje okno operacji na plikach i katalogach.</summary>
+    public bool ShowTransferProgress
+    {
+        get => !bool.TryParse(GetStringValue(nameof(ShowTransferProgress), "Interface"), out bool show) || show;
+        set => SetBoolValue(nameof(ShowTransferProgress), value, "Interface");
+    }
+
+    /// <summary>Minimalna liczba plików potrzebna do pokazania okna postępu.</summary>
+    public int TransferThreshold
+    {
+        get => int.TryParse(GetStringValue(nameof(TransferThreshold), "Interface"), out int count) && count > 0 ? count : 2;
+        set => SetIntValue(nameof(TransferThreshold), Math.Max(1, value), "Interface");
+    }
+
     /// <summary>Skraca długie podpisy do jednego wiersza pod miniaturą.</summary>
     public bool SingleLineCaptions
     {

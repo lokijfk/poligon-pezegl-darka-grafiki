@@ -16,6 +16,14 @@ public partial class TransferWindow : Window
         {
             ContentRendered -= Start;
             await model.RunAsync();
+            if (!model.AutoClose || !IsVisible) return;
+            for (int seconds = 3; seconds > 0; seconds--)
+            {
+                model.Status = Txt.Get("Message.TransferClosing", seconds);
+                await Task.Delay(1000);
+                if (!IsVisible || !model.AutoClose) return;
+            }
+            Close();
         }
         Closing += (_, e) =>
         {

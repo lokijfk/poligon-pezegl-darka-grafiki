@@ -18,6 +18,9 @@ namespace poligon_pezeglądarka_grafiki.ViewModel;
 /// <param name="Paged">Określa, czy po pierwszej stronie czekać na żądania widoku.</param>
 internal sealed record GalleryRequest(string Folder, string Sort, string Direction, BrowsingFilter Filter, bool Paged);
 
+/// <summary>Stan listy sprzed odświeżenia po transferze, także poza pierwszą stroną.</summary>
+internal sealed record GalleryPosition(int Loaded, HashSet<string> Selected, string? Anchor, Action Restore);
+
 /// <summary>Zarządza asynchronicznym ładowaniem stron zdjęć i pamięcią miniatur.</summary>
 public sealed partial class GalleryViewModel : ObservableObject
 {
@@ -99,7 +102,8 @@ public sealed partial class GalleryViewModel : ObservableObject
     /// <param name="request">Parametry odczytu lub <see langword="null"/> w celu wyczyszczenia galerii.</param>
     /// <param name="selected">Węzeł do aktualizacji licznika plików.</param>
     /// <param name="query">Opcjonalne kryteria tymczasowego filtrowania.</param>
-    internal void Start(GalleryRequest? request, TreeModel? selected, SearchCriteria? query = null)
+    internal void Start(GalleryRequest? request, TreeModel? selected, SearchCriteria? query = null,
+        GalleryPosition? position = null)
     {
         Cancel();
         SelectedPhoto = null;
@@ -117,7 +121,7 @@ public sealed partial class GalleryViewModel : ObservableObject
         if (request.Paged) Thumbnails = new ThumbnailCache(placeholder.Value);
         cts = new CancellationTokenSource();
         Lock = Marker.Lock;
-        galleryTask = LoadGalleryAsync(cts.Token, request, selected, query);
+        galleryTask = LoadGalleryAsync(cts.Token, request, selected, query, position);
     }
 
     /// <summary>Zleca następną stronę lub dołącza do trwającego ładowania.</summary>
@@ -142,7 +146,7 @@ public sealed partial class GalleryViewModel : ObservableObject
 
     /// <summary>Odczytuje listę plików i publikuje całe strony po ustaleniu proporcji miniatur.</summary>
     private async Task LoadGalleryAsync(CancellationToken token, GalleryRequest? request = null, TreeModel? selected = null,
-        SearchCriteria? query = null)
+        SearchCriteria? query = null, GalleryPosition? position = null)
     {
         try
         {
@@ -169,6 +173,12 @@ public sealed partial class GalleryViewModel : ObservableObject
                 else if (selected?.Path == request.Folder) selected.CountFiles = files.Length;
                 // Tylko standardowa galeria zgłasza żądania następnej strony.
                 requestedEnd = request.Paged ? Math.Min(PageSize, files.Length) : files.Length;
+                if (position != null && request.Paged)
+                {
+                    int last = Array.FindLastIndex(files, f => position.Selected.Contains(f.FullName) ||
+                        string.Equals(f.FullName, position.Anchor, StringComparison.OrdinalIgnoreCase));
+                    requestedEnd = Math.Min(files.Length, Math.Max(requestedEnd, Math.Max(position.Loaded, last + 1)));
+                }
             }
 
             while (nextFile < requestedEnd)
@@ -187,7 +197,7 @@ public sealed partial class GalleryViewModel : ObservableObject
                         SimilarityBadge = results?.SimilarityBadge(file.FullName) ?? "",
                         AutoRotateExif = autoRotate,
                         Size = file.Length, DateModified = file.LastWriteTime,
-                        Icon = icon, Image = placeholder.Value, IsSelected = nextFile == 1,
+                        Icon = icon, Image = placeholder.Value, IsSelected = position?.Selected.Contains(file.FullName) ?? (nextFile == 1),
                         Ctoken = token, Cache = Thumbnails
                     };
                     page.Add(photo);
@@ -205,6 +215,7 @@ public sealed partial class GalleryViewModel : ObservableObject
                 foreach (var photo in page) Photos.Add(photo);
                 await System.Windows.Threading.Dispatcher.Yield(DispatcherPriority.Background);
             }
+            if (!token.IsCancellationRequested) position?.Restore();
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
         catch (Exception ex)

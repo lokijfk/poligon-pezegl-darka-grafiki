@@ -95,6 +95,20 @@
                         <Button Content="{loc:Text UI.AddFolder}" HorizontalAlignment="Left" Click="AddRoot"/>
                     </StackPanel>
                 </Expander>
+                <Expander Header="{loc:Text UI.Transfers}">
+                    <StackPanel Margin="16,4,0,12">
+                        <CheckBox x:Name="ShowTransferProgress" IsChecked="{Binding Preferences.ShowTransferProgress}"
+                                  Content="{loc:Text UI.ShowTransferProgress}"/>
+                        <DockPanel Margin="0,8,0,8" IsEnabled="{Binding Preferences.ShowTransferProgress}">
+                            <TextBox x:Name="TransferThreshold" DockPanel.Dock="Right" Width="80"
+                                     LostFocus="NormalizeTransferThreshold"
+                                     AutomationProperties.Name="{loc:Text UI.TransferThreshold}"
+                                     Text="{Binding Preferences.TransferThreshold, UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBlock Text="{loc:Text UI.TransferThreshold}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                        </DockPanel>
+                        <TextBlock Text="{loc:Text UI.TransferNote}" TextWrapping="Wrap" Opacity=".8"/>
+                    </StackPanel>
+                </Expander>
                 <Expander Header="{loc:Text UI.Appearance}">
                     <StackPanel Margin="16,4,0,12">
                         <CheckBox IsChecked="{Binding Shell.DarkMode}" Content="{loc:Text UI.DarkTheme}"

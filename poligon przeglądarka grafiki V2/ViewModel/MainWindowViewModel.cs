@@ -2,6 +2,7 @@
 using CommunityToolkit.Mvvm.Input;
 using poligon_pezeglądarka_grafiki.Model;
 using poligon_pezeglądarka_grafiki.View.Control;
+using poligon_pezeglądarka_grafiki.View.ext;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Windows;
@@ -88,7 +89,7 @@ public partial class MainWindowViewModel : ObservableObject
         Preferences = new(settings, RefreshPreferencesAsync);
         Preferences.LanguageChanged += RefreshLanguage;
         Shell = new(settings);
-        Files = new(FolderTree, GalleryState, settings, ReloadFileList);
+        Files = new(FolderTree, GalleryState, settings, ReloadFileList) { RefreshAfterTransfer = RefreshAfterTransfer };
         Search = new(ApplySearch);
         var libraryPath = (Application.Current as App)?.LibraryPath ?? PhotoLibrary.DefaultPath;
         Library = new(new PhotoLibrary(libraryPath), GalleryState,
@@ -310,8 +311,79 @@ public partial class MainWindowViewModel : ObservableObject
         StartGallery(treeModel?.Path ?? SelectedTreePath);
     }
 
+    /// <summary>Przywraca widok po transferze, także gdy zaznaczony plik opuścił katalog.</summary>
+    private void RefreshAfterTransfer(TreeModel current, HashSet<string> removed)
+    {
+        var list = SelectedViewModel switch { Gallery g => g.Lista, GalleryCan c => c.Lista, _ => null };
+        if (list == null) { ReloadFileList(current); return; }
+        var scroll = list.GetScrollViewer();
+        double offset = scroll?.VerticalOffset ?? 0;
+        int index = list.SelectedIndex;
+        bool focused = list.IsKeyboardFocusWithin;
+        // Zachowaj istniejące kontenery i kolejkę kolejnych stron. Nie czyść galerii po upuszczeniu.
+        if (removed.Count > 0 && !GalleryState.IsFiltered && Lock != Marker.Lock &&
+            current.Path.Equals(GalleryState.SelectedTreeItem, StringComparison.OrdinalIgnoreCase) &&
+            FilesToLoad - removed.Count == current.CountFiles)
+        {
+            var leaving = Photos.Where(p => removed.Contains(p.Path)).ToArray();
+            int before = Photos.Take(Math.Max(0, index)).Count(p => removed.Contains(p.Path));
+            int next = Math.Max(0, index - before);
+            if (leaving.Length == removed.Count && (Lock == Marker.End || next < Photos.Count - leaving.Length))
+            {
+                foreach (var photo in leaving) Photos.Remove(photo);
+                GalleryState.UpdateCount(current.CountFiles);
+                if (list.SelectedIndex < 0 && index >= 0 && Photos.Count > 0)
+                    list.SelectedIndex = Math.Min(next, Photos.Count - 1);
+                list.UpdateLayout();
+                if (focused && list.SelectedItem != null &&
+                    list.ItemContainerGenerator.ContainerFromItem(list.SelectedItem) is ListBoxItem replacement)
+                    replacement.Focus();
+                scroll?.ScrollToVerticalOffset(offset);
+                return;
+            }
+        }
+        var selected = list.SelectedItems.OfType<Photo>().Select(p => p.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        selected.UnionWith(Photos.Where(p => p.IsSelected).Select(p => p.Path));
+        string? active = (list.SelectedItem as Photo)?.Path ?? GalleryState.SelectedPhoto?.Path;
+        var tile = list.GetListBoxItem(new Point(24, 24));
+        if (index >= 0 && list.ItemContainerGenerator.ContainerFromIndex(index) is ListBoxItem activeTile)
+        {
+            double top = activeTile.TranslatePoint(new Point(), list).Y;
+            if (top < list.ActualHeight && top + activeTile.ActualHeight > 0) tile = activeTile;
+        }
+        string? anchor = (tile?.DataContext as Photo)?.Path;
+        double y = tile?.TranslatePoint(new Point(), list).Y ?? 0;
+        StartGallery(current.Path, position: new(Photos.Count, selected, anchor, Restore));
+
+        void Restore()
+        {
+            var primary = Photos.FirstOrDefault(p => p.Path == active)
+                ?? Photos.FirstOrDefault(p => selected.Contains(p.Path));
+            // Po przeniesieniu ostatniego zdjęcia zaznacz poprzednie, a na granicy strony kolejne.
+            if (primary == null && index >= 0 && Photos.Count > 0)
+                primary = Photos[Math.Min(index, Photos.Count - 1)];
+            if (primary != null) list.SelectedItem = primary;
+            if (list.SelectionMode != SelectionMode.Single)
+                foreach (var photo in Photos.Where(p => selected.Contains(p.Path)))
+                    if (!list.SelectedItems.Contains(photo)) list.SelectedItems.Add(photo);
+            if (scroll == null) return;
+            var item = Photos.FirstOrDefault(p => p.Path == anchor) ?? (anchor == active ? primary : null);
+            if (item != null)
+            {
+                list.ScrollIntoView(item);
+                list.UpdateLayout();
+                if (list.ItemContainerGenerator.ContainerFromItem(item) is ListBoxItem restored)
+                {
+                    if (focused && item == primary) restored.Focus();
+                    offset = scroll.VerticalOffset + restored.TranslatePoint(new Point(), list).Y - y;
+                }
+            }
+            scroll.ScrollToVerticalOffset(offset);
+        }
+    }
+
     /// <summary>Dobiera tryb ładowania do widoku. Dla ustawień i ekranu powitalnego zatrzymuje galerię.</summary>
-    private void StartGallery(string? path, SearchCriteria? restored = null)
+    private void StartGallery(string? path, SearchCriteria? restored = null, GalleryPosition? position = null)
     {
         if (!IsGallery) Library.Reset();
         GalleryRequest? request = (string.IsNullOrWhiteSpace(path) && !Library.Active) || SelectedView is "Welcome" or "Settings"
@@ -319,7 +391,7 @@ public partial class MainWindowViewModel : ObservableObject
         if (restored != null) Search.Restore(restored);
         else if (request?.Paged != true || !string.Equals(path, GalleryState.SelectedTreeItem, StringComparison.OrdinalIgnoreCase))
             Search.Reset();
-        GalleryState.Start(request, SelectedItem, Search.Active);
+        GalleryState.Start(request, SelectedItem, Search.Active, position);
     }
 
     /// <summary>Dodaje katalog do listy przeglądanych korzeni.</summary>

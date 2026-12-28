@@ -5,6 +5,7 @@ Code=ja-JP
 Author=Poligon · 自動翻訳（テスト版）
 
 [Message]
+TransferClosing=完了しました。{0} 秒後に閉じます。
 CopyingFiles=コピー中
 MovingFiles=移動中
 TransferHint=キャンセルすると現在のファイルの処理後に停止します。ウィンドウを閉じる前に変更を元に戻せます。
@@ -308,6 +309,10 @@ WscriptShellIsMissing=WScript.Shellがありません。
 YouAreUpToDate=最新バージョンです。
 
 [UI]
+Transfers=コピーと移動
+ShowTransferProgress=進行状況を表示
+TransferThreshold=最小ファイル数
+TransferNote=この設定はファイル数に適用されます。有効時はフォルダーの場合に常に表示します。非表示の場合、キャンセルと元に戻す操作はできません。
 Processing=処理中:\s
 Cancelled=キャンセルしました。
 Camera=カメラ:\s

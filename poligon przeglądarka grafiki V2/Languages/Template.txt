@@ -5,6 +5,8 @@ Code=Template
 Author=Poligon
 
 [Message]
+# Done. Closing in {0} s.
+TransferClosing=
 # Copying
 CopyingFiles=
 # Moving
@@ -609,6 +611,14 @@ WscriptShellIsMissing=
 YouAreUpToDate=
 
 [UI]
+# Copying and moving
+Transfers=
+# Show progress window
+ShowTransferProgress=
+# Minimum number of files
+TransferThreshold=
+# The threshold applies to files. When enabled, the window always opens for folders. Cancel and undo require the window.
+TransferNote=
 # Processing:\s
 Processing=
 # Cancelled.

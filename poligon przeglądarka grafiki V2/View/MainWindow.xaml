@@ -312,6 +312,7 @@
                                             ScrollViewer.CanContentScroll="True"                      
                                             
                                            AllowDrop="True"  Drop="TreeView_Drop"
+                                           PreviewMouseLeftButtonDown="TreePress" MouseLeftButtonUp="TreeRelease"
                                             MouseMove="TreeView_MouseMove" DragOver="TreeView_DragOver" 
                                             
                                            >                            
@@ -363,16 +364,6 @@
 
                                         </ContextMenu>
                                     </TreeView.ContextMenu>
-                            <i:Interaction.Triggers>
-                                <!--i:EventTrigger EventName="SelectedItemChanged">
-                                       <i:InvokeCommandAction Command="{Binding OpenFolderCommand}"
-                                            CommandParameter="{Binding ElementName=TreeViewX ,Path=SelectedItem}"/>
-                                 </i:EventTrigger-->
-                                <i:EventTrigger EventName="MouseLeftButtonUp">
-                                    <i:InvokeCommandAction Command="{Binding OpenFolderCommand}"
-                                        CommandParameter="{Binding ElementName=TreeViewX ,Path=SelectedItem}"/>
-                                </i:EventTrigger><!-- to nie działa-->
-                            </i:Interaction.Triggers>
                             <TreeView.ItemTemplate>
                                   <HierarchicalDataTemplate DataType="{x:Type model:TreeModel}" ItemsSource="{Binding Children, Mode=OneTime}" >
                                     <Grid>

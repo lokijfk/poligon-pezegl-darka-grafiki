@@ -4,7 +4,8 @@ using poligon_pezeglądarka_grafiki.Model;
 namespace poligon_pezeglądarka_grafiki.Services;
 
 /// <summary>Dziennik jednej operacji. Po zamknięciu okna galeria otrzymuje wyłącznie niecofnięte zmiany.</summary>
-internal sealed class TransferSession(string[] paths, string target, bool copy, bool folders, string[] extensions)
+internal sealed class TransferSession(string[] paths, string target, bool copy, bool folders, string[] extensions,
+    bool showProgress = true, int threshold = 2)
 {
     internal sealed record Entry(string Source, string Destination, bool Folder)
     {
@@ -15,7 +16,7 @@ internal sealed class TransferSession(string[] paths, string target, bool copy, 
     internal string Target => target;
     internal List<Entry> Changes { get; } = [];
     internal List<string> Errors { get; } = [];
-    internal bool Interactive { get; } = paths.Length > 1 || folders && paths.Any(Directory.Exists);
+    internal bool Interactive { get; } = showProgress && (paths.Length >= threshold || folders && paths.Any(Directory.Exists));
 
     /// <summary>Przerywa pracę między plikami. Błąd jednego elementu nie zatrzymuje pozostałych.</summary>
     internal void Run(bool undo, CancellationToken token, Action<string, double> report)
