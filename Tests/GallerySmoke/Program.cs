@@ -1024,7 +1024,8 @@ internal static class Program
                 ((DialogViewModel)confirmation.DataContext).CancelCommand.Execute(null);
             }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
             await model.RunCommand.ExecuteAsync(null);
-            Check(owned && model.Ready && !model.Changed && model.Rows.All(row =>
+            Check(owned, "potwierdzenie należy do okna operacji grupowych");
+            Check(model.Ready && !model.Changed && model.Rows.All(row =>
                 File.Exists(row.Source) && !File.Exists(row.Target)), "odmowa zmiany nazw pozostawia pliki bez zmian");
             model.BackCommand.Execute(null);
             ((System.Windows.Controls.RadioButton)batch.FindName("ExportRadio")).IsChecked = true;

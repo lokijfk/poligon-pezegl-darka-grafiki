@@ -18,6 +18,7 @@ internal sealed class DialogService : IDialogService
         var app = Application.Current;
         if (!app.Dispatcher.CheckAccess()) return app.Dispatcher.Invoke(() => Show(model));
         var owner = app.Windows.OfType<EditWindow>().FirstOrDefault(w => w.IsVisible)
+            ?? app.Windows.OfType<Window>().FirstOrDefault(w => w is BatchWindow && w.IsVisible)
             ?? app.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive) ?? app.MainWindow;
         var dialog = new DecisionWindow { Owner = owner, DataContext = model };
         var result = DialogChoice.Cancel;
