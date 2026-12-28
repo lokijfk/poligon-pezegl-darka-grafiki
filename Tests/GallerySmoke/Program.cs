@@ -471,6 +471,9 @@ internal static class Program
         }
         sections.Last().IsExpanded = false;
         Check(sections.All(s => !s.IsExpanded), "można zamknąć wszystkie sekcje");
+        Check(((System.Windows.Controls.Button)settings.FindName("ImportV1")).Command == vm.Preferences.ImportV1Command &&
+            ((System.Windows.Controls.Button)settings.FindName("RemoveV1")).Command == vm.Preferences.RemoveV1Command,
+            "przyciski importu i usuwania V1 w ustawieniach");
         ((System.Windows.Controls.Expander)settings.FindName("AssociationPanel")).IsExpanded = true;
         var boxes = ((System.Windows.Controls.StackPanel)settings.FindName("FormatList"))
             .Children.OfType<System.Windows.Controls.CheckBox>().ToList();

@@ -216,6 +216,13 @@
                         <TextBlock TextWrapping="Wrap"><Hyperlink Command="{Binding Preferences.OpenExplorerCommand}" CommandParameter="{Binding Preferences.ActualPath}"><Run Text="{Binding Preferences.ActualPath, Mode=OneWay}"/></Hyperlink></TextBlock>
                         <TextBlock Text="{loc:Text UI.InstallationFolder}" Margin="0,8,0,2"/>
                         <TextBlock TextWrapping="Wrap"><Hyperlink Command="{Binding Preferences.OpenExplorerCommand}" CommandParameter="{Binding Preferences.InstallPath}"><Run Text="{Binding Preferences.InstallPath, Mode=OneWay}"/></Hyperlink></TextBlock>
+                        <Separator Margin="0,14,0,8"/>
+                        <TextBlock Text="Poligon V1" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding Preferences.LegacyFolder}" TextWrapping="Wrap" Opacity=".8" Margin="0,4"/>
+                        <WrapPanel>
+                            <Button x:Name="ImportV1" Content="{loc:Text UI.ImportV1}" Command="{Binding Preferences.ImportV1Command}"/>
+                            <Button x:Name="RemoveV1" Content="{loc:Text UI.RemoveV1}" Command="{Binding Preferences.RemoveV1Command}"/>
+                        </WrapPanel>
                     </StackPanel>
                 </Expander>
                 <Expander Header="{loc:Text UI.Language}" AutomationProperties.AutomationId="LanguageSection">

@@ -83,6 +83,8 @@ public sealed partial class DirectoryTreeViewModel : ObservableObject, IDisposab
     /// <summary>Wczytuje zapisane korzenie po kolei i odtwarza zaznaczenie.</summary>
     internal async Task RefreshAsync()
     {
+        OnPropertyChanged(nameof(Roots));
+        OnPropertyChanged(nameof(FirstAdd));
         string path = SelectedItem?.Path ?? SelectedPath;
         treeLifetime.Cancel();
         treeLifetime.Dispose();

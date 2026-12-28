@@ -5,6 +5,14 @@ Code=pl-PL
 Author=Poligon
 
 [Message]
+ImportV1Confirm=Połączyć katalogi i rozszerzenia z V1 oraz zastąpić ustawienia motywu, pasków, koloru i sortowania? Przed importem zostanie zapisana kopia INI V2.\n\n{0}
+RemoveV1Confirm=Przenieść pliki V1 i jej skróty z pulpitu do Kosza oraz usunąć skojarzenia V1 z rejestru? Zdjęcia i V2 pozostaną na miejscu. Import ustawień jest osobną operacją.\n\n{0}
+LegacyDone=Zakończono. Kopia zapasowa znajduje się w katalogu\n{0}
+NoV1Settings=Nie znaleziono ustawień V1 do zaimportowania.
+NoV1Installation=Nie znaleziono bezpiecznej do usunięcia instalacji V1 w katalogu\n{0}
+CloseV1=Zamknij V1 i spróbuj ponownie.
+OtherV1=Rejestracja V1 zmieniła się lub wskazuje inny program. Sprawdź skojarzenia plików.
+ChangeV1Defaults=V1 jest nadal aplikacją domyślną dla {0}. Najpierw wybierz inny program w ustawieniach aplikacji domyślnych Windows.
 TransferClosing=Zakończono. Okno zamknie się za {0} s.
 CopyingFiles=Kopiowanie
 MovingFiles=Przenoszenie
@@ -309,6 +317,8 @@ WscriptShellIsMissing=Brak WScript.Shell.
 YouAreUpToDate=Używasz aktualnej wersji.
 
 [UI]
+ImportV1=Importuj z V1
+RemoveV1=Usuń V1
 Transfers=Kopiowanie i przenoszenie
 ShowTransferProgress=Pokazuj okno postępu
 TransferThreshold=Minimalna liczba plików

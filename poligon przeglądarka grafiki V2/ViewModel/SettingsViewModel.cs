@@ -111,6 +111,11 @@ public sealed partial class SettingsViewModel : ObservableObject
             FilterStatus = Txt.Get("Message.ChangesNotSaved") + ex.Message;
             return;
         }
+        await RefreshSavedAsync(reset);
+    }
+
+    private async Task RefreshSavedAsync(bool reset)
+    {
         LoadFilters();
         if (reset)
         {

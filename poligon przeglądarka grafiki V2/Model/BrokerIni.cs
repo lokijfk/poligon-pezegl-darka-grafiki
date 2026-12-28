@@ -27,6 +27,7 @@ internal class BrokerIni //: IBrokerIni
     */
     /// <summary>Konfiguracja używana przez bieżącą instancję.</summary>
     private readonly IniFile iniFile;
+    internal string ImportV1(string path) => Services.LegacyInstallation.Import(path, iniFile);
     /// <summary>Wspólna instancja udostępniana modelom widoków.</summary>
     private static BrokerIni? brokerini;
 

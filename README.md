@@ -11,7 +11,7 @@ zapisuje wybór jako `LanguageCode` w sekcji `[General]` pliku INI.
 Bez zapisanego wyboru sprawdza język interfejsu Windows, a gdy go nie
 rozpoznaje, wybiera angielski.
 
-Wszystkie cztery słowniki zawierają po 606 wpisów. **Ukraiński i japoński
+Wszystkie cztery słowniki zawierają po 626 wpisów. **Ukraiński i japoński
 to automatycznie wygenerowane tłumaczenia testowe.** Mogą zawierać błędy.
 
 Potrzebujesz innego języka? [Napisz w GitHub Issues](https://github.com/lokijfk/poligon-pezegl-darka-grafiki/issues/new)
@@ -62,10 +62,10 @@ rozpakuj ręcznie **cały ZIP**. Starszy aktualizator pomija folder języków.
   ręczny wybór kolorów tła, tekstu, paneli i akcentów tam, gdzie pozwalają
   na to kontrolki. Uwzględnić podgląd zmian i przywracanie domyślnej palety.
 
-## Wydanie 2.2.0 dla Windows x64
+## Wydanie 2.2.1 dla Windows x64
 
 1. Zainstaluj [Microsoft .NET Desktop Runtime 10 dla Windows x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0).
-2. Pobierz [Poligon-V2.2.0-win-x64.zip](https://github.com/lokijfk/poligon-pezegl-darka-grafiki/releases/download/v2.2.0/Poligon-V2.2.0-win-x64.zip).
+2. Pobierz [Poligon-V2.2.1-win-x64.zip](https://github.com/lokijfk/poligon-pezegl-darka-grafiki/releases/download/v2.2.1/Poligon-V2.2.1-win-x64.zip).
 3. Rozpakuj całe archiwum do osobnego folderu i uruchom `poligon przeglądarka grafiki V2.exe`.
 
 Możesz korzystać z rozpakowanej aplikacji albo wybrać **Ustawienia → Instalacja
@@ -79,6 +79,22 @@ Przed udostępnieniem dziennika usuń prywatne ścieżki i nazwy zdjęć.
 
 <p>"Poligon to wydzielony teren do ćwiczeń wojskowych, testów i eksperymentów, ale słowo to ma też znaczenie geometryczne (wielokąt) oraz używane jest potocznie w innych kontekstach, np. jako obszar do prób czy badawczy, a także jako nazwa czasopisma czy skały wspinaczkowej. W terminologii wojskowej oznacza obszar do szkolenia strzeleckiego, taktycznego i innych, w tym np. użycia broni jądrowej."</p>
 <p>To jest mój własny poligon, tu testuję rozwiązania i ćwiczę moje umiejętności.</p>
+
+## Przejście z V1
+
+W **Ustawienia → Instalacja i aktualizacje → Poligon V1** znajdziesz dwie niezależne operacje.
+
+- **Importuj z V1** tworzy kopię aktualnego INI V2, łączy obserwowane katalogi
+  i rozszerzenia oraz przenosi motyw, widoczność pasków i liczników, kolor
+  podświetlenia i sortowanie. Zachowuje bibliotekę i pozostałe ustawienia V2.
+- **Usuń V1** po potwierdzeniu przenosi rozpoznane pliki instalacji V1 i jej
+  skróty z pulpitu bieżącego użytkownika do Kosza. Usuwa rejestrację V1
+  i jej wpisy „Otwórz za pomocą”. Jeśli V1 jest nadal programem domyślnym,
+  najpierw zmień wskazane skojarzenia w ustawieniach Windows.
+
+Jeśli chcesz zachować preferencje V1, najpierw wykonaj import. Przed usunięciem
+program zapisuje kopię INI V1 i wpisów rejestru w katalogu `V1-backup`
+w profilu V2. Zdjęcia i inne nierozpoznane pliki pozostają na miejscu.
 
 ## Sprawdzanie aktualizacji
 

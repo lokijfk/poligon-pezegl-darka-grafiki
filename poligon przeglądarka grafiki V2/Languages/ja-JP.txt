@@ -5,6 +5,14 @@ Code=ja-JP
 Author=Poligon · 自動翻訳（テスト版）
 
 [Message]
+ImportV1Confirm=V1 のフォルダーと拡張子を統合し、テーマ、ツールバー、色、並び順を置き換えますか？ 先に V2 の INI をバックアップします。\n\n{0}
+RemoveV1Confirm=V1 のファイルとデスクトップのショートカットをごみ箱に移し、レジストリから V1 の関連付けを削除しますか？ 写真と V2 は残ります。設定のインポートは別の操作です。\n\n{0}
+LegacyDone=完了しました。バックアップ先\n{0}
+NoV1Settings=インポート可能な V1 設定がありません。
+NoV1Installation=安全に削除できる V1 が見つかりません。\n{0}
+CloseV1=V1 を閉じてもう一度お試しください。
+OtherV1=V1 の登録が変更されたか別のアプリを指しています。関連付けを確認してください。
+ChangeV1Defaults={0} の既定のアプリは V1 です。先に Windows の設定で別のアプリを選んでください。
 TransferClosing=完了しました。{0} 秒後に閉じます。
 CopyingFiles=コピー中
 MovingFiles=移動中
@@ -309,6 +317,8 @@ WscriptShellIsMissing=WScript.Shellがありません。
 YouAreUpToDate=最新バージョンです。
 
 [UI]
+ImportV1=V1 からインポート
+RemoveV1=V1 を削除
 Transfers=コピーと移動
 ShowTransferProgress=進行状況を表示
 TransferThreshold=最小ファイル数

@@ -53,6 +53,15 @@ public class Shortcut
         void Save();
     }
 
+    /// <summary>Odczytuje cel istniejącego skrótu bez zapisywania go na pulpicie.</summary>
+    internal static string Target(string path)
+    {
+        var link = m_type.InvokeMember("CreateShortcut", System.Reflection.BindingFlags.InvokeMethod, null, m_shell, [path])
+            as IWshShortcut ?? throw new InvalidOperationException(Txt.Get("Message.CouldNotCreateShortcut"));
+        try { return link.TargetPath; }
+        finally { Marshal.ReleaseComObject(link); }
+    }
+
     /// <summary>Tworzy plik skrótu z podanymi argumentami i ikoną.</summary>
     public static void Create(string fileName, string targetPath, string arguments, string workingDirectory, string description, string hotkey, string iconPath)
     {

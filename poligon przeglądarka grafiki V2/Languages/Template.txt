@@ -5,6 +5,22 @@ Code=Template
 Author=Poligon
 
 [Message]
+# Merge folders and extensions from V1 and replace theme, toolbar, color and sorting preferences? A backup of the V2 INI will be saved first.\n\n{0}
+ImportV1Confirm=
+# Move V1 files and desktop shortcuts to the Recycle Bin and remove V1 file associations from the registry? Photos and V2 will remain intact. Import settings separately.\n\n{0}
+RemoveV1Confirm=
+# Done. Backup folder\n{0}
+LegacyDone=
+# No V1 settings found to import.
+NoV1Settings=
+# No V1 installation suitable for removal found in\n{0}
+NoV1Installation=
+# Close V1 and try again.
+CloseV1=
+# V1 registration changed or points to another program. Check file associations.
+OtherV1=
+# V1 is still the default for {0}. First select another program in Windows Default apps.
+ChangeV1Defaults=
 # Done. Closing in {0} s.
 TransferClosing=
 # Copying
@@ -611,6 +627,10 @@ WscriptShellIsMissing=
 YouAreUpToDate=
 
 [UI]
+# Import from V1
+ImportV1=
+# Remove V1
+RemoveV1=
 # Copying and moving
 Transfers=
 # Show progress window
