@@ -32,7 +32,9 @@ internal sealed class ImageAssociations(RegistryKey user, RegistryKey classes)
     /// <summary>Odczytuje jawny wybór użytkownika lub odziedziczone skojarzenie klasy.</summary>
     internal Entry[] List() => Extensions.Select(ext =>
     {
-        string choice = Read(user, @"Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\" + ext + @"\UserChoice", "ProgId")
+        string path = @"Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\" + ext;
+        string choice = Read(user, path + @"\UserChoiceLatest\ProgId", "ProgId")
+            ?? Read(user, path + @"\UserChoice", "ProgId")
             ?? Read(classes, ext) ?? "";
         return new Entry(ext, Read(user, Formats, ext) == Id, choice, Read(user, Backup(ext), "ProgId"));
     }).ToArray();

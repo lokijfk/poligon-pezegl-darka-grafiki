@@ -118,6 +118,10 @@ wybór. Przywrócenie ustawień domyślnych ponownie odczytuje motyw Windows.
 Opcja **Na pełnym ekranie zmieniaj zdjęcia rolką myszy** w tej samej sekcji
 przełącza rolkę na nawigację. Obrót w dół pokazuje następne zdjęcie, a w górę
 poprzednie. Z przytrzymanym **Ctrl** rolka zawsze zmienia skalę wokół kursora.
+Dotyczy to również otwierania pliku z terminala lub menedżera plików.
+Podgląd korzysta z kolejności sortowania galerii. Program szuka własnego
+pliku INI obok EXE, a następnie w profilu użytkownika. Sam katalog roboczy
+przekazany przez inny program nie wpływa na wybór konfiguracji.
 
 W **Ustawienia → Wygląd** włącz **Nazwy plików pod miniaturami w jednym wierszu**,
 aby skracać podpisy do szerokości miniatury. Wielokropek oznacza, że część nazwy
@@ -127,6 +131,11 @@ nazwy zawijają się do kolejnych wierszy.
 W panelu **Ustawienia → Filtry zdjęć i katalogów** wpisz rozszerzenia, np.
 `jpg, jpeg, png`. Wielkość liter i kropka przed rozszerzeniem są opcjonalne.
 Wyświetlenie obrazu wymaga obsługi danego formatu przez dekoder w systemie.
+
+Program jednorazowo rozszerza poprzedni domyślny filtr o TIFF i GIF.
+Jeśli masz własny filtr, dopisz w nim `tif, tiff, gif`. Nie zmienia to aplikacji domyślnych Windows.
+Galeria pokazuje pierwszą stronę TIFF i statyczną miniaturę GIF. Animacja GIF
+odtwarza się po otwarciu zdjęcia na pełnym ekranie.
 
 - **Wyklucz katalog** ukrywa całą gałąź. **Wyklucz pliki** ukrywa wyłącznie
   wybrane ścieżki. Wykluczenia nie usuwają plików ani nie blokują ich otwarcia

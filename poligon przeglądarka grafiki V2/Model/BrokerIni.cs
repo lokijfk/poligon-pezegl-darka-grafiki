@@ -35,7 +35,8 @@ internal class BrokerIni //: IBrokerIni
     /// <summary>Ustala ścieżkę konfiguracji i wczytuje ustawienia użytkownika.</summary>
     public static IniFile LoadIni(string inis, string? previous = null)
     {
-        string local = Path.Combine(Directory.GetCurrentDirectory(), inis);
+        // Menedżer plików może uruchomić podgląd z katalogu zdjęcia lub własnego katalogu.
+        string local = Path.Combine((Application.Current as App)?.SettingsDirectory ?? AppContext.BaseDirectory, inis);
         string path = File.Exists(local) ? local : Path.Combine(BrokerFile.GetUserAppDataPath, inis);
         return LoadSettings(path, previous);
     }
@@ -52,6 +53,15 @@ internal class BrokerIni //: IBrokerIni
             bool dark = darkPreference?.Invoke() ?? WindowsDarkMode();
             ini.ReadOnly = true;
             ini.SetValue("Interface", nameof(SwitchToggleButton), dark.ToString());
+            ini.ReadOnly = false;
+        }
+        // Rozszerzamy wyłącznie fabryczny filtr starszej wersji, jeden raz na profil.
+        if (string.IsNullOrEmpty(ini.GetValue("General", "ExtensionDefaultsVersion")))
+        {
+            ini.ReadOnly = firstRun;
+            if (ini.GetValue("General", nameof(Extension)) == ".jpg,.jpeg,.bmp,.png,.webp,.avif")
+                ini.SetValue("General", nameof(Extension), DefaultExtensions);
+            ini.SetValue("General", "ExtensionDefaultsVersion", "2");
             ini.ReadOnly = false;
         }
         if (File.Exists(defaults)) ini.ApplyDefaults(new IniFile(defaults));
@@ -129,11 +139,13 @@ internal class BrokerIni //: IBrokerIni
     internal string[] ImageExtensions => Extension.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
         .Select(e => e.ToLowerInvariant()).ToArray();
 
+    private const string DefaultExtensions = ".jpg,.jpeg,.bmp,.png,.webp,.avif,.tif,.tiff,.gif";
+
     /// <summary>Lista rozszerzeń plików rozdzielonych przecinkami.</summary>
     public string Extension
     {
         get => string.IsNullOrWhiteSpace(GetStringValue(nameof(Extension)))
-            ? ".jpg,.jpeg,.bmp,.png,.webp,.avif" : GetStringValue(nameof(Extension));
+            ? DefaultExtensions : GetStringValue(nameof(Extension));
         set => SetStringValue(GetCurrentMethod(), value);
     }
 

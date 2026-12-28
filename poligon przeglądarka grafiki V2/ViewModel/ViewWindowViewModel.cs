@@ -22,6 +22,8 @@ public sealed partial class ViewWindowViewModel : ObservableObject, IDisposable
     private int requested;
     /// <summary>Blokuje zmiany widoku po zamknięciu okna.</summary>
     private bool closed;
+    /// <summary>Odtwarzacz tylko dla bieżącego animowanego GIF-a.</summary>
+    private GifPlayback? playback;
     /// <summary>Obraz otwarty z pełnym odczytem danych, bez blokowania pliku.</summary>
     [ObservableProperty] private BitmapSource? image;
     /// <summary>Nazwa pliku i pozycja względem liczby zdjęć w całym katalogu.</summary>
@@ -51,10 +53,16 @@ public sealed partial class ViewWindowViewModel : ObservableObject, IDisposable
     {
         string full = Path.GetFullPath(path);
         string? folder = Path.GetDirectoryName(full);
-        var filter = BrokerIni.GetBroker().Filter;
+        var settings = BrokerIni.GetBroker();
+        var filter = settings.Filter;
         if (folder != null && filter.AllowsFolder(folder) && filter.AllowsFile(full))
         {
-            try { paths.AddRange(Directory.EnumerateFiles(folder).Where(filter.AllowsFile)); }
+            try
+            {
+                var files = new DirectoryInfo(folder).EnumerateFiles().Where(f => filter.AllowsFile(f.FullName)).ToList();
+                paths.AddRange(BrokerFile.SortGallery(files, settings.Sortowaniekryterium, settings.Sortowaniekierunek,
+                    CancellationToken.None).Select(f => f.FullName));
+            }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { paths.Clear(); }
         }
         Index = paths.FindIndex(p => p.Equals(full, StringComparison.OrdinalIgnoreCase));
@@ -110,15 +118,31 @@ public sealed partial class ViewWindowViewModel : ObservableObject, IDisposable
             if (version != revision || session.IsCancellationRequested) return;
             BitmapSource? bitmap = null;
             bool autoRotate = BrokerIni.GetBroker().AutoRotateExif;
-            try { bitmap = await Task.Run(() => Decode(path, autoRotate)); }
+            GifPlayback? next = null;
+            try
+            {
+                bitmap = await Task.Run(() =>
+                {
+                    if (Path.GetExtension(path).Equals(".gif", StringComparison.OrdinalIgnoreCase))
+                        next = GifPlayback.Open(path);
+                    return next == null ? Decode(path, autoRotate) : null;
+                });
+            }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or
                 NotSupportedException or ArgumentException or FormatException or InvalidOperationException or
                 System.Runtime.InteropServices.COMException)
             {
                 System.Diagnostics.Debug.WriteLine(ex);
             }
-            if (version != revision || session.IsCancellationRequested) return;
+            if (version != revision || session.IsCancellationRequested)
+            {
+                next?.Dispose();
+                return;
+            }
+            if (next != null) bitmap = next.Start();
             if (slide && bitmap == null) return;
+            playback?.Dispose();
+            playback = next;
             requested = Index = target;
             CurrentPath = path;
             OnPropertyChanged(nameof(CurrentPath));
@@ -182,6 +206,8 @@ public sealed partial class ViewWindowViewModel : ObservableObject, IDisposable
     public void Dispose()
     {
         closed = true;
+        playback?.Dispose();
+        playback = null;
         PauseSlides();
         revision++;
         Image = null;

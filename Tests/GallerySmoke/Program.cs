@@ -50,10 +50,13 @@ internal static class Program
                     File.Copy(file, Path.Combine(large, $"{i:D3}.png"));
                 File.WriteAllText(Path.Combine(large, "999.png"), "uszkodzony");
             }
-            File.WriteAllText(typeof(App).Assembly.GetName().Name + ".ini",
+            string iniName = typeof(App).Assembly.GetName().Name + ".ini";
+            string settingsDirectory = root.CreateSubdirectory("program").FullName;
+            File.WriteAllText(iniName, "[Interface]\nWheelChangesPhoto=False\n");
+            File.WriteAllText(Path.Combine(settingsDirectory, iniName),
                 $"[General]\nCheckOnStartup=False\n[Interface]\nVisibleFilesInTree=True\n[Folders]\nPathFolderTree={small};{large}\n");
 
-            var app = new App { LibraryPath = Path.Combine(root.FullName, "biblioteka.json") };
+            var app = new App { SettingsDirectory = settingsDirectory, LibraryPath = Path.Combine(root.FullName, "biblioteka.json") };
             app.InitializeComponent();
             app.Startup += async (_, _) =>
             {
@@ -61,7 +64,12 @@ internal static class Program
                 {
                     var vm = (MainWindowViewModel)app.MainWindow.DataContext;
                     if (benchmark) await GalleryBenchmark.RunAsync(vm);
-                    else await RunAsync(vm);
+                    else
+                    {
+                        await CheckStandaloneWheelAsync(vm, large);
+                        await CheckGifAsync(root.CreateSubdirectory("animacja").FullName);
+                        await RunAsync(vm);
+                    }
                     app.Shutdown(0);
                 }
                 catch (Exception ex)
@@ -89,6 +97,73 @@ internal static class Program
     {
         if (!success) throw new Exception(scenario);
         Console.WriteLine("OK " + scenario);
+    }
+
+    static async Task CheckGifAsync(string folder)
+    {
+        string gif = Path.Combine(folder, "1.gif");
+        string tif = Path.Combine(folder, "2.tif");
+        string tiff = Path.Combine(folder, "3.tiff");
+        // Dwie klatki 1×1, czarna i biała, po 100 ms, nieskończona pętla.
+        File.WriteAllBytes(gif, Convert.FromHexString(
+            "47494638396101000100800000000000FFFFFF21FF0B4E45545343415045322E300301000000" +
+            "21F904000A0000002C0000000001000100000202440100" +
+            "21F904000A0000002C00000000010001000002024C01003B"));
+        var encoder = new TiffBitmapEncoder();
+        foreach (int width in new[] { 2, 3 })
+            encoder.Frames.Add(BitmapFrame.Create(BitmapSource.Create(width, 1, 96, 96,
+                PixelFormats.Bgr24, null, new byte[width * 3], width * 3)));
+        using (var stream = File.Create(tif)) encoder.Save(stream);
+        File.Copy(tif, tiff);
+        var filter = BrokerIni.GetBroker().Filter;
+        Check(filter.AllowsFile(gif) && filter.AllowsFile(tif) && filter.AllowsFile(tiff), "filtr GIF, TIF i TIFF");
+        using var viewer = new ViewWindowViewModel(gif);
+        await viewer.MoveAsync(0);
+        var surface = viewer.Image as WriteableBitmap ?? throw new Exception("Brak animacji GIF");
+        byte Pixel()
+        {
+            byte[] pixels = new byte[4];
+            surface.CopyPixels(pixels, 4, 0);
+            return pixels[0];
+        }
+        await WaitFor(() => Pixel() == 255);
+        await WaitFor(() => Pixel() == 0);
+        Check(viewer.Image == surface, "GIF zmienia klatki i powtarza animację bez wymiany obrazu");
+        File.Move(gif, gif + ".tmp");
+        File.Move(gif + ".tmp", gif);
+        await viewer.MoveAsync(viewer.Index == 0 ? 1 : -1);
+        byte last = Pixel();
+        await Task.Delay(150);
+        Check(viewer.Image?.PixelWidth == 2 && Pixel() == last, "po GIF wyświetla pierwszą stronę TIFF i zatrzymuje animację");
+    }
+
+    static async Task CheckStandaloneWheelAsync(MainWindowViewModel vm, string folder)
+    {
+        bool previous = vm.Preferences.WheelChangesPhoto;
+        vm.Preferences.WheelChangesPhoto = true;
+        var preview = new ViewWindowViewModel(Path.GetRelativePath(Environment.CurrentDirectory, Path.Combine(folder, "001.png")));
+        var window = new ViewWindow { DataContext = preview };
+        try
+        {
+            window.Show();
+            await WaitFor(() => preview.Image != null);
+            Check(preview.Standalone && new BrokerIni().WheelChangesPhoto &&
+                File.ReadAllText(BrokerFile.GetProjectName + ".ini").Contains("WheelChangesPhoto=False"),
+                "podgląd z pliku ignoruje obcy INI katalogu roboczego");
+            await window.HandleWheelAsync(-120, false, new Point(50, 50));
+            Check(Path.GetFileName(preview.CurrentPath) == "000.png", "rolka z pliku przechodzi do następnego zdjęcia według sortowania malejącego");
+            double zoom = window.Zoom;
+            await window.HandleWheelAsync(-120, true, new Point(50, 50));
+            Check(window.Zoom < zoom && Path.GetFileName(preview.CurrentPath) == "000.png",
+                "Ctrl i rolka z pliku skalują bez zmiany zdjęcia");
+            await window.HandleWheelAsync(120, false, new Point(50, 50));
+            Check(Path.GetFileName(preview.CurrentPath) == "001.png", "rolka z pliku wraca do poprzedniego zdjęcia");
+        }
+        finally
+        {
+            window.Close();
+            vm.Preferences.WheelChangesPhoto = previous;
+        }
     }
 
     static async Task RunAsync(MainWindowViewModel vm)

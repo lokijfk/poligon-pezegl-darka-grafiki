@@ -17,6 +17,19 @@ public sealed class SettingsTests : TemporaryFolder
     }
 
     [TestMethod]
+    public void UpgradeOnlyExpandsOriginalFilterOnce()
+    {
+        const string old = ".jpg,.jpeg,.bmp,.png,.webp,.avif";
+        string path = Write("old.ini", "[General]\nExtension=" + old);
+        var ini = BrokerIni.LoadSettings(path, null);
+        Assert.AreEqual(old + ",.tif,.tiff,.gif", ini.GetValue("General", "Extension"));
+        ini.SetValue("General", "Extension", old);
+        Assert.AreEqual(old, BrokerIni.LoadSettings(path, null).GetValue("General", "Extension"));
+        string custom = Write("custom.ini", "[General]\nExtension=.png");
+        Assert.AreEqual(".png", BrokerIni.LoadSettings(custom, null).GetValue("General", "Extension"));
+    }
+
+    [TestMethod]
     public void FirstLaunchImportsPreviousSettingsOnlyOnce()
     {
         string previous = Write("V1.ini", "[Interface]\nSelectedView=Gallery\n[Folders]\nPathFolderTree=Łódź\n");

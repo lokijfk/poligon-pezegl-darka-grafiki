@@ -14,6 +14,9 @@ public partial class App : Application
     /// <summary>Plik biblioteki niezależny od plików instalacji i resetu INI.</summary>
     internal string LibraryPath { get; set; } = PhotoLibrary.DefaultPath;
 
+    /// <summary>Katalog programu dla przenośnego INI, niezależny od katalogu roboczego procesu.</summary>
+    internal string SettingsDirectory { get; init; } = AppContext.BaseDirectory;
+
     /// <summary>Numer wersji określony w projekcie aplikacji.</summary>
     public readonly string Version = InstallationService.Version;
 
