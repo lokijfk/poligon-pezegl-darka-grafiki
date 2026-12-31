@@ -165,6 +165,25 @@ internal static class Program
         byte last = Pixel();
         await Task.Delay(150);
         Check(viewer.Image?.PixelWidth == 2 && Pixel() == last, "po GIF wyświetla pierwszą stronę TIFF i zatrzymuje animację");
+        await viewer.ChangePageCommand.ExecuteAsync("+");
+        Check(viewer.MultiplePages && viewer.PageLabel == "2 / 2" && viewer.Image?.PixelWidth == 3, "TIFF druga strona");
+        await viewer.ChangePageCommand.ExecuteAsync("-");
+        Check(viewer.Image?.PixelWidth == 2, "TIFF poprzednia strona");
+        // APNG pod zwykłym rozszerzeniem PNG, czarna i niebieska klatka 1×1.
+        string apng = Path.Combine(folder, "animacja.png");
+        File.WriteAllBytes(apng, Convert.FromHexString(
+            "89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000861" +
+            "63544c0000000200000000f38d93700000001a6663544c000000000000000100000001000000" +
+            "00000000000001000a00005a7f30d000000010494441547801010500faff00000000ff010401" +
+            "00797e5e310000001a6663544c00000001000000010000000100000000000000000001000a00" +
+            "00c10cda040000001466644154000000027801010500faff000000ffff030201ff7c2e20c900" +
+            "00000049454e44ae426082"));
+        using var animated = new ViewWindowViewModel(apng);
+        await animated.MoveAsync(0);
+        surface = animated.Image as WriteableBitmap ?? throw new Exception("Brak animacji APNG");
+        await WaitFor(() => Pixel() == 255);
+        await WaitFor(() => Pixel() == 0);
+        Check(animated.Image == surface, "APNG odtwarza obie klatki bez zmiany powierzchni");
     }
 
     static async Task CheckStandaloneWheelAsync(MainWindowViewModel vm, string folder)
@@ -434,7 +453,7 @@ internal static class Program
         await WaitFor(() => settings.IsLoaded);
         var sections = ((System.Windows.Controls.StackPanel)settings.FindName("Sections"))
             .Children.OfType<System.Windows.Controls.Expander>().ToArray();
-        Check(sections.Length == 7 && sections.All(s => !s.IsExpanded), "ustawienia startują zwinięte");
+        Check(sections.Length == 8 && sections.All(s => !s.IsExpanded), "ustawienia startują zwinięte");
         vm.Preferences.ShowTransferProgress = false;
         vm.Preferences.TransferThreshold = 25;
         Check(new BrokerIni() is { ShowTransferProgress: false, TransferThreshold: 25 }, "zapis ustawień postępu w INI");
@@ -485,15 +504,18 @@ internal static class Program
         Check(((System.Windows.Controls.Button)settings.FindName("ImportV1")).Command == vm.Preferences.ImportV1Command &&
             ((System.Windows.Controls.Button)settings.FindName("RemoveV1")).Command == vm.Preferences.RemoveV1Command,
             "przyciski importu i usuwania V1 w ustawieniach");
+        ((System.Windows.Controls.Expander)settings.FindName("CodecsPanel")).IsExpanded = true;
+        Check(((System.Windows.Controls.WrapPanel)settings.FindName("CodecsList")).Children.Count == ImageAssociations.Extensions.Length,
+            "panel dekoderów zawiera wszystkie formaty");
         ((System.Windows.Controls.Expander)settings.FindName("AssociationPanel")).IsExpanded = true;
         var boxes = ((System.Windows.Controls.StackPanel)settings.FindName("FormatList"))
             .Children.OfType<System.Windows.Controls.CheckBox>().ToList();
         void ClickFormats(string name) => ((System.Windows.Controls.Button)settings.FindName(name))
             .RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
         ClickFormats("SelectAllFormats");
-        Check(boxes.Count == 9 && boxes.All(b => b.IsChecked == true), "wybór wszystkich formatów");
+        Check(boxes.Count == ImageAssociations.Extensions.Length && boxes.All(b => b.IsChecked == true), "wybór wszystkich formatów");
         boxes[0].IsChecked = false;
-        Check(boxes.Count(b => b.IsChecked == true) == 8, "niezależny wybór formatu");
+        Check(boxes.Count(b => b.IsChecked == true) == boxes.Count - 1, "niezależny wybór formatu");
         ClickFormats("ClearFormats");
         Check(boxes.All(b => b.IsChecked == false), "odznaczenie wszystkich formatów");
         Check(settings.FindName("InstallButton") is System.Windows.Controls.Button button &&

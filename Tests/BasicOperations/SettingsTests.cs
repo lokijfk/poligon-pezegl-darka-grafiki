@@ -22,7 +22,7 @@ public sealed class SettingsTests : TemporaryFolder
         const string old = ".jpg,.jpeg,.bmp,.png,.webp,.avif";
         string path = Write("old.ini", "[General]\nExtension=" + old);
         var ini = BrokerIni.LoadSettings(path, null);
-        Assert.AreEqual(old + ",.tif,.tiff,.gif", ini.GetValue("General", "Extension"));
+        Assert.AreEqual(BrokerIni.DefaultExtensions, ini.GetValue("General", "Extension"));
         ini.SetValue("General", "Extension", old);
         Assert.AreEqual(old, BrokerIni.LoadSettings(path, null).GetValue("General", "Extension"));
         string custom = Write("custom.ini", "[General]\nExtension=.png");

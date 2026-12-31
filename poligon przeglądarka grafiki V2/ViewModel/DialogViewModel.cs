@@ -7,13 +7,14 @@ internal enum DialogChoice { Cancel, Accept, Discard }
 
 /// <summary>Treść i polecenia wspólnego okna potwierdzeń oraz komunikatów.</summary>
 internal sealed partial class DialogViewModel(string title, string message, string? action = null,
-    bool destructive = false, bool allowDiscard = false, bool error = false)
+    bool destructive = false, bool allowDiscard = false, bool error = false, string? alternative = null)
 {
     public string Title { get; } = title;
     public string Message { get; } = message;
     public string? ActionLabel { get; } = action;
     public bool CanAccept => ActionLabel != null;
-    public bool CanDiscard { get; } = allowDiscard;
+    public bool CanDiscard { get; } = allowDiscard || alternative != null;
+    public string AlternativeLabel => alternative ?? Txt.Get("UI.DiscardChanges");
     public bool Destructive { get; } = destructive;
     public string CancelLabel => CanAccept ? Txt.Get("Message.Cancel") : Txt.Get("UI.Close");
     public string Icon => Destructive || error ? "AlertOutline" : "InformationOutline";

@@ -249,7 +249,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private void RefreshCommands()
     {
-        bool installed = InstallationService.Complete(InstallPath, BrokerFile.GetProjectName);
+        bool installed = ProfileInstallation.Installed(InstallPath);
+        OnPropertyChanged(nameof(InstallPath));
+        OnPropertyChanged(nameof(CanMigrate));
         OnPropertyChanged(nameof(StatusVersion));
         canInstall = !installed && !InstallationService.RunningFromTarget;
         canManage = installed && !InstallationService.RunningFromTarget;
@@ -263,7 +265,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanInstall))]
     private void Install()
     {
-        if (!OtherInstance()) MovingFilesUI();
+        if (!OtherInstance()) ChooseInstallation(false);
     }
     /// <summary>Sprawdza dostępność instalacji.</summary>
     private bool CanInstall() => canInstall;
@@ -274,7 +276,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanManage))]
     private void Deinstall()
     {
-        string target = BrokerFile.GetUserAppDataPath;
+        string target = InstallPath;
         if (Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory).Equals(target, StringComparison.OrdinalIgnoreCase)) return;
         if (OtherInstance()) return;
         if (dialogs.Show(new(Txt.Get("Message.UninstallApplication"), Txt.Get("Message.ApplicationFilesWillMoveToThe", target),
@@ -292,19 +294,21 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
 
     /// <summary>Kopiuje pliki i zapisuje numer wersji po udanej instalacji lub aktualizacji.</summary>
-    private void MovingFilesUI(bool update = false)
+    private void MovingFilesUI(bool update = false, string? destination = null)
     {
         try
         {
-            string target = BrokerFile.GetUserAppDataPath;
-            string exe = InstallationService.Install(out string? previous);
-            settings.Version = Version;
+            string target = destination ?? InstallPath;
+            string oldIni = Path.Combine(InstallPath, BrokerFile.GetProjectName + ".ini");
+            string ini = CanMigrate && File.Exists(oldIni) ? oldIni : settings.SettingsFile;
+            string exe = InstallationService.Install(out string? previous, destination, ini);
+            if (update) settings.Version = Version;
             RefreshCommands();
             if (update) dialogs.Show(new(Txt.Get("Message.UpdateComplete"),
                 Txt.Get("Message.Version0InstalledToRevertClose", Version, previous)));
             if (!update)
             {
-                Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = target });
+                FinishInstallation(exe, target);
                 Application.Current.Shutdown();
             }
         }

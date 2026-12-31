@@ -318,6 +318,17 @@ WscriptShellIsMissing=WScript.Shell is missing.
 YouAreUpToDate=You are up to date.
 
 [UI]
+InstallHint=Install Poligon in your profile and create a desktop shortcut.
+MigrateProfile=Migrate installation
+TargetHint=The app will use a dedicated subfolder. You can choose another parent folder.
+MigrateHint=Install this version and settings in a new location? The old copy and photo database will remain in place.
+InstallConflict=Choose another local folder. A new subfolder is required.
+MakeShortcut=Create or update the desktop shortcut?
+ChooseAssociations=Choose file extensions now? After registering formats, select the default app in Windows Settings.
+Codecs=Formats and decoders
+CodecTip=Select gallery formats and apply filters. Save copies as JPG or PNG. ▶ animation, ▤ TIFF pages, ✎ save.
+CodecHelp=Windows and bundled Magick.NET provide previews. For camera or phone files that fail, try Microsoft Store extensions. Use Raw Image Extension for RAW, HEIF and optionally HEVC (may cost extra) for HEIC or HEIF. Restart the app. Camera support varies.
+CompleteCodecs=The previous updater skipped decoders. Download and verify this complete version from GitHub?
 RemoveFromMenu=Remove from…
 DetachHint=Choose an assignment to remove. Files will stay on disk.
 NothingToDetach=The selected photos have no tags or albums and are not in favorites.

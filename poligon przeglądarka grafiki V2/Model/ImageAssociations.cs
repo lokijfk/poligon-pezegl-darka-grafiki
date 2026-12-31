@@ -15,10 +15,19 @@ internal sealed class ImageAssociations(RegistryKey user, RegistryKey classes)
     private const string Registered = @"Software\RegisteredApplications";
     private const string Handler = @"Software\Classes\" + Id;
     private const string Command = Handler + @"\shell\open\command";
-    internal static readonly string[] Extensions = [".jpg", ".jpeg", ".png", ".bmp", ".webp", ".avif", ".gif", ".tif", ".tiff"];
+    internal static readonly string[] Extensions = BrokerIni.DefaultExtensions.Split(',');
 
     /// <summary>Stan rejestracji, wybór systemowy i ostatnia kopia sprzed włączenia formatu.</summary>
     internal record Entry(string Extension, bool Enabled, string Current, string? Previous);
+
+    /// <summary>Przenosi rejestrację aktywnych rozszerzeń bez zmiany wyboru użytkownika w Windows.</summary>
+    internal bool Retarget(string exe)
+    {
+        var active = List().Where(e => e.Enabled).Select(e => e.Extension).ToHashSet();
+        if (active.Count == 0) return false;
+        Apply(active, exe);
+        return true;
+    }
 
     private static string Backup(string ext) => Root + @"\AssociationBackup\" + ext;
     private static string OpenWith(string ext) => @"Software\Classes\" + ext + @"\OpenWithProgids";

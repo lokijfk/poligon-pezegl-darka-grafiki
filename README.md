@@ -11,7 +11,7 @@ zapisuje wybór jako `LanguageCode` w sekcji `[General]` pliku INI.
 Bez zapisanego wyboru sprawdza język interfejsu Windows, a gdy go nie
 rozpoznaje, wybiera angielski.
 
-Wszystkie cztery słowniki zawierają po 633 wpisy. **Ukraiński i japoński
+Wszystkie cztery słowniki zawierają ten sam zestaw wpisów. **Ukraiński i japoński
 to automatycznie wygenerowane tłumaczenia testowe.** Mogą zawierać błędy.
 
 Potrzebujesz innego języka? [Napisz w GitHub Issues](https://github.com/lokijfk/poligon-pezegl-darka-grafiki/issues/new)
@@ -72,7 +72,29 @@ Możesz korzystać z rozpakowanej aplikacji albo wybrać **Ustawienia → Instal
 i aktualizacje → Zainstaluj w profilu**. Do aktualizacji zamknij zainstalowany
 program i uruchom nowy pakiet spoza folderu instalacji. W ustawieniach wybierz
 **Aktualizuj z katalogu**. Program zachowa pliki INI i kopię poprzedniego katalogu
-obok instalacji w `%LOCALAPPDATA%`. Biblioteka znajduje się w osobnym folderze.
+obok instalacji. Biblioteka znajduje się w osobnym folderze.
+
+### Instalacja i migracja w 2.3.0 (wersja robocza)
+
+Przy pierwszym otwarciu okna głównego bez wykrytej instalacji pojawi się
+jednorazowa podpowiedź. Możesz ją zamknąć krzyżykiem i nadal korzystać
+z wersji przenośnej. Instalacja pozostaje dostępna w ustawieniach.
+
+Domyślny katalog to `%LOCALAPPDATA%\Poligon\Przeglądarka grafiki V2`.
+Po wybraniu innego katalogu nadrzędnego program pokaże pełną ścieżkę przed
+zapisem. Używa własnego nowego podkatalogu. Po instalacji możesz utworzyć
+skrót na pulpicie i przejść do wyboru skojarzeń.
+
+Jeśli poprzednia instalacja jest w `%LOCALAPPDATA%\poligon przeglądarka grafiki V2`,
+zamknij inne okna i wybierz **Ustawienia → Instalacja i aktualizacje → Przenieś instalację**.
+Program instaluje bieżącą wersję z poprzednim INI. Po weryfikacji nowej kopii
+zapamięta jej lokalizację w `%LOCALAPPDATA%\Poligon\GrafikaV2\installation.txt`.
+Stara kopia pozostaje na dysku. Wybierz aktualizację skrótu, aby uruchamiał
+nową wersję. Zdjęcia i plik `biblioteka.json` pozostają na miejscu.
+
+Aktualizator 2.2.x pomija nowe biblioteki dekoderów. Po uruchomieniu takiej
+aktualizacji 2.3.0 poprosi o ponowne pobranie pełnego ZIP-a tej samej wersji
+i sprawdzi jego sumę. Przy instalacji ręcznej rozpakuj cały ZIP.
 
 W razie nieoczekiwanego błędu sprawdź `%LOCALAPPDATA%\Poligon\GrafikaV2\Log`.
 Przed udostępnieniem dziennika usuń prywatne ścieżki i nazwy zdjęć.
@@ -146,12 +168,8 @@ nazwy zawijają się do kolejnych wierszy.
 
 W panelu **Ustawienia → Filtry zdjęć i katalogów** wpisz rozszerzenia, np.
 `jpg, jpeg, png`. Wielkość liter i kropka przed rozszerzeniem są opcjonalne.
-Wyświetlenie obrazu wymaga obsługi danego formatu przez dekoder w systemie.
-
-Program jednorazowo rozszerza poprzedni domyślny filtr o TIFF i GIF.
-Jeśli masz własny filtr, dopisz w nim `tif, tiff, gif`. Nie zmienia to aplikacji domyślnych Windows.
-Galeria pokazuje pierwszą stronę TIFF i statyczną miniaturę GIF. Animacja GIF
-odtwarza się po otwarciu zdjęcia na pełnym ekranie.
+Domyślny filtr starszych wersji rozszerza się jednorazowo. Własny filtr pozostaje
+bez zmian. Widoczność w galerii jest niezależna od skojarzeń w Windows.
 
 - **Wyklucz katalog** ukrywa całą gałąź. **Wyklucz pliki** ukrywa wyłącznie
   wybrane ścieżki. Wykluczenia nie usuwają plików ani nie blokują ich otwarcia
@@ -321,7 +339,7 @@ plik nie zawiera rozpoznanych wpisów, i nie przesądza o pochodzeniu obrazu.
 ### EXIF
 
 Znacznik **EXIF** na miniaturze oznacza rozpoznany blok metadanych w JPEG, PNG
-lub WebP. Wyświetlenie WebP wymaga dekodera w systemie. Dostępne pola obejmują
+lub WebP. Dostępne pola obejmują
 orientację, datę wykonania, producenta i model, ISO, przysłonę, ogniskową,
 czas ekspozycji i GPS. Dopiero kliknięcie **Pokaż na mapie** otwiera
 OpenStreetMap w przeglądarce i przekazuje współrzędne.
@@ -382,9 +400,32 @@ W **Ustawienia → Wygląd** możesz zmienić dopasowanie zdjęcia od 50% do 100
 rozmiaru dostępnego na ekranie. Domyślne 95% pozostawia niewielki margines.
 Ustawienie nie zmienia skali 1:1.
 
+## Formaty i dekodery w 2.3.0 (wersja robocza)
+
+W **Ustawienia → Formaty i dekodery** zaznacz rozszerzenia widoczne w galerii
+i kliknij **Zastosuj filtry**. Panel pokazuje mechanizmy odczytu, obsługę
+animacji i zapisu. Dostępność dekodera nie gwarantuje odczytu wszystkich wariantów pliku.
+
+- Pełny ekran odtwarza GIF, WebP i APNG (również z rozszerzeniem PNG).
+  Miniatury są statyczne. Dla ochrony pamięci duże animacje WebP i APNG
+  mogą być pokazane jako pojedynczy obraz. Przy wielostronicowym TIFF użyj
+  przycisków po obu stronach licznika stron na górnym pasku.
+- Dołączony [Magick.NET Q8 x64](https://www.nuget.org/packages/Magick.NET-Q8-x64/15.1.2)
+  uzupełnia dekodery Windows. Obsługa obejmuje JFIF/JPE, WebP, HEIC/HEIF,
+  AVIF, ICO/CUR, TGA, PSD (kompozycja), DDS, JXL, HDR, EXR, PCX, PPM, PGM,
+  PBM i QOI. SVG obsługuje podzbiór statycznych kształtów bez zewnętrznych zasobów.
+  Podgląd i konwersja tych formatów używają 8 bitów na kanał. Kopię zapisz
+  w JPG lub PNG. Nie nadpisuj oryginału, aby zachować warstwy, animację lub HDR.
+- Dla CR2, CR3, NEF, ARW, DNG, ORF, RAF i RW2 obsługa zależy od aparatu.
+  Jeśli podgląd zawodzi, spróbuj [Raw Image Extension](https://apps.microsoft.com/detail/9nctdw2w1bh8).
+  Dla zdjęć HEIC/HEIF sprawdź [HEIF Image Extension](https://apps.microsoft.com/detail/9pmmsr1cgpwg)
+  i w razie potrzeby [HEVC Video Extensions](https://apps.microsoft.com/detail/9nmzlz57r3t7)
+  (możliwa opłata). Kliknij link do Microsoft Store, wybierz instalację i uruchom
+  przeglądarkę ponownie. Program sam nie instaluje rozszerzeń.
+
 ## Skojarzenia plików w Windows
 
-Uruchom program z docelowego katalogu, bo rejestracja zapamiętuje ścieżkę do EXE.
+Rejestracja wskazuje wykrytą instalację, a w trybie przenośnym bieżący EXE.
 W **Ustawienia → Skojarzenia plików** wybierz formaty i kliknij **Zastosuj skojarzenia**.
 Rejestracja dotyczy bieżącego użytkownika i menu „Otwórz za pomocą”.
 Przycisk **Aplikacje domyślne Windows** pozwala przejść do wyboru aplikacji domyślnej.

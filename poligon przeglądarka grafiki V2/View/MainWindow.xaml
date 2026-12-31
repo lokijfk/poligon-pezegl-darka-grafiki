@@ -461,7 +461,17 @@
                                 </Button>
                             
                             <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Stretch" Cursor="SizeWE"  />
-                            <ContentControl Grid.Column="2" x:Name="Pages"  Content="{Binding SelectedViewModel}"/>
+                            <DockPanel Grid.Column="2">
+                                <DockPanel DockPanel.Dock="Top" Margin="12,3"
+                                           Visibility="{Binding Preferences.InstallHint, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                    <Button DockPanel.Dock="Right" Content="×" ToolTip="{loc:Text UI.Close}"
+                                            Style="{StaticResource MaterialDesignFlatButton}" Command="{Binding Preferences.HideInstallHintCommand}"/>
+                                    <Button DockPanel.Dock="Right" Content="{loc:Text UI.InstallInProfile}"
+                                            Style="{StaticResource MaterialDesignFlatButton}" Command="{Binding Preferences.InstallCommand}"/>
+                                    <TextBlock Text="{loc:Text UI.InstallHint}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                </DockPanel>
+                                <ContentControl x:Name="Pages" Content="{Binding SelectedViewModel}"/>
+                            </DockPanel>
                                 
                         </Grid>
                         </materialDesign:DialogHost>

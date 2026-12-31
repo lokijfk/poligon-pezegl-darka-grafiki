@@ -34,11 +34,12 @@ internal sealed class GitHubUpdates(HttpClient client)
     }
 
     /// <summary>Pobiera wyłącznie opis wydania. Pomija szkice i wersje testowe.</summary>
-    internal async Task<ReleaseInfo?> CheckAsync(Version current, CancellationToken token)
+    internal async Task<ReleaseInfo?> CheckAsync(Version current, CancellationToken token, bool exact = false)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
         timeout.CancelAfter(TimeSpan.FromSeconds(12));
-        using var json = JsonDocument.Parse(await ReadAsync($"https://api.github.com/repos/{Repository}/releases/latest",
+        string route = exact ? $"tags/v{current}" : "latest";
+        using var json = JsonDocument.Parse(await ReadAsync($"https://api.github.com/repos/{Repository}/releases/{route}",
             1024 * 1024, timeout.Token).ConfigureAwait(false));
         var root = json.RootElement;
         if (root.GetProperty("draft").GetBoolean() || root.GetProperty("prerelease").GetBoolean()) return null;
@@ -46,7 +47,7 @@ internal sealed class GitHubUpdates(HttpClient client)
         if (tag is not ['v', ..] || !Version.TryParse(tag[1..], out var version) ||
             version.Build < 0 || version.Revision >= 0 || tag != $"v{version}")
             throw new InvalidDataException(Txt.Get("Message.UnknownVersionFormat"));
-        if (version <= current) return null;
+        if (exact ? version != current : version <= current) return null;
         var assets = root.GetProperty("assets").EnumerateArray().Where(a => a.GetProperty("state").GetString() == "uploaded")
             .ToDictionary(a => a.GetProperty("name").GetString()!);
         string name = $"Poligon-V{version}-win-x64.zip";
@@ -83,7 +84,7 @@ internal sealed class GitHubUpdates(HttpClient client)
             if (!entries.TryAdd(entry.FullName, entry))
                 throw new InvalidDataException(Txt.Get("Message.ThePackageContainsDuplicateFileNames"));
         var required = new[] { name + ".exe", name + ".dll", name + ".deps.json", name + ".runtimeconfig.json",
-            "Config/default.ini" }.Concat(InstallationService.Dependencies).ToArray();
+            "Config/default.ini" }.Concat(InstallationService.RequiredFor(version)).ToArray();
         long remaining = 256L * 1024 * 1024;
         var files = new Dictionary<string, ZipArchiveEntry>();
         foreach (string key in required)

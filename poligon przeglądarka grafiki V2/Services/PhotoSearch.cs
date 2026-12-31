@@ -124,7 +124,7 @@ internal static class PhotoSearch
             file.LastWriteTime.Date < q.From || file.LastWriteTime.Date > q.To) return false;
         if (q.MinWidth == null && q.MaxWidth == null && q.MinHeight == null && q.MaxHeight == null) return true;
         using var input = file.OpenRead();
-        var frame = BitmapDecoder.Create(input, BitmapCreateOptions.DelayCreation, BitmapCacheOption.None).Frames[0];
+        var frame = ImageReader.Info(input, file.FullName).Frame;
         return !(frame.PixelWidth < q.MinWidth || frame.PixelWidth > q.MaxWidth ||
                  frame.PixelHeight < q.MinHeight || frame.PixelHeight > q.MaxHeight);
     }

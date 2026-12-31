@@ -122,6 +122,28 @@ public sealed partial class SettingsViewModel
         catch (Exception) { return; }
         if (Application.Current.Dispatcher.HasShutdownStarted) return;
         RefreshCommands();
+        // Aktualizator 2.2.x rozpakowuje tylko znane mu biblioteki.
+        if (!InstallationService.Complete(AppContext.BaseDirectory, Model.BrokerFile.GetProjectName))
+        {
+            if (dialogs.Show(new(Txt.Get("UI.Codecs"), Txt.Get("UI.CompleteCodecs"),
+                Txt.Get("UI.DownloadAndVerify"))) != DialogChoice.Accept) return;
+            try
+            {
+                UpdateBusy = true;
+                var exact = await GitHubUpdates.Shared.CheckAsync(System.Version.Parse(Version), CancellationToken.None, exact: true)
+                    ?? throw new InvalidDataException(Txt.Get("Message.UnknownVersionFormat"));
+                UpdateStatus = Txt.Get("Message.DownloadingVersion0AndCheckingPackage", Version);
+                var bytes = await GitHubUpdates.Shared.DownloadAsync(exact, CancellationToken.None);
+                if (Application.Current.Dispatcher.HasShutdownStarted) return;
+                string exe = GitHubUpdates.Prepare(bytes, exact.Version, Path.Combine(Path.GetDirectoryName(Model.PhotoLibrary.DefaultPath)!, "Pakiety"));
+                Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = Path.GetDirectoryName(exe)!,
+                    ArgumentList = { "--offer-install", Environment.ProcessId.ToString() } });
+                Application.Current.Shutdown();
+            }
+            catch (Exception ex) { dialogs.Show(new(Txt.Get("UI.Codecs"), ex.Message, error: true)); }
+            finally { UpdateBusy = false; }
+            return;
+        }
         if (canManage) Update();
         else if (canInstall && dialogs.Show(new(Txt.Get("Message.InstallInProfile"),
             Txt.Get("Message.Version0IsRunningFromA", Version, InstallPath), Txt.Get("Message.Install"))) == DialogChoice.Accept)

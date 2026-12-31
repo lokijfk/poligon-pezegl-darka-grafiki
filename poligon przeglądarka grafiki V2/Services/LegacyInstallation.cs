@@ -80,7 +80,7 @@ internal static class LegacyInstallation
     {
         string[] names = [Name + ".exe", Name + ".dll", Name + ".deps.json", Name + ".runtimeconfig.json",
             Name + ".ini",
-            "GongSolutions.WPF.DragDrop.dll", .. InstallationService.Dependencies];
+            "GongSolutions.WPF.DragDrop.dll", .. InstallationService.RequiredFor(new Version(2, 2, 2))];
         foreach (var file in names.Select(n => new FileInfo(Path.Combine(folder, n))))
             if (file.Exists && file.LinkTarget == null) yield return file.FullName;
         foreach (var variant in new DirectoryInfo(folder).EnumerateFiles(Name + "-*"))

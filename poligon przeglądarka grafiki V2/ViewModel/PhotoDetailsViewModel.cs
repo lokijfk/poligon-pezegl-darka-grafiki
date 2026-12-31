@@ -43,10 +43,9 @@ internal sealed partial class PhotoDetailsViewModel : ObservableObject
     {
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
         var exif = ExifBlock.Preview(stream, out bool invalid);
-        var decoder = BitmapDecoder.Create(stream, BitmapCreateOptions.DelayCreation, BitmapCacheOption.None);
-        var frame = decoder.Frames[0];
+        var (frame, decoder) = Services.ImageReader.Info(stream, path);
         string size = stream.Length >= 1048576 ? $"{stream.Length / 1048576d:N2} MiB" : $"{stream.Length / 1024d:N1} KiB";
-        string format = decoder.CodecInfo?.MimeTypes?.Split(',')[0].Split('/').Last().ToUpperInvariant()
+        string format = decoder?.CodecInfo?.MimeTypes?.Split(',')[0].Split('/').Last().ToUpperInvariant()
             ?? Path.GetExtension(path).TrimStart('.').ToUpperInvariant();
         string file = $"{Path.GetFileName(path)}   ·   {format}   ·   {frame.PixelWidth} × {frame.PixelHeight} px   ·   {size}";
         var ai = decoder is PngBitmapDecoder ? PngAiData.Read(stream) : null;

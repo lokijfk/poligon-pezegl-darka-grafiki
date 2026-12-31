@@ -24,6 +24,21 @@ public sealed partial class ViewWindowViewModel : ObservableObject, IDisposable
     private bool closed;
     /// <summary>Odtwarzacz tylko dla bieżącego animowanego GIF-a.</summary>
     private GifPlayback? playback;
+    private Services.FramePlayback? animation;
+    private int page;
+    [ObservableProperty] private bool multiplePages;
+    [ObservableProperty] private string pageLabel = "";
+
+    /// <summary>Zmienia stronę TIFF bez przechodzenia do sąsiedniego pliku.</summary>
+    [CommunityToolkit.Mvvm.Input.RelayCommand]
+    private async Task ChangePageAsync(string direction)
+    {
+        if (!MultiplePages || requested != Index || closed) return;
+        PauseSlides();
+        int number = page + (direction == "+" ? 1 : -1);
+        if (number >= 0 && number < pageCount) await LoadAsync(Index, false, number);
+    }
+    private int pageCount;
     /// <summary>Obraz otwarty z pełnym odczytem danych, bez blokowania pliku.</summary>
     [ObservableProperty] private BitmapSource? image;
     /// <summary>Nazwa pliku i pozycja względem liczby zdjęć w całym katalogu.</summary>
@@ -87,7 +102,7 @@ public sealed partial class ViewWindowViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>Pokaz zachowuje ostatni prawidłowy obraz aż do udanego odczytu następnego.</summary>
-    private async Task LoadAsync(int target, bool slide)
+    private async Task LoadAsync(int target, bool slide, int number = 0)
     {
         int version = ++revision;
         if (!slide) Status = Txt.Get("UI.Loading");
@@ -119,30 +134,43 @@ public sealed partial class ViewWindowViewModel : ObservableObject, IDisposable
             BitmapSource? bitmap = null;
             bool autoRotate = BrokerIni.GetBroker().AutoRotateExif;
             GifPlayback? next = null;
+            Services.FramePlayback? frames = null;
+            int pages = 1;
             try
             {
                 bitmap = await Task.Run(() =>
                 {
-                    if (Path.GetExtension(path).Equals(".gif", StringComparison.OrdinalIgnoreCase))
-                        next = GifPlayback.Open(path);
-                    return next == null ? Decode(path, autoRotate) : null;
+                    using var stream = File.OpenRead(path);
+                    string kind = Services.ImageReader.Identify(stream, path);
+                    if (kind == ".gif") next = GifPlayback.Open(path);
+                    if (kind == ".webp") frames = Services.ImageReader.WebP(stream);
+                    if (kind == ".png") frames = Services.PngAnimation.Open(stream);
+                    return next == null && frames == null ? Decode(path, autoRotate, number, out pages) : null;
                 });
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or
                 NotSupportedException or ArgumentException or FormatException or InvalidOperationException or
-                System.Runtime.InteropServices.COMException)
+                System.Runtime.InteropServices.COMException or OverflowException or InvalidDataException)
             {
                 System.Diagnostics.Debug.WriteLine(ex);
             }
             if (version != revision || session.IsCancellationRequested)
             {
                 next?.Dispose();
+                frames?.Dispose();
                 return;
             }
             if (next != null) bitmap = next.Start();
+            if (frames != null) bitmap = frames.Start();
             if (slide && bitmap == null) return;
             playback?.Dispose();
             playback = next;
+            animation?.Dispose();
+            animation = frames;
+            pageCount = pages;
+            page = number;
+            MultiplePages = pages > 1 && bitmap != null;
+            PageLabel = $"{number + 1} / {pages}";
             requested = Index = target;
             CurrentPath = path;
             OnPropertyChanged(nameof(CurrentPath));
@@ -154,15 +182,13 @@ public sealed partial class ViewWindowViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>Wczytuje piksele poza wątkiem interfejsu i zwalnia uchwyt przed wyświetleniem.</summary>
-    internal static BitmapSource Decode(string path, bool autoRotate)
+    internal static BitmapSource Decode(string path, bool autoRotate) => Decode(path, autoRotate, 0, out _);
+
+    private static BitmapSource Decode(string path, bool autoRotate, int number, out int pages)
     {
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
         int orientation = autoRotate ? ExifBlock.Preview(stream, out _)?.Orientation ?? 1 : 1;
-        var bitmap = new BitmapImage();
-        bitmap.BeginInit();
-        bitmap.CacheOption = BitmapCacheOption.OnLoad;
-        bitmap.StreamSource = stream;
-        bitmap.EndInit();
+        var bitmap = Services.ImageReader.Read(stream, path, out pages, number);
         var result = Services.ImageEdits.Orient(bitmap, orientation);
         result.Freeze();
         return result;
@@ -208,6 +234,8 @@ public sealed partial class ViewWindowViewModel : ObservableObject, IDisposable
         closed = true;
         playback?.Dispose();
         playback = null;
+        animation?.Dispose();
+        animation = null;
         PauseSlides();
         revision++;
         Image = null;

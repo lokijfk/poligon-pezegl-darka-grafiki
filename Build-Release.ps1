@@ -12,11 +12,12 @@ $version = ([xml](Get-Content -Raw -LiteralPath $project)).Project.PropertyGroup
 $directory = Join-Path $PSScriptRoot ("artifacts\release-" + [guid]::NewGuid().ToString('N'))
 $publish = Join-Path $directory 'publish'
 $archive = Join-Path $directory "Poligon-V$version-win-x64.zip"
-dotnet publish $project -c Release -o $publish --self-contained false -p:DebugType=None -p:DebugSymbols=false -warnaserror
+dotnet publish $project -c Release -r win-x64 -o $publish --self-contained false -p:DebugType=None -p:DebugSymbols=false -warnaserror
 if ($LASTEXITCODE) { throw 'Błąd kompilacji wydania.' }
 
 $required = @("$name.exe", "$name.dll", "$name.deps.json", "$name.runtimeconfig.json",
     'Config\default.ini', 'CommunityToolkit.Mvvm.dll',
+    'Magick.NET.Core.dll', 'Magick.NET-Q8-x64.dll', 'Magick.Native-Q8-x64.dll', 'Magick.Notice.txt',
     'MaterialDesignColors.dll', 'MaterialDesignThemes.Wpf.dll', 'Microsoft.Xaml.Behaviors.dll')
 $required += @('en-US', 'pl-PL', 'uk-UA', 'ja-JP', 'Template') | ForEach-Object { "Languages\$_.txt" }
 foreach ($file in $required) {

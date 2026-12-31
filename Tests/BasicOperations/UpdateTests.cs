@@ -61,6 +61,17 @@ public sealed class UpdateTests : TemporaryFolder
         });
 
     [TestMethod]
+    public async Task MissingCodecsMayOnlyRequestSameRelease()
+    {
+        var handler = new Responses(Metadata(), Metadata());
+        using var client = new HttpClient(handler);
+        var updates = new GitHubUpdates(client);
+        Assert.IsNotNull(await updates.CheckAsync(new(2, 10, 0), default, exact: true));
+        Assert.IsNull(await updates.CheckAsync(new(2, 3, 0), default, exact: true));
+        Assert.IsTrue(handler.Requests.Last().AbsolutePath.EndsWith("/releases/tags/v2.3.0"));
+    }
+
+    [TestMethod]
     public async Task CheckReadsOnlyMetadataAndComparesNumbers()
     {
         var handler = new Responses(Metadata(), Metadata(), Metadata(), Metadata(true), Metadata(preview: true));
@@ -140,6 +151,6 @@ public sealed class UpdateTests : TemporaryFolder
         Assert.IsNotNull(release);
         byte[] bytes = await updates.DownloadAsync(release, default);
         string exe = GitHubUpdates.Prepare(bytes, release.Version, At("packages"));
-        Assert.IsTrue(InstallationService.Complete(Path.GetDirectoryName(exe)!, BrokerFile.GetProjectName));
+        Assert.IsTrue(InstallationService.Complete(Path.GetDirectoryName(exe)!, BrokerFile.GetProjectName, release.Version));
     }
 }

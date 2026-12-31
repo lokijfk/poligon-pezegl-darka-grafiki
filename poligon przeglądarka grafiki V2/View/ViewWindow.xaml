@@ -60,6 +60,20 @@
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
                     <Button Content="❮" Click="Previous" ToolTip="{loc:Text UI.PreviousPhoto}"/>
                     <Button Content="❯" Click="Next" ToolTip="{loc:Text UI.NextPhoto}"/>
+                    <StackPanel Orientation="Horizontal">
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding MultiplePages}" Value="False">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <Button Content="◀" Command="{Binding ChangePageCommand}" CommandParameter="-" ToolTip="TIFF"/>
+                        <TextBlock Text="{Binding PageLabel}" VerticalAlignment="Center" Foreground="White"/>
+                        <Button Content="▶" Command="{Binding ChangePageCommand}" CommandParameter="+" ToolTip="TIFF"/>
+                    </StackPanel>
                     <Button Command="{Binding ToggleSlidesCommand}" ToolTip="{Binding SlideHint}"
                             AutomationProperties.Name="{Binding SlideHint}" Content="{Binding SlideSymbol}" MinWidth="44"/>
                 </StackPanel>

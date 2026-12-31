@@ -14,6 +14,20 @@ public sealed class InstallTests : TemporaryFolder
     }
 
     [TestMethod]
+    public void MigrationStagesSettingsAndNeverReplacesExistingFolder()
+    {
+        var source = Package();
+        string ini = Write("old.ini", "[General]\nExtension=.jpe,.qoi");
+        SafeFiles.Install(source, At("nowy"), "app", [], out _, fresh: true, settings: ini);
+        Assert.AreEqual(File.ReadAllText(ini), File.ReadAllText(At("nowy/app.ini")));
+        var own = Write("nowy/zdjęcie.jpg");
+        Assert.ThrowsException<IOException>(() => SafeFiles.Install(source, At("nowy"), "app", [], out _, fresh: true));
+        Assert.AreEqual("oryginał", File.ReadAllText(own));
+        Assert.ThrowsException<IOException>(() => SafeFiles.Install(source, At("brak"), "app", [], out _, fresh: true, settings: At("missing.ini")));
+        Assert.IsFalse(Directory.Exists(At("brak")));
+    }
+
+    [TestMethod]
     public void FreshInstallCopiesDependenciesAndResources()
     {
         string source = Package();

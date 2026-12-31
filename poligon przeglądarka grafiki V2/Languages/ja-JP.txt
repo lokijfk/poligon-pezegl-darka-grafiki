@@ -318,6 +318,17 @@ WscriptShellIsMissing=WScript.Shellがありません。
 YouAreUpToDate=最新バージョンです。
 
 [UI]
+InstallHint=ユーザー用に Poligon をインストールし、デスクトップにショートカットを作成できます。
+MigrateProfile=インストール先を移行
+TargetHint=専用のサブフォルダーにインストールします。親フォルダーを変更できます。
+MigrateHint=現在のバージョンと設定を新しい場所に移しますか？以前のコピーと写真データベースは元の場所に残ります。
+InstallConflict=別のローカルフォルダーを選択してください。新しいサブフォルダーが必要です。
+MakeShortcut=デスクトップのショートカットを作成または更新しますか？
+ChooseAssociations=拡張子を選択しますか？登録後、Windows の設定で既定のアプリを指定してください。
+Codecs=形式とデコーダー
+CodecTip=ギャラリーの形式を選択し、フィルターを適用します。コピーは JPG または PNG で保存できます。▶ アニメーション、▤ TIFF ページ、✎ 保存。
+CodecHelp=Windows と同梱の Magick.NET で表示します。開けない場合は Microsoft Store で RAW 用の Raw Image Extension、HEIC 用の HEIF と必要に応じて HEVC（有料の場合あり）を入れて再起動してください。カメラによっては未対応です。
+CompleteCodecs=旧更新プログラムがデコーダーを省略しました。GitHub から同じバージョンの完全版をダウンロードして検証しますか？
 RemoveFromMenu=解除…
 DetachHint=解除する項目を選んでください。ファイルはディスクに残ります。
 NothingToDetach=選択した写真にはタグ、アルバム、お気に入りの登録がありません。

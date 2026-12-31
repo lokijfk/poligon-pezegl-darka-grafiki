@@ -1,20 +1,19 @@
-## Poligon – Przeglądarka grafiki 2.2.2
+## Poligon – Przeglądarka grafiki 2.3.0
 
 Wydanie dla Windows x64. Wymaga [Microsoft .NET Desktop Runtime 10 x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0).
 
-### Nowości w 2.2.2
+### Nowości w 2.3.0
 
-- Poprawiono błąd, przez który kliknięcie w drzewie katalogów po zamknięciu menu podręcznego lub przy zaznaczonych zdjęciach mogło rozpocząć niezamierzone kopiowanie albo przenoszenie.
-- Przeciągnij zdjęcia na ulubione, album, tag lub ocenę w drzewie biblioteki. Zdjęcia pozostaną w dotychczasowym katalogu.
-- W menu **Dodaj do…** możesz wybrać ocenę, ulubione, tag lub album. Opcje tworzenia tagu i albumu otwierają panel boczny.
-- **Usuń z…** pojawia się przy zdjęciach przypisanych do ulubionych, albumów lub tagów. Panel pokazuje liczbę zdjęć przy każdym przypisaniu. Przycisk **Odepnij** zachowuje pliki i oceny.
-- Panel biblioteki można zamknąć krzyżykiem w prawym górnym rogu.
+- W **Ustawienia → Formaty i dekodery** wybierzesz rozszerzenia widoczne w galerii. Program korzysta z Windows oraz dołączonego Magick.NET. W razie problemów z HEIC lub RAW skorzystaj z odnośników do Microsoft Store w tym panelu.
+- Dodano m.in. podgląd zdjęć z aparatów i telefonów, prostych SVG, kompozycji PSD, ikon, tekstur i JPEG XL. Zgodność z formatami RAW zależy od aparatu.
+- Pełny ekran odtwarza animowane WebP i APNG. W plikach TIFF pojawia się nawigacja między stronami. Duże animacje mogą zostać pokazane statycznie.
+- Pierwsze uruchomienie oferuje instalację z wyborem katalogu, skrótu i skojarzeń. W **Ustawienia → Instalacja i aktualizacje** przy wykrytej starej instalacji V2 jest opcja **Przenieś instalację**. Zachowuje kopię w starym miejscu i nie przenosi zdjęć ani bazy.
 
-Z wersji 2.2.0 i 2.2.1 możesz skorzystać z aktualizatora w programie.
+Aktualizator 2.2.x pomija nowe dekodery. Przy przejściu na 2.3.0 program może poprosić o ponowne pobranie pełnej paczki. Możesz również rozpakować cały ZIP ręcznie.
 
 ### Aktualizacja z 2.1.2 i wcześniejszych wersji
 
-**Pobierz ręcznie Poligon-V2.2.2-win-x64.zip z sekcji Assets i rozpakuj cały ZIP razem z katalogiem Languages.** Starszy aktualizator pomija pliki językowe.
+**Pobierz ręcznie Poligon-V2.3.0-win-x64.zip z sekcji Assets i rozpakuj cały ZIP razem z katalogiem Languages.** Starszy aktualizator pomija pliki językowe.
 
 Zamknij poprzednią wersję. Uruchom **poligon przeglądarka grafiki V2.exe** z rozpakowanego folderu. Jeśli korzystasz z instalacji w profilu, wybierz **Ustawienia → Instalacja i aktualizacje → Aktualizuj z katalogu**.
 
@@ -33,4 +32,4 @@ Need another language? [Open a GitHub issue](https://github.com/lokijfk/poligon-
 
 Biblioteka jest zapisywana w `%LOCALAPPDATA%\Poligon\GrafikaV2\biblioteka.json`. Przenoszenie zdjęć poza programem może zerwać powiązania. Eksport zachowuje opcjonalne dane EXIF, w tym GPS. Odznacz tę opcję przed udostępnieniem kopii, jeśli chcesz usunąć dane lokalizacyjne.
 
-Plik ZIP można sprawdzić w PowerShellu poleceniem `Get-FileHash .\Poligon-V2.2.2-win-x64.zip -Algorithm SHA256` i porównać wynik z plikiem `.sha256`.
+Plik ZIP można sprawdzić w PowerShellu poleceniem `Get-FileHash .\Poligon-V2.3.0-win-x64.zip -Algorithm SHA256` i porównać wynik z plikiem `.sha256`.

@@ -29,13 +29,8 @@ internal static class ThumbnailService
                     FileShare.Read | FileShare.Delete);
                 var exif = Model.ExifBlock.Preview(stream, out _);
                 int orientation = autoRotate ? exif?.Orientation ?? 1 : 1;
-                var bitmap = new BitmapImage();
-                bitmap.BeginInit();
-                bitmap.CacheOption = BitmapCacheOption.OnLoad;
-                if (orientation is >= 5 and <= 8) bitmap.DecodePixelWidth = 200;
-                else bitmap.DecodePixelHeight = 200;
-                bitmap.StreamSource = stream;
-                bitmap.EndInit();
+                bool swap = orientation is >= 5 and <= 8;
+                var bitmap = ImageReader.Read(stream, path, out _, width: swap ? 200 : 0, height: swap ? 0 : 200);
                 var image = ImageEdits.Orient(bitmap, orientation);
                 image.Freeze();
                 return (image, exif != null);

@@ -318,6 +318,17 @@ WscriptShellIsMissing=Brak WScript.Shell.
 YouAreUpToDate=Używasz aktualnej wersji.
 
 [UI]
+InstallHint=Możesz zainstalować Poligon w swoim profilu i utworzyć skrót na pulpicie.
+MigrateProfile=Przenieś instalację
+TargetHint=Program zostanie zainstalowany w osobnym podkatalogu. Możesz wybrać inny folder nadrzędny.
+MigrateHint=Zainstalować bieżącą wersję z ustawieniami w nowym miejscu? Stara kopia pozostanie na dysku. Baza zdjęć pozostanie w dotychczasowym miejscu.
+InstallConflict=Wybierz inny katalog lokalny. Program potrzebuje nowego podkatalogu.
+MakeShortcut=Utworzyć lub zaktualizować skrót do programu na pulpicie?
+ChooseAssociations=Otworzyć wybór rozszerzeń? Po rejestracji formatów wybierz domyślną aplikację w ustawieniach Windows.
+Codecs=Formaty i dekodery
+CodecTip=Zaznacz formaty widoczne w galerii i zastosuj filtry. Zapis kopii w JPG lub PNG. ▶ animacja, ▤ strony TIFF, ✎ zapis.
+CodecHelp=Windows i dołączony Magick.NET obsługują podgląd. Gdy plik z aparatu lub telefonu się nie otwiera, spróbuj rozszerzeń Microsoft Store. Dla RAW wybierz Raw Image Extension, dla HEIC lub HEIF zainstaluj HEIF i w razie potrzeby HEVC (może być płatne). Uruchom program ponownie. Nie wszystkie modele aparatów są obsługiwane.
+CompleteCodecs=Poprzedni aktualizator pominął dekodery. Pobrać i zweryfikować pełny pakiet tej wersji z GitHuba?
 RemoveFromMenu=Usuń z…
 DetachHint=Wybierz przypisanie do odpięcia. Pliki pozostaną na dysku.
 NothingToDetach=Zaznaczone zdjęcia nie mają tagów ani albumów i nie są w ulubionych.

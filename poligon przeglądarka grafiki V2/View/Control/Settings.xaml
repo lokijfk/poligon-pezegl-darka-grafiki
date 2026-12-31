@@ -145,6 +145,20 @@
                         <CheckBox Content="{loc:Text UI.RepeatSlideshow}" IsChecked="{Binding Preferences.RepeatSlides}"/>
                     </StackPanel>
                 </Expander>
+                <Expander x:Name="CodecsPanel" Header="{loc:Text UI.Codecs}" Expanded="ShowCodecs">
+                    <StackPanel Margin="16,6,12,12">
+                        <TextBlock Text="{loc:Text UI.CodecHelp}" TextWrapping="Wrap"/>
+                        <WrapPanel Margin="0,6">
+                            <Button Content="Raw Image Extension ↗" Click="OpenCodec" Tag="9nctdw2w1bh8"/>
+                            <Button Content="HEIF ↗" Click="OpenCodec" Tag="9pmmsr1cgpwg"/>
+                            <Button Content="HEVC ↗" Click="OpenCodec" Tag="9nmzlz57r3t7"/>
+                        </WrapPanel>
+                        <TextBlock Text="{loc:Text UI.CodecTip}" TextWrapping="Wrap" Margin="0,6"/>
+                        <WrapPanel x:Name="CodecsList"/>
+                        <TextBlock x:Name="DecoderStatus" TextWrapping="Wrap"/>
+                        <Button HorizontalAlignment="Left" Content="{loc:Text UI.ApplyFilters}" Command="{Binding Preferences.ApplyFiltersCommand}"/>
+                    </StackPanel>
+                </Expander>
                 <Expander x:Name="AssociationPanel" Header="{loc:Text UI.FileAssociations}" Expanded="LoadFormats">
                     <StackPanel Margin="16,6,0,12">
                         <TextBlock TextWrapping="Wrap" Text="{loc:Text UI.SelectFormatsForTheOpenWith}"/>
@@ -206,6 +220,8 @@
                         </StackPanel>
                         <TextBlock Text="{loc:Text UI.InstallFromCurrentFolder}" FontWeight="SemiBold" Margin="0,14,0,4"/>
                         <WrapPanel>
+                            <Button Content="{loc:Text UI.MigrateProfile}" Command="{Binding Preferences.MigrateProfileCommand}"
+                                    Visibility="{Binding Preferences.CanMigrate, Converter={StaticResource UpdateVisibility}}"/>
                             <Button x:Name="InstallButton" Content="{loc:Text UI.InstallInProfile}" Command="{Binding Preferences.InstallCommand}"/>
                             <Button Content="{loc:Text UI.UpdateFromFolder}" Command="{Binding Preferences.UpdateCommand}"/>
                             <Button Content="{loc:Text UI.Uninstall}" Command="{Binding Preferences.DeinstallCommand}"/>

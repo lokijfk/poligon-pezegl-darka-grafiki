@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -8,7 +8,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <ApplicationIcon>img\73042biohazard_109537(1).ico</ApplicationIcon>
-    <Version>2.2.2</Version>
+    <Version>2.3.0</Version>
     <Deterministic>true</Deterministic>
   </PropertyGroup>
 
@@ -37,6 +37,9 @@
   <ItemGroup>
     <FrameworkReference Include="Microsoft.WindowsDesktop.App" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="Magick.NET-Q8-x64" Version="15.1.2" GeneratePathProperty="true" />
+    <Content Include="$(PkgMagick_NET-Q8-x64)\Notice.txt" Link="Magick.Notice.txt" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="$(PkgMagick_NET-Q8-x64)\runtimes\win-x64\native\Magick.Native-Q8-x64.dll" Link="Magick.Native-Q8-x64.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
     <PackageReference Include="MaterialDesignThemes" Version="5.3.1" />
     <PackageReference Include="Microsoft.Xaml.Behaviors.Wpf" Version="1.1.142" />
   </ItemGroup>

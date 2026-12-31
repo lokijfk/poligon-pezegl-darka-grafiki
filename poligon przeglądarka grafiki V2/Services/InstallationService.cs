@@ -7,7 +7,7 @@ namespace poligon_pezeglądarka_grafiki.Services;
 /// <summary>Zarządza instalacją użytkownika i rozróżnia pakiet, instalację i samą konfigurację.</summary>
 internal static class InstallationService
 {
-    internal static string Target => BrokerFile.GetUserAppDataPath;
+    internal static string Target => ProfileInstallation.Current.Target;
     internal static string Version => typeof(App).Assembly.GetName().Version!.ToString(3);
     internal static bool RunningFromTarget => Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory)
         .Equals(Path.TrimEndingDirectorySeparator(Target), StringComparison.OrdinalIgnoreCase);
@@ -16,12 +16,17 @@ internal static class InstallationService
     internal static readonly string[] Dependencies =
     [
         "CommunityToolkit.Mvvm.dll", "MaterialDesignColors.dll",
-        "MaterialDesignThemes.Wpf.dll", "Microsoft.Xaml.Behaviors.dll"
+        "MaterialDesignThemes.Wpf.dll", "Microsoft.Xaml.Behaviors.dll",
+        "Magick.NET.Core.dll", "Magick.NET-Q8-x64.dll", "Magick.Native-Q8-x64.dll", "Magick.Notice.txt"
     ];
 
-    internal static bool Complete(string folder, string name) =>
+    internal static IEnumerable<string> RequiredFor(Version? version) =>
+        version != null && version < new Version(2, 3, 0)
+            ? Dependencies.Where(d => !d.StartsWith("Magick.", StringComparison.Ordinal)) : Dependencies;
+
+    internal static bool Complete(string folder, string name, Version? version = null) =>
         new[] { name + ".exe", name + ".dll", name + ".deps.json", name + ".runtimeconfig.json",
-                Path.Combine("Config", "default.ini") }.Concat(Dependencies)
+                Path.Combine("Config", "default.ini") }.Concat(RequiredFor(version))
             .All(file => File.Exists(Path.Combine(folder, file)));
 
     /// <summary>Pokazuje wersję znajdującą się na dysku bez wnioskowania o dostępności aktualizacji w sieci.</summary>
@@ -29,7 +34,7 @@ internal static class InstallationService
     {
         if (RunningFromTarget) return Txt.Get("Message.Version0RunningFromUserProfile", Version);
         string name = BrokerFile.GetProjectName;
-        if (!Complete(Target, name)) return Txt.Get("Message.Version0NoCompleteInstallationIn", Version);
+        if (!ProfileInstallation.Installed(Target)) return Txt.Get("Message.Version0NoCompleteInstallationIn", Version);
         try
         {
             string? installed = FileVersionInfo.GetVersionInfo(Path.Combine(Target, name + ".dll")).ProductVersion?.Split('+')[0];
@@ -42,12 +47,23 @@ internal static class InstallationService
     }
 
     /// <summary>Sprawdza kompletność źródła przed rozpoczęciem podmiany katalogu.</summary>
-    internal static string Install(out string? previous)
+    internal static string Install(out string? previous, string? destination = null, string? settings = null)
+        => InstallFrom(AppContext.BaseDirectory, ProfileInstallation.Current, out previous, destination, settings);
+
+    /// <summary>Instaluje zweryfikowaną paczkę w wybranym profilu lub aktualizuje działającą instalację.</summary>
+    internal static string InstallFrom(string source, ProfileInstallation profile, out string? previous,
+        string? destination = null, string? settings = null)
     {
         string name = BrokerFile.GetProjectName;
-        if (!Complete(AppContext.BaseDirectory, name))
+        if (!Complete(source, name))
             throw new IOException(Txt.Get("Message.IncompletePackageExtractTheEntireRelease"));
-        return SafeFiles.Install(AppContext.BaseDirectory, Target, name, Dependencies, out previous);
+        string target = destination ?? profile.Target;
+        if (destination != null) target = ProfileInstallation.Destination(destination);
+        else if (!ProfileInstallation.Installed(target)) throw new IOException(Txt.Get("Message.InvalidInstallationFolder"));
+        string exe = SafeFiles.Install(source, target, name, Dependencies, out previous,
+            fresh: destination != null, settings: settings);
+        if (destination != null) profile.Activate(target);
+        return exe;
     }
 
     /// <summary>Nie usuwa cudzych plików, dzienników ani konfiguracji.</summary>

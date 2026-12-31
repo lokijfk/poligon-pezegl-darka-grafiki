@@ -19,12 +19,7 @@ internal static class VisualSimilarity
     {
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
         int orientation = autoRotate ? ExifBlock.Preview(stream, out _)?.Orientation ?? 1 : 1;
-        var bitmap = new BitmapImage();
-        bitmap.BeginInit();
-        bitmap.CacheOption = BitmapCacheOption.OnLoad;
-        bitmap.DecodePixelWidth = bitmap.DecodePixelHeight = Side;
-        bitmap.StreamSource = stream;
-        bitmap.EndInit();
+        var bitmap = ImageReader.Read(stream, path, out _, width: Side, height: Side);
         var pixels = new FormatConvertedBitmap(ImageEdits.Orient(bitmap, orientation), PixelFormats.Pbgra32, null, 0);
         byte[] data = new byte[Count * 4];
         pixels.CopyPixels(data, Side * 4, 0);

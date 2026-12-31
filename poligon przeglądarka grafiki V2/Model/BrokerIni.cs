@@ -27,6 +27,7 @@ internal class BrokerIni //: IBrokerIni
     */
     /// <summary>Konfiguracja używana przez bieżącą instancję.</summary>
     private readonly IniFile iniFile;
+    internal string SettingsFile => iniFile.IniPath;
     internal string ImportV1(string path) => Services.LegacyInstallation.Import(path, iniFile);
     /// <summary>Wspólna instancja udostępniana modelom widoków.</summary>
     private static BrokerIni? brokerini;
@@ -38,7 +39,11 @@ internal class BrokerIni //: IBrokerIni
     {
         // Menedżer plików może uruchomić podgląd z katalogu zdjęcia lub własnego katalogu.
         string local = Path.Combine((Application.Current as App)?.SettingsDirectory ?? AppContext.BaseDirectory, inis);
-        string path = File.Exists(local) ? local : Path.Combine(BrokerFile.GetUserAppDataPath, inis);
+        var profile = Services.ProfileInstallation.Current;
+        string folder = profile.Target;
+        if (!Services.ProfileInstallation.Installed(folder))
+            folder = File.Exists(Path.Combine(profile.Legacy, inis)) ? profile.Legacy : Path.GetDirectoryName(PhotoLibrary.DefaultPath)!;
+        string path = File.Exists(local) ? local : Path.Combine(folder, inis);
         return LoadSettings(path, previous);
     }
 
@@ -57,12 +62,15 @@ internal class BrokerIni //: IBrokerIni
             ini.ReadOnly = false;
         }
         // Rozszerzamy wyłącznie fabryczny filtr starszej wersji, jeden raz na profil.
-        if (string.IsNullOrEmpty(ini.GetValue("General", "ExtensionDefaultsVersion")))
+        string? revision = ini.GetValue("General", "ExtensionDefaultsVersion");
+        if (string.IsNullOrEmpty(revision) || revision == "2")
         {
             ini.ReadOnly = firstRun;
-            if (ini.GetValue("General", nameof(Extension)) == ".jpg,.jpeg,.bmp,.png,.webp,.avif")
+            string? filter = ini.GetValue("General", nameof(Extension));
+            if (filter == ".jpg,.jpeg,.bmp,.png,.webp,.avif,.tif,.tiff,.gif" ||
+                (string.IsNullOrEmpty(revision) && filter == ".jpg,.jpeg,.bmp,.png,.webp,.avif"))
                 ini.SetValue("General", nameof(Extension), DefaultExtensions);
-            ini.SetValue("General", "ExtensionDefaultsVersion", "2");
+            ini.SetValue("General", "ExtensionDefaultsVersion", "3");
             ini.ReadOnly = false;
         }
         if (File.Exists(defaults)) ini.ApplyDefaults(new IniFile(defaults));
@@ -140,7 +148,7 @@ internal class BrokerIni //: IBrokerIni
     internal string[] ImageExtensions => Extension.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
         .Select(e => e.ToLowerInvariant()).ToArray();
 
-    private const string DefaultExtensions = ".jpg,.jpeg,.bmp,.png,.webp,.avif,.tif,.tiff,.gif";
+    internal const string DefaultExtensions = ".jpg,.jpeg,.bmp,.png,.webp,.avif,.tif,.tiff,.gif,.jfif,.jpe,.heic,.heif,.apng,.ico,.cur,.svg,.tga,.psd,.jxl,.dds,.hdr,.exr,.pcx,.ppm,.pgm,.pbm,.qoi,.cr2,.cr3,.nef,.arw,.dng,.orf,.raf,.rw2";
 
     /// <summary>Lista rozszerzeń plików rozdzielonych przecinkami.</summary>
     public string Extension

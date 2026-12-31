@@ -85,11 +85,11 @@ public sealed partial class EditWindowViewModel : ObservableObject
                 Status = Txt.Get("Message.CannotReadExifMetadataWillNot");
             }
             using var stream = File.OpenRead(path);
-            var input = new BitmapImage();
-            input.BeginInit();
-            input.CacheOption = BitmapCacheOption.OnLoad;
-            input.StreamSource = stream;
-            input.EndInit();
+            string kind = ImageReader.Identify(stream, path);
+            allowOverwrite = (kind == ".jpg" && Path.GetExtension(path).ToLowerInvariant() is ".jpg" or ".jpeg") ||
+                (kind == ".png" && Path.GetExtension(path).Equals(".png", StringComparison.OrdinalIgnoreCase)
+                    && !PngAnimation.HasFrames(stream));
+            var input = ImageReader.Read(stream, path, out _);
             var oriented = ImageEdits.Orient(input, exif?.Orientation ?? 1);
             oriented.Freeze();
             history.Add(new(0, oriented, Txt.Get("Message.Original")));
@@ -272,8 +272,11 @@ public sealed partial class EditWindowViewModel : ObservableObject
     internal void SaveTo(string filename)
     {
         if (!Loaded) return;
+        if (!CanOverwrite && Path.GetFullPath(filename).Equals(Path.GetFullPath(path), StringComparison.OrdinalIgnoreCase))
+            throw new NotSupportedException(Txt.Get("Message.ChooseSaveAsAndSelectJpg"));
         CommitTone();
         SafeFiles.Save(Current, filename, PreserveExif ? exif : null);
+        allowOverwrite = true;
         path = filename;
         savedId = history[index].Id;
         IsSaved = true;
@@ -287,7 +290,8 @@ public sealed partial class EditWindowViewModel : ObservableObject
         catch (Exception ex) { dialogs.Show(new(Txt.Get("Message.CouldNotSaveImage"), ex.Message, error: true)); }
     }
 
-    private bool CanOverwrite => Path.GetExtension(path).ToLowerInvariant() is ".png" or ".jpg" or ".jpeg";
+    private bool allowOverwrite;
+    private bool CanOverwrite => allowOverwrite && Path.GetExtension(path).ToLowerInvariant() is ".png" or ".jpg" or ".jpeg";
 
     /// <summary>Pozwala zamknąć okno po zapisaniu lub świadomym odrzuceniu zmian.</summary>
     internal bool RequestClose()

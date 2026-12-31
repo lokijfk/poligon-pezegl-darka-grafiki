@@ -111,9 +111,7 @@ internal static class BatchService
         var exif = ExifBlock.Preview(input, out bool invalid);
         if (invalid && options.PreserveExif)
             throw new InvalidDataException(Txt.Get("Message.DamagedExifYouCanTurnOff"));
-        var decoder = BitmapDecoder.Create(input, BitmapCreateOptions.None, BitmapCacheOption.None);
-        if (decoder.Frames.Count != 1) throw new NotSupportedException(Txt.Get("Message.ExportSupportsSingleFrameImagesOnly"));
-        var image = ImageEdits.Orient(decoder.Frames[0], exif?.Orientation ?? 1);
+        var image = ImageEdits.Orient(ImageReader.Read(input, item.Source, out _, single: true), exif?.Orientation ?? 1);
         int width = image.PixelWidth, height = image.PixelHeight;
         if (options.LongEdge is int limit && Math.Max(width, height) > limit)
         {

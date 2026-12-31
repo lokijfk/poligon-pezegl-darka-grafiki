@@ -234,7 +234,8 @@ internal static class SafeFiles
         => Install(source, target, name, dependencies, out _);
 
     /// <summary>Zwraca też dokładną lokalizację poprzedniej instalacji po udanej podmianie.</summary>
-    internal static string Install(string source, string target, string name, string[]? dependencies, out string? previous)
+    internal static string Install(string source, string target, string name, string[]? dependencies, out string? previous,
+        bool fresh = false, string? settings = null)
     {
         source = Path.TrimEndingDirectorySeparator(Path.GetFullPath(source));
         target = Path.TrimEndingDirectorySeparator(Path.GetFullPath(target));
@@ -245,6 +246,7 @@ internal static class SafeFiles
         string staging = target + ".new-" + Guid.NewGuid().ToString("N");
         string backup = target + ".backup-" + Guid.NewGuid().ToString("N");
         bool existing = Directory.Exists(target);
+        if (fresh && existing) throw new IOException(Txt.Get("UI.InstallConflict") + " " + target);
         if (existing) RejectLink(target);
         Directory.CreateDirectory(staging);
         try
@@ -269,6 +271,11 @@ internal static class SafeFiles
                 CopyTree(Path.Combine(source, "Languages"), Path.Combine(staging, "Languages"));
             if (Directory.Exists(Path.Combine(source, "Img")))
                 CopyTree(Path.Combine(source, "Img"), Path.Combine(staging, "Img"));
+            if (fresh && settings != null)
+            {
+                RejectLink(settings);
+                File.Copy(settings, Path.Combine(staging, name + ".ini"), false);
+            }
             if (existing)
             {
                 foreach (string ini in Directory.EnumerateFiles(target, "*.ini"))

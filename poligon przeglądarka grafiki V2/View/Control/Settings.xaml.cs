@@ -1,4 +1,5 @@
 ﻿using Microsoft.Win32;
+using poligon_pezeglądarka_grafiki.Services;
 using poligon_pezeglądarka_grafiki.ViewModel;
 using poligon_pezeglądarka_grafiki.Model;
 using System.Diagnostics;
@@ -68,7 +69,8 @@ public partial class Settings : UserControl
             .Select(box => (string)box.Tag).ToHashSet();
         try
         {
-            var blocked = associations.Apply(selected, Environment.ProcessPath ?? "");
+            var blocked = associations.Apply(selected, ProfileInstallation.Installed(InstallationService.Target)
+                ? System.IO.Path.Combine(InstallationService.Target, BrokerFile.GetProjectName + ".exe") : Environment.ProcessPath ?? "");
             ImageAssociations.SHChangeNotify(0x08000000, 0, 0, 0);
             LoadFormats(sender, e);
             if (ApplyFormats.IsEnabled)
@@ -128,6 +130,58 @@ public partial class Settings : UserControl
     }
 
     /// <summary>Odświeża dostępność instalacji po otwarciu widoku.</summary>
-    private void UserControl_Loaded(object sender, RoutedEventArgs e) =>
-        (DataContext as MainWindowViewModel)?.Preferences.RefreshCommandsCommand.Execute(null);
+    private void UserControl_Loaded(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel vm) return;
+        vm.Preferences.RefreshCommandsCommand.Execute(null);
+        if (vm.Preferences.OpenAssociations) ShowAssociations();
+    }
+
+    /// <summary>Wyświetla możliwości odczytu i edytuje ten sam filtr co pole tekstowe.</summary>
+    private void ShowCodecs(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel vm || sender != e.OriginalSource) return;
+        CodecsList.Children.Clear();
+        DecoderStatus.Text = "";
+        try
+        {
+            var names = string.IsNullOrWhiteSpace(vm.Preferences.ExtensionText) ? new List<string>() :
+                BrowsingFilter.NormalizeExtensions(vm.Preferences.ExtensionText).Split(',').ToList();
+            foreach (string ext in ImageAssociations.Extensions)
+            {
+                string reader = ImageReader.ReaderName(ext);
+                string features = ext switch
+                {
+                    ".jpg" or ".jpeg" => " ✎",
+                    ".png" => " ▶ ✎",
+                    ".apng" or ".webp" or ".gif" => " ▶",
+                    ".tif" or ".tiff" => " ▤",
+                    _ => ""
+                };
+                var box = new CheckBox { Content = $"{ext}  ·  {reader}{features}", Width = 225, IsChecked = names.Contains(ext) };
+                box.Click += (_, _) =>
+                {
+                    if (box.IsChecked == true) names.Add(ext);
+                    else names.Remove(ext);
+                    vm.Preferences.ExtensionText = string.Join(",", names);
+                };
+                CodecsList.Children.Add(box);
+            }
+        }
+        catch (Exception ex) { DecoderStatus.Text = ex.Message; }
+    }
+
+    private void OpenCodec(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string id } || id is not ("9nctdw2w1bh8" or "9pmmsr1cgpwg" or "9nmzlz57r3t7")) return;
+        try { Process.Start(new ProcessStartInfo("https://apps.microsoft.com/detail/" + id) { UseShellExecute = true }); }
+        catch (Exception ex) { DecoderStatus.Text = ex.Message; }
+    }
+
+    internal void ShowAssociations()
+    {
+        if (DataContext is MainWindowViewModel vm) vm.Preferences.OpenAssociations = false;
+        AssociationPanel.IsExpanded = true;
+        Dispatcher.InvokeAsync(() => AssociationPanel.BringIntoView(), System.Windows.Threading.DispatcherPriority.Loaded);
+    }
 }

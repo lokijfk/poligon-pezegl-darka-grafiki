@@ -74,6 +74,13 @@ public partial class App : Application
         window.Show();
         if (window.DataContext is not MainWindowViewModel vm) return;
         var preferences = vm.Preferences;
+        if (e.Args is ["--associations"])
+        {
+            preferences.OpenAssociations = true;
+            if (vm.SelectedView != "Settings") vm.SelectionChangedCommand.Execute("Settings");
+            else if (vm.SelectedViewModel is View.Control.Settings panel) panel.ShowAssociations();
+        }
+        else if (e.Args.Length == 0) preferences.OfferProfile();
         window.Closed += (_, _) =>
         {
             preferences.CheckUpdatesCommand.Cancel();
