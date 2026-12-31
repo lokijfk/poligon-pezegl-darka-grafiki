@@ -629,6 +629,12 @@ WscriptShellIsMissing=
 YouAreUpToDate=
 
 [UI]
+# Previous folder (Alt+←)
+FolderBack=
+# Next folder (Alt+→)
+FolderForward=
+# Alt+← / Alt+→ — go back or forward in folder history. The gallery remembers the photo and scroll position for each folder.
+FolderNavigationHelp=
 # Thumbnail cache
 ThumbCache=
 # With disk cache

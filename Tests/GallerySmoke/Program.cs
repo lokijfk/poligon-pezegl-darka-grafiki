@@ -566,7 +566,9 @@ internal static class Program
         Check(settings.FindName("InstallButton") is System.Windows.Controls.Button button &&
             button.Command == vm.Preferences.InstallCommand, "powiązanie ustawień z poleceniem instalacji");
         Open(large);
-        await WaitFor(() => vm.Lock == Marker.Unlock);
+        await WaitFor(() => vm.Lock != Marker.Lock);
+        Check(vm.GalleryState.SelectedPhoto?.Path == precedingPath,
+            "powrót po zmianach w katalogu przywraca ostatnie zdjęcie po ścieżce");
         await vm.LoadPartFileList(true);
         Check(vm.Lock == Marker.End && vm.Photos.Count == 251 && vm.FileLoaded == 251 &&
             vm.Photos.DistinctBy(p => p.Path).Count() == 251, "ostatnia strona i powrót z ustawień");
@@ -1023,6 +1025,43 @@ internal static class Program
             Check(boundary.Index == 100 && boundary.CurrentPath == vm.Photos[100].Path &&
                 vm.Photos.Count == 200, "strzałka na granicy nie gubi żądania ani nie powiela strony");
         }
+        list.SelectedIndex = 140;
+        list.ScrollIntoView(vm.Photos[140]);
+        await window.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        var savedScroll = list.GetScrollViewer()!.VerticalOffset;
+        var savedPath = vm.Photos[140].Path;
+        Check(savedScroll > 0, "przewinięcie przed zmianą katalogu");
+        vm.SaveFolderPositions();
+        var reopened = new MainWindowViewModel();
+        var secondWindow = new Window { Owner = window, DataContext = reopened, Content = reopened.SelectedViewModel,
+            Width = gallery.ActualWidth, Height = gallery.ActualHeight, ShowInTaskbar = false, ShowActivated = false };
+        try
+        {
+            secondWindow.Show();
+            await WaitFor(() => reopened.Lock != Marker.Lock);
+            Check(reopened.SelectedTreeItem == large.Path && reopened.GalleryState.SelectedPhoto?.Path == savedPath &&
+                ((Gallery)reopened.SelectedViewModel).Lista.GetScrollViewer()!.VerticalOffset > 0 &&
+                !reopened.FolderBackCommand.CanExecute(null), "nowa sesja przywraca zdjęcie i przewinięcie bez historii przejść");
+        }
+        finally
+        {
+            secondWindow.Close();
+            reopened.StopLoading();
+        }
+        Open(small);
+        await WaitFor(() => vm.Lock == Marker.End && vm.Photos.Count == 1);
+        var backButton = (System.Windows.Controls.Button)window.FindName("FolderBack");
+        var forwardButton = (System.Windows.Controls.Button)window.FindName("FolderForward");
+        Check(backButton.IsEnabled && !forwardButton.IsEnabled, "dostępność przycisków historii katalogów");
+        backButton.Command.Execute(null);
+        await WaitFor(() => vm.Lock != Marker.Lock && vm.Photos.Count >= 141);
+        await window.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        Check(list.SelectedIndex == 140 && vm.GalleryState.SelectedPhoto?.Path == savedPath &&
+            Math.Abs(list.GetScrollViewer()!.VerticalOffset - savedScroll) < 1,
+            $"wstecz przywraca zaznaczenie i przewinięcie na drugiej stronie ({list.SelectedIndex}, {list.GetScrollViewer()!.VerticalOffset}/{savedScroll})");
+        forwardButton.Command.Execute(null);
+        await WaitFor(() => vm.Lock == Marker.End && vm.Photos.Count == 1);
+        Check(vm.SelectedItem == small && !forwardButton.IsEnabled, "dalej wraca do małego katalogu");
         Open(large);
         vm.SelectionChangedCommand.Execute("Welcome");
         await Task.Delay(150);

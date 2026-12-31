@@ -318,6 +318,9 @@ WscriptShellIsMissing=WScript.Shellがありません。
 YouAreUpToDate=最新バージョンです。
 
 [UI]
+FolderBack=前のフォルダー (Alt+←)
+FolderForward=次のフォルダー (Alt+→)
+FolderNavigationHelp=Alt+← / Alt+→ — フォルダーの履歴を戻る・進む。フォルダーごとに写真とスクロール位置を記憶します。
 ThumbCache=サムネイルキャッシュ
 CacheModeDisk=ディスクキャッシュを使用
 CacheDiskDetails=次回からフォルダーを高速に開けます。初回は時間がかかる場合があります。

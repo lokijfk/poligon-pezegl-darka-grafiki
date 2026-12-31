@@ -45,6 +45,8 @@
     </Window.Resources>
 
     <Window.InputBindings>
+        <KeyBinding Key="Left" Modifiers="Alt" Command="{Binding FolderBackCommand}"/>
+        <KeyBinding Key="Right" Modifiers="Alt" Command="{Binding FolderForwardCommand}"/>
         <!-- wklejanie działa globalnie to można też i inne przyciski zrobić globalnie 
         tylko trzeba to przetestować i może być zależne od widoku -->
         <!--KeyBinding Key="F5" Command="{Binding Shell.RefreshButtonsCommand,Mode=OneWay}" /-->
@@ -100,6 +102,13 @@
                         <!--StackPanel  Grid.Row="0" Orientation="Horizontal" -->
                             <ToolBar  Visibility="{Binding Preferences.VisibleToolBar, Converter={StaticResource BooleanToVisibilityConverter}}">
                                 <!-- tu przerobić na Behawior zamiast zdarzeń-->
+                                <Button x:Name="FolderBack" Command="{Binding FolderBackCommand}" ToolTip="{loc:Text UI.FolderBack}" AutomationProperties.Name="{loc:Text UI.FolderBack}">
+                                    <materialDesign:PackIcon Kind="ArrowLeft"/>
+                                </Button>
+                                <Button x:Name="FolderForward" Command="{Binding FolderForwardCommand}" ToolTip="{loc:Text UI.FolderForward}" AutomationProperties.Name="{loc:Text UI.FolderForward}">
+                                    <materialDesign:PackIcon Kind="ArrowRight"/>
+                                </Button>
+                                <Separator/>
                                 <Button  Name="ViewGrid1" ToolTip="{loc:Text UI.ThumbnailView}" Command="{Binding Path=SelectionChangedCommand}" CommandParameter="Gallery">
                                     <!--materialDesign:PackIcon Kind="DatabasePlus" /-->
                                     <materialDesign:PackIcon Kind="ViewGrid" />

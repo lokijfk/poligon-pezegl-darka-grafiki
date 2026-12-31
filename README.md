@@ -183,6 +183,25 @@ bez zmian. Widoczność w galerii jest niezależna od skojarzeń w Windows.
   wykluczenia, wygląd, widok i sortowanie. Zachowuje listę przeglądanych
   katalogów, rozmiar i położenie okna oraz informacje o instalacji.
 
+## Historia katalogów i powrót do zdjęcia – 2.4.2
+
+Strzałki na początku paska narzędzi oraz **Alt+←** i **Alt+→** prowadzą
+do poprzedniego i następnego katalogu. Po cofnięciu i otwarciu innego
+katalogu powstaje nowa ścieżka nawigacji. Program pomija niedostępne katalogi.
+Historia przejść obejmuje ostatnich 200 odwiedzin i znika po zamknięciu programu.
+
+W zwykłej galerii miniatur program pamięta osobno zaznaczone zdjęcie oraz
+pierwszy widoczny wiersz i jego przesunięcie. Możesz przewinąć listę dalej,
+pozostawiając zdjęcie zaznaczone poza ekranem. Przy powrocie program wczyta
+potrzebne strony po 100 zdjęć. W dużym katalogu może to chwilę potrwać.
+Po usunięciu zdjęcia program próbuje przywrócić widoczny wiersz, a jeśli
+również on zniknął, wybiera pierwsze zdjęcie. Wyszukiwania i wirtualne
+albumy nie zastępują zapisanej pozycji katalogu.
+
+Przy zamykaniu okna ścieżki i pozycje maksymalnie 200 katalogów trafiają
+do pliku `%LOCALAPPDATA%\Poligon\GrafikaV2\gallery-positions.json`.
+Aby usunąć zapamiętane pozycje, zamknij program i usuń ten plik.
+
 ## Pamięć podręczna miniaturek – 2.4.1
 
 W **Ustawienia → Pamięć podręczna miniaturek** wybierz tryb i kliknij **Zastosuj**.

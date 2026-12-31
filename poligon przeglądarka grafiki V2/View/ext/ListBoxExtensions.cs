@@ -1,5 +1,6 @@
 ﻿
 using System.Diagnostics;
+using poligon_pezeglądarka_grafiki.View.Control;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -48,6 +49,9 @@ public static class ListBoxExtensions
     {
         return xGetVisualChild<ScrollViewer>(listBox);
     }
+
+    /// <summary>Udostępnia panel obliczający pozycje wierszy miniatur.</summary>
+    internal static GalleryPanel? GetGalleryPanel(this ListBox listBox) => xGetVisualChild<GalleryPanel>(listBox);
 
     /// <summary>Przeszukuje drzewo wizualne w poszukiwaniu pierwszego elementu danego typu.</summary>
     private static T? xGetVisualChild<T>(DependencyObject parent) where T : Visual

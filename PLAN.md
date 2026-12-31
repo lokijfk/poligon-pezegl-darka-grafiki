@@ -41,7 +41,7 @@ Proponowana kolejność prac i podział na wersje.
 
 26. 2.4.0 – Trwała pamięć miniatur w osobnej bazie SQLite. Limit, czas przechowywania, usuwanie najstarszych wpisów i miniatur brakujących zdjęć, statystyki, ręczne czyszczenie i otwieranie katalogu. Porównać 10 000 zdjęć bez bazy, przy pierwszym odczycie i po ponownym otwarciu.
 27. 2.4.1 – Pomiary pamięci i optymalizacja RAM dużych galerii.
-- 2.4.2 – Historia katalogów, wstecz/dalej oraz przywracanie pozycji przewijania i ostatniego zdjęcia osobno dla każdego katalogu.
+- 2.4.2 – Historia katalogów w sesji (Alt+← i Alt+→). Przywracanie przesunięcia i ostatniego zaznaczenia w zwykłej galerii dla 200 katalogów również po ponownym uruchomieniu.
 - 2.4.3 – Obserwacja zmian w otwartym katalogu bez utraty zaznaczenia i pozycji.
 
 ### Pomiary 2.4.0 na 10 000 JPEG

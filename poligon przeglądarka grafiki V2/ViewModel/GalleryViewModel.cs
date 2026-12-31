@@ -19,7 +19,7 @@ namespace poligon_pezeglądarka_grafiki.ViewModel;
 internal sealed record GalleryRequest(string Folder, string Sort, string Direction, BrowsingFilter Filter, bool Paged);
 
 /// <summary>Stan listy sprzed odświeżenia po transferze, także poza pierwszą stroną.</summary>
-internal sealed record GalleryPosition(int Loaded, HashSet<string> Selected, string? Anchor, Action Restore);
+internal sealed record GalleryPosition(int Loaded, HashSet<string> Selected, string? Anchor, Action Restore, int VisibleCount = 0);
 
 /// <summary>Zarządza asynchronicznym ładowaniem stron zdjęć i pamięcią miniatur.</summary>
 public sealed partial class GalleryViewModel : ObservableObject
@@ -54,6 +54,7 @@ public sealed partial class GalleryViewModel : ObservableObject
     private SearchResult? results;
     internal LibraryViewModel? Library { get; set; }
     internal bool IsFiltered { get; private set; }
+    internal bool RestoringPosition { get; private set; }
 
     private FileInfo[] galleryFiles = [];
     /// <summary>Indeks pierwszego pliku oczekującego na przetworzenie.</summary>
@@ -106,6 +107,7 @@ public sealed partial class GalleryViewModel : ObservableObject
         GalleryPosition? position = null)
     {
         Cancel();
+        RestoringPosition = position != null;
         SelectedPhoto = null;
         results = null;
         IsFiltered = request != null && (query != null || Library?.Active == true);
@@ -175,9 +177,11 @@ public sealed partial class GalleryViewModel : ObservableObject
                 requestedEnd = request.Paged ? Math.Min(PageSize, files.Length) : files.Length;
                 if (position != null && request.Paged)
                 {
-                    int last = Array.FindLastIndex(files, f => position.Selected.Contains(f.FullName) ||
-                        string.Equals(f.FullName, position.Anchor, StringComparison.OrdinalIgnoreCase));
-                    requestedEnd = Math.Min(files.Length, Math.Max(requestedEnd, Math.Max(position.Loaded, last + 1)));
+                    int anchor = Array.FindIndex(files, f => string.Equals(f.FullName, position.Anchor, StringComparison.OrdinalIgnoreCase));
+                    int selectedEnd = Array.FindLastIndex(files, f => position.Selected.Contains(f.FullName)) + 1;
+                    int end = Math.Max(selectedEnd, anchor < 0 ? 0 : anchor + Math.Max(1, position.VisibleCount));
+                    if (position.VisibleCount > 0) end = (end + PageSize - 1) / PageSize * PageSize;
+                    requestedEnd = Math.Min(files.Length, Math.Max(requestedEnd, Math.Max(position.Loaded, end)));
                 }
             }
 
@@ -230,7 +234,10 @@ public sealed partial class GalleryViewModel : ObservableObject
         finally
         {
             if (!token.IsCancellationRequested)
+            {
+                RestoringPosition = false;
                 Lock = nextFile < galleryFiles.Length ? Marker.Unlock : Marker.End;
+            }
         }
     }
 }

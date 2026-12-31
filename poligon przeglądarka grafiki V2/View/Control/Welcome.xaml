@@ -37,6 +37,7 @@
             </DockPanel>
             <TextBlock Margin="0,12,0,2" Text="{loc:Text Welcome.ClickToAddAFolderSelect}"/>
             <TextBlock Style="{StaticResource Topic}" Text="{loc:Text UI.FindSimilarAndCompare}"/>
+            <TextBlock Text="{loc:Text UI.FolderNavigationHelp}" TextWrapping="Wrap"/>
             <TextBlock x:Name="SimilarHelp" Text="{loc:Text Welcome.CtrlShiftFSelectAReference}"/>
             <TextBlock Text="{loc:Text Welcome.AdjustTheSimilarityThresholdAndClick}"/>
             <TextBlock Text="{loc:Text Welcome.CtrlPCompareTwoPhotosSelected}"/>

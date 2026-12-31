@@ -158,6 +158,23 @@ public sealed class GalleryPanel : VirtualizingPanel, IScrollInfo
     /// <summary>Ogranicza przesunięcie do zakresu przewijania.</summary>
     private double Clamp(double value) => Math.Clamp(value, 0, Math.Max(0, ExtentHeight - ViewportHeight));
 
+    /// <summary>Zapamiętuje pierwszy częściowo widoczny wiersz i ułamek schowany nad oknem.</summary>
+    internal (int Index, double Fraction, int Count)? GetPosition()
+    {
+        int top = 0;
+        while (top < layoutCount && bounds[top].Bottom <= VerticalOffset) top++;
+        if (top == layoutCount) return null;
+        int end = top + 1;
+        while (end < layoutCount && bounds[end].Top < VerticalOffset + ViewportHeight) end++;
+        return (top, Math.Clamp((VerticalOffset - bounds[top].Top) / bounds[top].Height, 0, 1), end - top);
+    }
+
+    internal void RestorePosition(int index, double fraction)
+    {
+        if (index >= 0 && index < layoutCount)
+            SetVerticalOffset(bounds[index].Top + fraction * bounds[index].Height);
+    }
+
     /// <summary>Zmienia położenie widoku i zleca aktualizację układu.</summary>
     public void SetVerticalOffset(double offset)
     {

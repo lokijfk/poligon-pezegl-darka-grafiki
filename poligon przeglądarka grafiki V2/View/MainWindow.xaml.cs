@@ -76,6 +76,13 @@ public partial class MainWindow : Window
         ViewWindow.Open(list, photo, true);
     }
 
+    /// <summary>Przechwytuje pozycję, gdy panel galerii nadal jest podłączony do okna.</summary>
+    protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+    {
+        base.OnClosing(e);
+        if (!e.Cancel && DataContext is MainWindowViewModel vm) vm.RememberFolder();
+    }
+
     /// <summary>Zatrzymuje ładowanie danych przy zamknięciu okna.</summary>
     protected override void OnClosed(EventArgs e)
     {

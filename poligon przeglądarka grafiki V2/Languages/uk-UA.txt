@@ -318,6 +318,9 @@ WscriptShellIsMissing=Відсутній WScript.Shell.
 YouAreUpToDate=У вас остання версія.
 
 [UI]
+FolderBack=Попередня папка (Alt+←)
+FolderForward=Наступна папка (Alt+→)
+FolderNavigationHelp=Alt+← / Alt+→ — назад і вперед в історії папок. Галерея запам’ятовує фото та позицію прокручування кожної папки.
 ThumbCache=Кеш мініатюр
 CacheModeDisk=З кешем на диску
 CacheDiskDetails=Швидше повторне відкриття папок. Перше завантаження може тривати довше.

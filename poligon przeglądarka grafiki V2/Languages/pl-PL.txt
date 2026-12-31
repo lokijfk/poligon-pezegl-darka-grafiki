@@ -318,6 +318,9 @@ WscriptShellIsMissing=Brak WScript.Shell.
 YouAreUpToDate=Używasz aktualnej wersji.
 
 [UI]
+FolderBack=Poprzedni katalog (Alt+←)
+FolderForward=Następny katalog (Alt+→)
+FolderNavigationHelp=Alt+← / Alt+→ — wstecz i dalej w historii katalogów. Galeria pamięta zdjęcie i przewinięcie każdego katalogu.
 ThumbCache=Pamięć podręczna miniaturek
 CacheModeDisk=Z bazą na dysku
 CacheDiskDetails=Szybsze kolejne otwieranie katalogów. Pierwsze wczytanie może potrwać dłużej.

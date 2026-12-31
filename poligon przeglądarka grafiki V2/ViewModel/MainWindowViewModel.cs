@@ -94,6 +94,7 @@ public partial class MainWindowViewModel : ObservableObject
         Files = new(FolderTree, GalleryState, settings, ReloadFileList) { RefreshAfterTransfer = RefreshAfterTransfer };
         Search = new(ApplySearch);
         var libraryPath = (Application.Current as App)?.LibraryPath ?? PhotoLibrary.DefaultPath;
+        folders = new FolderHistory(Path.GetDirectoryName(libraryPath)!);
         Library = new(new PhotoLibrary(libraryPath), GalleryState,
             () => SelectedViewModel switch
             {
@@ -137,6 +138,7 @@ public partial class MainWindowViewModel : ObservableObject
     /// <summary>Tworzy kontrolkę widoku, uwzględniając dawne nazwy galerii.</summary>
     private void ShowView(string? name)
     {
+        RememberFolder();
         (string id, UserControl control) = name?.Trim() switch
         {
             "Gallery" or "Gallery2" => ("Gallery", (UserControl)new Gallery()),
@@ -392,12 +394,20 @@ public partial class MainWindowViewModel : ObservableObject
     /// <summary>Dobiera tryb ładowania do widoku. Dla ustawień i ekranu powitalnego zatrzymuje galerię.</summary>
     private void StartGallery(string? path, SearchCriteria? restored = null, GalleryPosition? position = null)
     {
+        bool changed = !StringComparer.OrdinalIgnoreCase.Equals(path, SelectedTreeItem);
+        if (position == null) RememberFolder();
         if (!HasLibraryPanel) Library.Reset();
         GalleryRequest? request = (string.IsNullOrWhiteSpace(path) && !Library.Active) || SelectedView is "Welcome" or "Settings"
             ? null : new(path ?? "", settings.Sortowaniekryterium, settings.Sortowaniekierunek, settings.Filter, IsGallery);
         if (restored != null) Search.Restore(restored);
         else if (request?.Paged != true || !string.Equals(path, GalleryState.SelectedTreeItem, StringComparison.OrdinalIgnoreCase))
             Search.Reset();
+        if (request != null && !Library.Active && Search.Active == null)
+        {
+            folders.Visit(request.Folder);
+            UpdateNavigation();
+            if (changed || GalleryState.IsFiltered) position ??= RecallFolder(request.Folder);
+        }
         GalleryState.Start(request, SelectedItem, Search.Active, position);
     }
 
@@ -417,6 +427,7 @@ public partial class MainWindowViewModel : ObservableObject
     /// <summary>Zatrzymuje ładowanie zdjęć i drzewa przed zamknięciem okna.</summary>
     public void StopLoading()
     {
+        SaveFolderPositions();
         ClearHistory();
         GalleryState.Cancel();
         FolderTree.Dispose();
