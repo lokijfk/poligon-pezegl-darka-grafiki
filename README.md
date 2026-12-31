@@ -62,10 +62,10 @@ rozpakuj ręcznie **cały ZIP**. Starszy aktualizator pomija folder języków.
   ręczny wybór kolorów tła, tekstu, paneli i akcentów tam, gdzie pozwalają
   na to kontrolki. Uwzględnić podgląd zmian i przywracanie domyślnej palety.
 
-## Wydanie 2.3.2 dla Windows x64
+## Wydanie 2.4.2 dla Windows x64
 
 1. Zainstaluj [Microsoft .NET Desktop Runtime 10 dla Windows x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0).
-2. Pobierz [Poligon-V2.3.2-win-x64.zip](https://github.com/lokijfk/poligon-pezegl-darka-grafiki/releases/download/v2.3.2/Poligon-V2.3.2-win-x64.zip).
+2. Pobierz [Poligon-V2.4.2-win-x64.zip](https://github.com/lokijfk/poligon-pezegl-darka-grafiki/releases/download/v2.4.2/Poligon-V2.4.2-win-x64.zip).
 3. Rozpakuj całe archiwum do osobnego folderu i uruchom `poligon przeglądarka grafiki V2.exe`.
 
 Możesz korzystać z rozpakowanej aplikacji albo wybrać **Ustawienia → Instalacja
@@ -478,7 +478,7 @@ W ustawieniach można zaznaczyć pojedyncze rozszerzenia, całą grupę lub wszy
 Program tworzy ikony z własnego logo i oznaczenia rozszerzenia w katalogu profilu użytkownika. Pliki ICO i CUR zachowują własny podgląd. Przy starszym wspólnym skojarzeniu Windows może nadal pokazywać ogólną ikonę programu.
 
 Rejestracja wskazuje wykrytą instalację, a w trybie przenośnym bieżący EXE.
-W wersji 2.3.2 w **Ustawienia → Skojarzenia plików** zaznacz rozszerzenia
+W wersji 2.4.2 w **Ustawienia → Skojarzenia plików** zaznacz rozszerzenia
 i kliknij **Zarejestruj wybrane formaty**. Rejestracja dotyczy Twojego konta
 i menu „Otwórz za pomocą”. Nie wymaga uprawnień administratora.
 
