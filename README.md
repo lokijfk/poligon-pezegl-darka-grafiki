@@ -62,10 +62,10 @@ rozpakuj ręcznie **cały ZIP**. Starszy aktualizator pomija folder języków.
   ręczny wybór kolorów tła, tekstu, paneli i akcentów tam, gdzie pozwalają
   na to kontrolki. Uwzględnić podgląd zmian i przywracanie domyślnej palety.
 
-## Wydanie 2.2.2 dla Windows x64
+## Wydanie 2.3.0 dla Windows x64
 
 1. Zainstaluj [Microsoft .NET Desktop Runtime 10 dla Windows x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0).
-2. Pobierz [Poligon-V2.2.2-win-x64.zip](https://github.com/lokijfk/poligon-pezegl-darka-grafiki/releases/download/v2.2.2/Poligon-V2.2.2-win-x64.zip).
+2. Pobierz [Poligon-V2.3.0-win-x64.zip](https://github.com/lokijfk/poligon-pezegl-darka-grafiki/releases/download/v2.3.0/Poligon-V2.3.0-win-x64.zip).
 3. Rozpakuj całe archiwum do osobnego folderu i uruchom `poligon przeglądarka grafiki V2.exe`.
 
 Możesz korzystać z rozpakowanej aplikacji albo wybrać **Ustawienia → Instalacja
@@ -74,7 +74,7 @@ program i uruchom nowy pakiet spoza folderu instalacji. W ustawieniach wybierz
 **Aktualizuj z katalogu**. Program zachowa pliki INI i kopię poprzedniego katalogu
 obok instalacji. Biblioteka znajduje się w osobnym folderze.
 
-### Instalacja i migracja w 2.3.0 (wersja robocza)
+### Instalacja i migracja w 2.3.0
 
 Przy pierwszym otwarciu okna głównego bez wykrytej instalacji pojawi się
 jednorazowa podpowiedź. Możesz ją zamknąć krzyżykiem i nadal korzystać
@@ -400,7 +400,7 @@ W **Ustawienia → Wygląd** możesz zmienić dopasowanie zdjęcia od 50% do 100
 rozmiaru dostępnego na ekranie. Domyślne 95% pozostawia niewielki margines.
 Ustawienie nie zmienia skali 1:1.
 
-## Formaty i dekodery w 2.3.0 (wersja robocza)
+## Formaty i dekodery w 2.3.0
 
 W **Ustawienia → Formaty i dekodery** zaznacz rozszerzenia widoczne w galerii
 i kliknij **Zastosuj filtry**. Panel pokazuje mechanizmy odczytu, obsługę

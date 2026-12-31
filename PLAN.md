@@ -24,7 +24,7 @@ Proponowana kolejność prac i podział na wersje.
 
 21. Pliki językowe UTF-8, obsługa animowanych GIF-ów, operacje na plikach i organizowanie zdjęć w drzewie biblioteki.
 
-## 2.3.0 – Formaty graficzne (etap 25, w toku)
+## 2.3.0 – Formaty graficzne (etap 25, wydano)
 
 - Wspólny odczyt miniatur i podglądu, rozpoznawanie zawartości, konwersja do JPEG i PNG bez nadpisywania nietypowych oryginałów.
 - HEIC/HEIF, AVIF, WebP, JFIF/JPE, ICO/CUR, SVG, TGA, PSD (kompozycja), JXL, DDS, HDR, EXR, PCX, PPM/PGM/PBM, QOI.
