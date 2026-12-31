@@ -1,4 +1,4 @@
-﻿<UserControl x:Class="poligon_pezeglądarka_grafiki.View.Control.Settings"
+<UserControl x:Class="poligon_pezeglądarka_grafiki.View.Control.Settings"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:loc="clr-namespace:poligon_pezeglądarka_grafiki.Services"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -78,6 +78,29 @@
                     </StackPanel>
                 </Expander>
                 <TextBlock Text="{Binding Preferences.FilterStatus}" TextWrapping="Wrap" Margin="16,0,0,6" FontWeight="SemiBold"/>
+                <Expander x:Name="CachePanel" Header="{loc:Text UI.ThumbCache}">
+                    <StackPanel DataContext="{Binding Preferences}" Margin="8">
+                        <CheckBox Content="{loc:Text UI.CacheEnabled}" IsChecked="{Binding CacheEnabled}"/>
+                        <StackPanel IsEnabled="{Binding CacheEnabled}">
+                            <CheckBox Content="{loc:Text UI.CacheEvict}" IsChecked="{Binding CacheEvict}"/>
+                            <CheckBox Content="{loc:Text UI.CacheMissing}" IsChecked="{Binding CacheMissing}"/>
+                            <WrapPanel>
+                                <TextBlock Text="{loc:Text UI.CacheLimit}" VerticalAlignment="Center"/>
+                                <ComboBox Width="90" Margin="10,4,20,4" ItemsSource="{Binding CacheLimits}" SelectedItem="{Binding CacheLimit}"/>
+                                <TextBlock Text="{loc:Text UI.CacheDays}" VerticalAlignment="Center"/>
+                                <ComboBox Width="80" Margin="10,4" ItemsSource="{Binding CachePeriods}" SelectedItem="{Binding CacheDays}"/>
+                            </WrapPanel>
+                        </StackPanel>
+                        <Button Content="{loc:Text UI.Apply}" Command="{Binding ApplyCacheCommand}" HorizontalAlignment="Left"/>
+                        <TextBlock Text="{loc:Text UI.CacheHint}" TextWrapping="Wrap" Margin="0,8"/>
+                        <TextBlock Text="{Binding CacheStatus}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                        <WrapPanel>
+                            <Button Content="{loc:Text UI.Refresh}" Command="{Binding RefreshCacheCommand}"/>
+                            <Button Content="{loc:Text UI.CacheClear}" Command="{Binding ClearCacheCommand}"/>
+                            <Button Content="{loc:Text UI.CacheOpen}" Command="{Binding OpenCacheCommand}"/>
+                        </WrapPanel>
+                    </StackPanel>
+                </Expander>
                 <Expander Header="{loc:Text UI.WatchedFolders}">
                     <StackPanel Margin="16,4,0,12">
                         <TextBlock Text="{loc:Text UI.ThisListIncludesFoldersHiddenBy}" TextWrapping="Wrap"/>

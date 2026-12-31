@@ -67,6 +67,13 @@ public partial class App : Application
             return;
         }
         bool standalone = e.Args.Length > 0 && File.Exists(e.Args[0]);
+        if (!standalone)
+        {
+            var disk = new DiskThumbnails(Path.Combine(Path.GetDirectoryName(LibraryPath)!, "ThumbnailCache"));
+            ThumbnailService.Disk = disk;
+            _ = disk.ConfigureAsync(BrokerIni.GetBroker().ThumbnailPolicy);
+            Exit += (_, _) => ThumbnailService.Disk?.Dispose();
+        }
         if (standalone) WindowViewModel.ApplyTheme(BrokerIni.GetBroker().SwitchToggleButton);
         Window window = standalone
             ? new ViewWindow { DataContext = new ViewWindowViewModel(e.Args[0]) }

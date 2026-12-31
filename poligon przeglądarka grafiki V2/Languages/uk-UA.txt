@@ -318,6 +318,17 @@ WscriptShellIsMissing=Відсутній WScript.Shell.
 YouAreUpToDate=У вас остання версія.
 
 [UI]
+ThumbCache=Кеш мініатюр
+CacheEnabled=Зберігати мініатюри на диску
+CacheEvict=Видаляти найстаріші мініатюри після досягнення ліміту
+CacheMissing=Видаляти мініатюри відсутніх локальних файлів
+CacheLimit=Ліміт (МіБ)
+CacheDays=Зберігати (днів)
+CacheHint=Кеш містить шляхи й мініатюри. Вимкнення зберігає кеш. Очищення не видаляє фото чи записи бібліотеки.
+CacheStats=Мініатюри — {0}   ·   База — {1:F2} МіБ
+CacheError=База мініатюр недоступна.
+CacheClear=Очистити кеш
+CacheOpen=Відкрити папку
 FormatsPopular=Популярні формати
 FormatsModern=Сучасні формати
 FormatsRaw=Фото RAW

@@ -6,6 +6,7 @@ namespace poligon_pezeglądarka_grafiki.Services;
 /// <summary>Ogranicza liczbę równocześnie dekodowanych miniatur.</summary>
 internal static class ThumbnailService
 {
+    internal static DiskThumbnails? Disk { get; set; }
     /// <summary>Maksymalna liczba równoległych operacji dekodowania.</summary>
     internal const int Parallelism = 4;
     /// <summary>Semafor współdzielony przez nowe i odtwarzane miniatury.</summary>
@@ -27,12 +28,21 @@ internal static class ThumbnailService
             {
                 using var stream = new FileStream(path, FileMode.Open, FileAccess.Read,
                     FileShare.Read | FileShare.Delete);
+                var disk = Disk;
+                DiskThumbnails.Key key = default;
+                if (disk is { Enabled: true })
+                {
+                    key = new(stream.Name, autoRotate, File.GetLastWriteTimeUtc(stream.SafeFileHandle).Ticks,
+                        stream.Length, disk.Generation);
+                    if (disk.Find(key) is { } hit) return hit;
+                }
                 var exif = Model.ExifBlock.Preview(stream, out _);
                 int orientation = autoRotate ? exif?.Orientation ?? 1 : 1;
                 bool swap = orientation is >= 5 and <= 8;
                 var bitmap = ImageReader.Read(stream, path, out _, width: swap ? 200 : 0, height: swap ? 0 : 200);
                 var image = ImageEdits.Orient(bitmap, orientation);
                 image.Freeze();
+                if (key.Path != null && !token.IsCancellationRequested) disk!.Save(key, image, exif != null);
                 return (image, exif != null);
             }, token);
         }

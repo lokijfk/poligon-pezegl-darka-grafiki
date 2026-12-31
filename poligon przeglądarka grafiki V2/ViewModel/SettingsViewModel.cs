@@ -21,6 +21,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         this.dialogs = dialogs ?? new DialogService();
         this.settings = settings;
         this.refresh = refresh;
+        LoadCacheOptions();
         LoadFilters();
     }
 
@@ -119,6 +120,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         LoadFilters();
         if (reset)
         {
+            LoadCacheOptions();
+            if (ThumbnailService.Disk is { } disk) await disk.ConfigureAsync(settings.ThumbnailPolicy);
             OnPropertyChanged(nameof(VisibleToolBar));
             OnPropertyChanged(nameof(VisibleSeparator));
             OnPropertyChanged(nameof(VisibleStatusBar));

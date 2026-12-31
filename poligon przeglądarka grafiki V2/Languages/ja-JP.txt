@@ -318,6 +318,17 @@ WscriptShellIsMissing=WScript.Shellがありません。
 YouAreUpToDate=最新バージョンです。
 
 [UI]
+ThumbCache=サムネイルキャッシュ
+CacheEnabled=サムネイルをディスクに保存
+CacheEvict=上限に達したら古い順に削除
+CacheMissing=存在しないローカルファイルのサムネイルを削除
+CacheLimit=上限 (MiB)
+CacheDays=保存期間（日）
+CacheHint=キャッシュにはパスとサムネイルが含まれます。無効にしてもデータは残ります。消去しても写真とライブラリは保持されます。
+CacheStats=サムネイル {0} 件   ·   データベース {1:F2} MiB
+CacheError=データベースを利用できません。
+CacheClear=キャッシュを消去
+CacheOpen=フォルダーを開く
 FormatsPopular=一般的な形式
 FormatsModern=新しい形式
 FormatsRaw=RAW 写真

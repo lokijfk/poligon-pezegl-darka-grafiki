@@ -12,6 +12,24 @@ internal static class GalleryBenchmark
 {
     private const int Count = 10_000;
 
+    /// <summary>Trzy niezależne procesy WPF odczytują te same pliki bez współdzielenia pamięci RAM aplikacji.</summary>
+    internal static int Compare(string folder)
+    {
+        foreach (string mode in new[] { "off", "cold", "warm" })
+        {
+            Console.WriteLine($"Tryb: {mode}");
+            var launch = new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false };
+            if (Path.GetFileNameWithoutExtension(launch.FileName).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
+                launch.ArgumentList.Add(typeof(GalleryBenchmark).Assembly.Location);
+            launch.Environment["POLIGON_BENCHMARK_MODE"] = mode;
+            launch.Environment["POLIGON_BENCHMARK_ROOT"] = folder;
+            using var process = Process.Start(launch)!;
+            process.WaitForExit();
+            if (process.ExitCode != 0) return process.ExitCode;
+        }
+        return 0;
+    }
+
     public static void Prepare(string folder)
     {
         // Oddzielne pliki, 20 powtarzalnych wzorców JPEG. Bez pobierania danych z sieci.
@@ -77,7 +95,7 @@ internal static class GalleryBenchmark
         if (!list.IsVisible || viewer.ScrollableHeight <= 0 || vm.Photos.Count != 100 || vm.FileLoaded != 100)
             throw new Exception("Nieprawidłowa pierwsza strona");
         Console.WriteLine($"Pierwsze 100: {clock.ElapsedMilliseconds-start} ms, RAM {Memory()} MiB");
-        static bool Ready(Photo p) => p.Image is BitmapImage { PixelHeight: 200, IsFrozen: true };
+        static bool Ready(Photo p) => p.Image is BitmapSource { PixelHeight: 200, IsFrozen: true };
         void CheckPage(int end)
         {
             for (int i = end - 100; i < end; i++)
@@ -103,6 +121,11 @@ internal static class GalleryBenchmark
                 Console.WriteLine($"{expected}: {times[^1]} ms, RAM {Memory()} MiB, max odstęp UI {maxGap} ms, razem {clock.ElapsedMilliseconds-start} ms");
         }
         heartbeat.Stop();
+        var disk = poligon_pezeglądarka_grafiki.Services.ThumbnailService.Disk!;
+        Console.WriteLine($"Baza: {disk.Stats()}, trafienia: {disk.Hits}, szczyt RAM: {process.PeakWorkingSet64 / 1048576} MiB");
+        string? mode = Environment.GetEnvironmentVariable("POLIGON_BENCHMARK_MODE");
+        if (mode == "off" && disk.Enabled || mode == "cold" && (disk.Hits != 0 || disk.Stats()?.Count != Count)
+            || mode == "warm" && disk.Hits != Count) throw new Exception("Niewłaściwe użycie bazy");
         times.Sort();
         Console.WriteLine($"Mediana {times[49]} ms, p95 {times[94]} ms, maksimum {times[^1]} ms");
         int retained = vm.Photos.Count(Ready);

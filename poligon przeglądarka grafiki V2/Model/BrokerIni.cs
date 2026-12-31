@@ -197,6 +197,29 @@ internal class BrokerIni //: IBrokerIni
         set => SetBoolValue(GetCurrentMethod(), value, "Interface");
     }
 
+    internal Services.CachePolicy ThumbnailPolicy
+    {
+        get
+        {
+            bool Flag(string key) => !bool.TryParse(GetStringValue(key, "Thumbnails"), out bool value) || value;
+            int Choice(string key, int fallback, params int[] choices) =>
+                int.TryParse(GetStringValue(key, "Thumbnails"), out int n) && choices.Contains(n) ? n : fallback;
+            return new(Flag("Enabled"), Choice("LimitMiB", 2048, 256, 512, 1024, 2048, 4096, 8192),
+                Choice("Days", 90, 7, 30, 90, 180, 365), Flag("Evict"), Flag("Missing"));
+        }
+        set
+        {
+            iniFile.Update(copy =>
+            {
+                copy.SetValue("Thumbnails", "Enabled", value.Enabled.ToString());
+                copy.SetValue("Thumbnails", "LimitMiB", value.LimitMiB.ToString());
+                copy.SetValue("Thumbnails", "Days", value.Days.ToString());
+                copy.SetValue("Thumbnails", "Evict", value.Evict.ToString());
+                copy.SetValue("Thumbnails", "Missing", value.Missing.ToString());
+            });
+        }
+    }
+
     /// <summary>Pokazuje okno operacji na plikach i katalogach.</summary>
     public bool ShowTransferProgress
     {
@@ -304,7 +327,7 @@ internal class BrokerIni //: IBrokerIni
         defaults.SetValue("Interface", nameof(SwitchToggleButton), WindowsDarkMode().ToString());
         iniFile.Update(copy =>
         {
-            foreach (string section in new[] { "Interface", "Sortowanie", "Color" })
+            foreach (string section in new[] { "Interface", "Sortowanie", "Color", "Thumbnails" })
             {
                 var values = defaults.GetSection(section) ?? throw new IOException(Txt.Get("Message.MissingSection0InTheDefault", section));
                 foreach (var (key, value) in values) copy.SetValue(section, key, value);

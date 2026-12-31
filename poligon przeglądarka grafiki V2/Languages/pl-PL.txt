@@ -318,6 +318,17 @@ WscriptShellIsMissing=Brak WScript.Shell.
 YouAreUpToDate=Używasz aktualnej wersji.
 
 [UI]
+ThumbCache=Pamięć podręczna miniaturek
+CacheEnabled=Zapisuj miniatury na dysku
+CacheEvict=Po osiągnięciu limitu usuwaj najstarsze miniatury
+CacheMissing=Usuwaj miniatury brakujących plików lokalnych
+CacheLimit=Limit (MiB)
+CacheDays=Przechowuj przez (dni)
+CacheHint=Baza zawiera ścieżki i miniatury zdjęć. Wyłączenie zachowuje bazę. Czyszczenie nie usuwa zdjęć ani wpisów biblioteki.
+CacheStats=Miniatury — {0}   ·   Rozmiar bazy — {1:F2} MiB
+CacheError=Baza miniatur jest niedostępna.
+CacheClear=Wyczyść pamięć
+CacheOpen=Otwórz katalog
 FormatsPopular=Popularne formaty
 FormatsModern=Nowoczesne formaty
 FormatsRaw=Zdjęcia RAW

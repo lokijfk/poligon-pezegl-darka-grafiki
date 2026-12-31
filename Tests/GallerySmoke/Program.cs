@@ -10,6 +10,7 @@ using System.Windows.Media.Imaging;
 using poligon_pezeglądarka_grafiki;
 using poligon_pezeglądarka_grafiki.Model;
 using poligon_pezeglądarka_grafiki.ViewModel;
+using poligon_pezeglądarka_grafiki.Services;
 
 internal static class Program
 {
@@ -43,7 +44,14 @@ internal static class Program
             }
             File.WriteAllText(Path.Combine(small, "tekst.txt"), "test");
             bool benchmark = Environment.GetEnvironmentVariable("POLIGON_BENCHMARK") == "10000";
-            if (benchmark) GalleryBenchmark.Prepare(large);
+            string? mode = Environment.GetEnvironmentVariable("POLIGON_BENCHMARK_MODE");
+            string? shared = Environment.GetEnvironmentVariable("POLIGON_BENCHMARK_ROOT");
+            if (benchmark && mode == null)
+            {
+                GalleryBenchmark.Prepare(large);
+                return GalleryBenchmark.Compare(root.FullName);
+            }
+            if (benchmark) large = Path.Combine(shared!, "duży");
             else
             {
                 for (int i = 0; i < 250; i++)
@@ -56,7 +64,9 @@ internal static class Program
             File.WriteAllText(Path.Combine(settingsDirectory, iniName),
                 $"[General]\nCheckOnStartup=False\n[Interface]\nVisibleFilesInTree=True\n[Folders]\nPathFolderTree={small};{large}\n");
 
-            var app = new App { SettingsDirectory = settingsDirectory, LibraryPath = Path.Combine(root.FullName, "biblioteka.json") };
+            if (benchmark)
+                File.AppendAllText(Path.Combine(settingsDirectory, iniName), $"[Thumbnails]\nEnabled={mode != "off"}\n");
+            var app = new App { SettingsDirectory = settingsDirectory, LibraryPath = Path.Combine(benchmark ? shared! : root.FullName, "biblioteka.json") };
             app.InitializeComponent();
             app.Startup += async (_, _) =>
             {
@@ -65,7 +75,12 @@ internal static class Program
                     var vm = (MainWindowViewModel)app.MainWindow.DataContext;
                     if (Environment.GetEnvironmentVariable("POLIGON_TEST_PICKER") == "1")
                         await AssociationPickerSmoke.RunAsync(vm);
-                    else if (benchmark) await GalleryBenchmark.RunAsync(vm);
+                    else if (benchmark)
+                    {
+                        await GalleryBenchmark.RunAsync(vm);
+                        if (mode == "warm" && ThumbnailService.Disk!.Hits < 10000)
+                            throw new Exception("Brakuje trafień w bazie");
+                    }
                     else
                     {
                         await CheckStandaloneWheelAsync(vm, large);
@@ -423,7 +438,7 @@ internal static class Program
         await WaitFor(() => vm.Lock == Marker.End);
         Check(vm.FileLoaded == 1 && vm.FilesToLoad == 1 && vm.Photos.Count == 1 &&
             Path.GetDirectoryName(vm.Photos[0].Path) == small.Path &&
-            vm.Photos[0].Image is BitmapImage { IsFrozen: true, PixelHeight: 200 },
+            vm.Photos[0].Image is BitmapSource { IsFrozen: true, PixelHeight: 200, PixelWidth: 400 },
             "zmiana folderu podczas ładowania");
         foreach (var mode in new[] { "GalleryCan", "Gallery" })
         {
@@ -455,7 +470,11 @@ internal static class Program
         await WaitFor(() => settings.IsLoaded);
         var sections = ((System.Windows.Controls.StackPanel)settings.FindName("Sections"))
             .Children.OfType<System.Windows.Controls.Expander>().ToArray();
-        Check(sections.Length == 8 && sections.All(s => !s.IsExpanded), "ustawienia startują zwinięte");
+        Check(sections.Length == 9 && sections.All(s => !s.IsExpanded), "ustawienia startują zwinięte");
+        vm.Preferences.CacheLimit = 512;
+        vm.Preferences.CacheDays = 30;
+        await vm.Preferences.ApplyCacheCommand.ExecuteAsync(null);
+        Check(new BrokerIni().ThumbnailPolicy is { LimitMiB: 512, Days: 30 }, "zapis ustawień bazy miniatur");
         vm.Preferences.ShowTransferProgress = false;
         vm.Preferences.TransferThreshold = 25;
         Check(new BrokerIni() is { ShowTransferProgress: false, TransferThreshold: 25 }, "zapis ustawień postępu w INI");
@@ -952,7 +971,7 @@ internal static class Program
         Check(vm.Photos.Count == 251 && vm.Photos[0].Name == "000.png" &&
             vm.Photos[^1].Name == "999.png", "sortowanie całego folderu");
 
-        static bool HasThumbnail(Photo p) => p.Image is BitmapImage { PixelHeight: 200, IsFrozen: true };
+        static bool HasThumbnail(Photo p) => p.Image is BitmapSource { PixelHeight: 200, IsFrozen: true };
         Check(vm.Photos.Count(HasThumbnail) <= 200, "limit pamięci miniatur");
         var evicted = vm.Photos.Take(100).First(p => !HasThumbnail(p));
         double extent = viewer.ExtentHeight;

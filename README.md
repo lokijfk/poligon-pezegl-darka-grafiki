@@ -183,6 +183,27 @@ bez zmian. Widoczność w galerii jest niezależna od skojarzeń w Windows.
   wykluczenia, wygląd, widok i sortowanie. Zachowuje listę przeglądanych
   katalogów, rozmiar i położenie okna oraz informacje o instalacji.
 
+## Pamięć podręczna miniaturek – 2.4.0
+
+W **Ustawienia → Pamięć podręczna miniaturek** wybierz zasady i kliknij **Zastosuj**.
+Domyślnie program zachowuje miniatury na dysku do 90 dni od użycia, z limitem
+2048 MiB. Pierwsze otwarcie może potrwać dłużej, ponieważ program przygotowuje
+bazę. Przy kolejnych otwarciach sprawdza ścieżkę, rozmiar, czas modyfikacji
+pliku oraz opcję automatycznego obrotu EXIF. Zmiana zawartości bez zmiany
+rozmiaru i czasu modyfikacji może wymagać ręcznego wyczyszczenia pamięci.
+
+- Limit można ustawić od 256 do 8192 MiB. Po zapełnieniu bazy program usuwa
+  najdawniej używane miniatury partiami. Po wyłączeniu tej opcji wstrzymuje
+  dodawanie wpisów, które się nie mieszczą. Obniżenie limitu może usunąć starsze wpisy.
+- Przy uruchomieniu i zastosowaniu ustawień program usuwa wygasłe wpisy
+  i opcjonalnie sprawdza brakujące pliki lokalne. Pomija ścieżki UNC.
+- **Odśwież** pokazuje liczbę miniatur i wielkość bazy. **Otwórz katalog**
+  prowadzi do `%LOCALAPPDATA%\Poligon\GrafikaV2\ThumbnailCache`.
+- Baza SQLite zawiera pełne ścieżki i podglądy, które mogą pozostać po
+  usunięciu zdjęć. Aby zaprzestać zapisu i usunąć dotychczasowe wpisy,
+  wyłącz opcję, kliknij **Zastosuj**, następnie **Wyczyść pamięć**.
+  Czyszczenie pozostawia pustą bazę. Zdjęcia, oceny, tagi i albumy są bezpieczne.
+
 ## Biblioteka zdjęć
 
 Nad drzewem katalogów pojawia się **Biblioteka**, gdy dodasz pierwsze oznaczenie
@@ -586,6 +607,8 @@ Pomiar wydajności z 10 000 plików JPEG jest osobnym testem. Potrzebuje
 około 4 GiB wolnego miejsca w katalogu tymczasowym.
 
 ```powershell
+# Trzy procesy WPF odczytują te same 10 000 plików JPEG (20 wzorców).
+# Kolejno bez bazy, z pustą bazą i po restarcie z gotowymi miniaturami.
 $env:POLIGON_BENCHMARK = '10000'
 try {
     dotnet run --project Tests/GallerySmoke/GallerySmoke.csproj -c Release

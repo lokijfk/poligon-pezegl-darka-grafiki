@@ -629,6 +629,28 @@ WscriptShellIsMissing=
 YouAreUpToDate=
 
 [UI]
+# Thumbnail cache
+ThumbCache=
+# Save thumbnails on disk
+CacheEnabled=
+# Remove oldest thumbnails when full
+CacheEvict=
+# Remove thumbnails of missing local files
+CacheMissing=
+# Limit (MiB)
+CacheLimit=
+# Keep for (days)
+CacheDays=
+# The cache stores paths and previews. Disabling it keeps existing data. Clearing it preserves photos and library entries.
+CacheHint=
+# Thumbnails — {0}   ·   Database — {1:F2} MiB
+CacheStats=
+# Thumbnail database unavailable.
+CacheError=
+# Clear cache
+CacheClear=
+# Open folder
+CacheOpen=
 # Common formats
 FormatsPopular=
 # Modern formats

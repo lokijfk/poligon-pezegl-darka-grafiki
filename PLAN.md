@@ -33,10 +33,34 @@ Proponowana kolejność prac i podział na wersje.
 - Sprawdzić ograniczenia pamięci, uszkodzone obrazy, licencje i aktualizację z 2.2.2 przed publikacją.
 - Instalacja w profilu z dyskretną podpowiedzią przy pierwszym uruchomieniu, wyborem katalogu, skrótu i skojarzeń. Migracja dotychczasowej instalacji V2 z zachowaniem kopii.
 
-## 2.4 – Wydajność
+## 2.3.1–2.3.2 – Skojarzenia plików (wydano)
 
-26. Trwała pamięć podręczna miniatur na dysku z limitem i czyszczeniem.
-27. Pomiary pamięci i optymalizacja dużych galerii.
+- Rejestracja i naprawa skojarzeń, grupy formatów, ikony rozszerzeń oraz wybór aplikacji w Windows.
+
+## 2.4 – Wydajność i nawigacja
+
+26. 2.4.0 – Trwała pamięć miniatur w osobnej bazie SQLite. Limit, czas przechowywania, usuwanie najstarszych wpisów i miniatur brakujących zdjęć, statystyki, ręczne czyszczenie i otwieranie katalogu. Porównać 10 000 zdjęć bez bazy, przy pierwszym odczycie i po ponownym otwarciu.
+27. 2.4.1 – Pomiary pamięci i optymalizacja RAM dużych galerii.
+- 2.4.2 – Historia katalogów, wstecz/dalej oraz przywracanie pozycji przewijania i ostatniego zdjęcia osobno dla każdego katalogu.
+- 2.4.3 – Obserwacja zmian w otwartym katalogu bez utraty zaznaczenia i pozycji.
+
+### Pomiary 2.4.0 na 10 000 JPEG
+
+Test Release na jednym komputerze, 20 wzorców 1200 × 1600 i 1600 × 1200,
+3583 MiB. Trzy osobne procesy WPF odczytały te same pliki po 100 sztuk.
+Czas całej galerii obejmuje przewijanie i oczekiwanie na interfejs.
+
+| Tryb | Pierwsze 100 | Całość | Mediana kolejnej setki | 95. percentyl | Szczyt RAM procesu |
+|---|---:|---:|---:|---:|---:|
+| Wyłączony zapis i odczyt | 354 ms | 20,636 s | 202 ms | 249 ms | 340 MiB |
+| Tworzenie bazy | 343 ms | 18,490 s | 183 ms | 201 ms | 357 MiB |
+| Gotowa baza po restarcie | 240 ms | 6,554 s | 63 ms | 77 ms | 367 MiB |
+
+Przy ponownym otwarciu uzyskano 10 000 trafień. Baza zajęła ok. 1027 MiB.
+W każdym przebiegu pozostało 200 miniatur w RAM. Dla porównania osobny test
+2.3.2 na takim samym zestawie wzorców trwał 20,508 s.
+Pomiary są pojedyncze, bez opróżniania pamięci plików Windows. W innej próbie
+tworzenie bazy trwało 23,469 s. Nie zakładamy przyspieszenia pierwszego odczytu.
 
 ## 2.5 – Edytor
 
@@ -55,7 +79,7 @@ Proponowana kolejność prac i podział na wersje.
 
 ## 2.8 – Personalizacja i pokaz slajdów
 
-- Edycja kolorów motywów i zapamiętywanie ostatniego zdjęcia osobno dla każdego katalogu.
+- Edycja kolorów motywów z podglądem i przywracaniem domyślnej palety.
 - Powrót do etapu 17 po testach w praktyce. Losowanie bez powtórzeń, przejścia, pokaz zaznaczenia, nazwa i data zdjęcia, zmiana czasu w pełnym ekranie.
 
 ## 3.0 – Dystrybucja
@@ -65,5 +89,10 @@ Proponowana kolejność prac i podział na wersje.
 30. Stabilizacja i wydanie.
 
 ## Pomysły bez terminu
+
+- Wyszukiwanie po promptach i modelach AI oraz kopiowanie parametrów generowania.
+- Obracanie z galerii i eksport do WebP.
+- Inteligentne albumy na podstawie filtrów i grupowanie zdjęć według daty wykonania.
+- Konfigurowalne skróty, podgląd obrazu ze schowka oraz tryb bezramkowy zawsze na wierzchu.
 
 - Ustawianie tapety, drukowanie z podglądem, wykrywanie uszkodzonych plików i opcjonalne wtyczki.
