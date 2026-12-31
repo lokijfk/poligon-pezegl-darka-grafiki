@@ -12,11 +12,15 @@ public partial class EditWindow : Window
 {
     /// <summary>Pierwszy narożnik zaznaczenia.</summary>
     private Point start;
+    private Int32Rect moving;
+    private readonly PrintOptions printOptions = new();
 
     /// <summary>Łączy warstwę zaznaczenia ze zmianami obrazu.</summary>
     public EditWindow()
     {
         InitializeComponent();
+        CommandBindings.Add(new CommandBinding(ApplicationCommands.Print, PrintImage,
+            (_, e) => e.CanExecute = !CropLayer.IsMouseCaptured && DataContext is EditWindowViewModel { Loaded: true, Available: true }));
         DataContextChanged += (_, e) =>
         {
             if (e.OldValue is EditWindowViewModel old) old.PropertyChanged -= UpdateCrop;
@@ -50,19 +54,43 @@ public partial class EditWindow : Window
         e.Handled = true;
     }
 
+    private void PrintImage(object sender, ExecutedRoutedEventArgs e)
+    {
+        if (DataContext is EditWindowViewModel model)
+            PrintWindow.ShowPreview(this, model.PrintPath, model.PrintSource, model.Selection, printOptions);
+    }
+
+    private bool InsideSelection(Point point, EditWindowViewModel model)
+    {
+        if (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) || model.Selection.IsEmpty ||
+            CropLayer.ActualWidth <= 0 || CropLayer.ActualHeight <= 0) return false;
+        var area = model.Selection;
+        return new Rect(area.X, area.Y, area.Width, area.Height).Contains(
+            point.X * model.SourceWidth / CropLayer.ActualWidth, point.Y * model.SourceHeight / CropLayer.ActualHeight);
+    }
+
     private void StartCrop(object sender, MouseButtonEventArgs e)
     {
+        if (DataContext is not EditWindowViewModel { Loaded: true } model || !CropLayer.CaptureMouse()) return;
         start = e.GetPosition(CropLayer);
-        CropLayer.CaptureMouse();
+        moving = InsideSelection(start, model) ? model.Selection : Int32Rect.Empty;
         MoveCrop(sender, e);
     }
 
     /// <summary>Rysuje tylko podgląd, również po wyjechaniu poza obraz.</summary>
     private void MoveCrop(object sender, MouseEventArgs e)
     {
-        if (!CropLayer.IsMouseCaptured || DataContext is not EditWindowViewModel model) return;
+        if (DataContext is not EditWindowViewModel { Loaded: true } model) return;
         var end = e.GetPosition(CropLayer);
-        if (model.CropMode == 0)
+        if (!CropLayer.IsMouseCaptured)
+        {
+            CropLayer.Cursor = InsideSelection(end, model) ? Cursors.SizeAll : Cursors.Cross;
+            return;
+        }
+        CropLayer.Cursor = moving.IsEmpty ? Cursors.Cross : Cursors.SizeAll;
+        if (!moving.IsEmpty)
+            DrawSelection(model, model.MoveSelection(moving, end - start, CropLayer.RenderSize));
+        else if (model.CropMode == 0)
             CropLayer.ShowFrame(Rect.Intersect(new Rect(start, end), new Rect(CropLayer.RenderSize)));
         else
             DrawSelection(model, model.PreviewSelection(start, end, CropLayer.RenderSize));
@@ -75,14 +103,28 @@ public partial class EditWindow : Window
         try
         {
             if (DataContext is EditWindowViewModel model)
-                model.Select(start, e.GetPosition(CropLayer), CropLayer.RenderSize);
+            {
+                var end = e.GetPosition(CropLayer);
+                if (moving.IsEmpty) model.Select(start, end, CropLayer.RenderSize);
+                else model.Selection = model.MoveSelection(moving, end - start, CropLayer.RenderSize);
+            }
         }
         finally { CropLayer.ReleaseMouseCapture(); }
     }
 
     private void RestoreCrop(object sender, MouseEventArgs e)
     {
+        moving = Int32Rect.Empty;
         if (DataContext is EditWindowViewModel model) DrawSelection(model, model.Selection);
+    }
+
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
+    {
+        base.OnPreviewKeyDown(e);
+        if (e.Key != Key.Escape || e.OriginalSource is System.Windows.Controls.TextBox) return;
+        if (CropLayer.IsMouseCaptured) CropLayer.ReleaseMouseCapture();
+        else if (DataContext is EditWindowViewModel model) model.Selection = Int32Rect.Empty;
+        e.Handled = true;
     }
 
     /// <summary>Dopasowuje obrys do pełnych pikseli oryginału.</summary>

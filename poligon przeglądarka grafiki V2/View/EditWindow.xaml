@@ -15,6 +15,7 @@
     <Window.InputBindings>
         <KeyBinding Gesture="Ctrl+Z" Command="{Binding UndoCommand}"/>
         <KeyBinding Gesture="Ctrl+Y" Command="{Binding RedoCommand}"/>
+        <KeyBinding Gesture="Ctrl+P" Command="ApplicationCommands.Print"/>
         <KeyBinding Gesture="Ctrl+S" Command="{Binding SaveCommand}"/>
         <KeyBinding Gesture="Ctrl+Shift+S" Command="{Binding SaveAsCommand}"/>
     </Window.InputBindings>
@@ -69,6 +70,9 @@
                 </Style>
             </WrapPanel.Resources>
             <StackPanel Orientation="Horizontal" Margin="4,0" VerticalAlignment="Center">
+                <Button x:Name="PrintPhoto" Command="ApplicationCommands.Print" ToolTip="{loc:Text UI.PrintEditor}">
+                    <md:PackIcon Kind="Printer"/>
+                </Button>
                 <Button Command="{Binding SaveCommand}" ToolTip="{loc:Text UI.Save}">
                     <md:PackIcon Kind="ContentSave"/>
                 </Button>

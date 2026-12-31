@@ -36,6 +36,20 @@ public sealed partial class EditWindowViewModel : ObservableObject
     /// <summary>Wysokość obrazu przed zmniejszeniem do podglądu.</summary>
     internal int SourceHeight => Current.PixelHeight;
 
+    /// <summary>Pełna rozdzielczość z bieżącą korekcją, bez zmian historii i stanu zapisu.</summary>
+    internal BitmapSource PrintSource() => Pending ? AdjustColors(Current) : Current;
+    internal string PrintPath => path;
+
+    /// <summary>Przenosi ramkę o przesunięcie myszy w podglądzie, zachowując rozmiar w pikselach.</summary>
+    internal Int32Rect MoveSelection(Int32Rect original, Vector delta, Size view)
+    {
+        if (!Loaded || view.Width <= 0 || view.Height <= 0 || original.IsEmpty ||
+            original.Width > SourceWidth || original.Height > SourceHeight) return Int32Rect.Empty;
+        int x = (int)Math.Clamp(original.X + Math.Round(delta.X * SourceWidth / view.Width), 0, SourceWidth - original.Width);
+        int y = (int)Math.Clamp(original.Y + Math.Round(delta.Y * SourceHeight / view.Height), 0, SourceHeight - original.Height);
+        return new(x, y, original.Width, original.Height);
+    }
+
     /// <summary>Obraz do wyświetlenia, z uwzględnieniem bieżącej korekty suwaków.</summary>
     [ObservableProperty] private BitmapSource? image;
     /// <summary>Informacja o zapisaniu co najmniej jednej wersji do odświeżenia galerii.</summary>

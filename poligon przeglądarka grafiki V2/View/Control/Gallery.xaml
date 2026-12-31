@@ -277,7 +277,9 @@
                             <materialDesign:PackIcon Kind="ImageSearchOutline"/>
                         </MenuItem.Icon>
                     </MenuItem>
-                    <MenuItem Header="{loc:Text UI.ComparePhotosMenu}" Command="{Binding DataContext.CompareCommand}" InputGestureText="Ctrl+P">
+                    <MenuItem Header="{loc:Text UI.PrintTitle}" Command="ApplicationCommands.Print" InputGestureText="Ctrl+P"
+                              CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                    <MenuItem Header="{loc:Text UI.ComparePhotosMenu}" Command="{Binding DataContext.CompareCommand}" InputGestureText="Ctrl+Shift+P">
                         <MenuItem.Icon>
                             <materialDesign:PackIcon Kind="CompareHorizontal"/>
                         </MenuItem.Icon>
@@ -328,7 +330,7 @@
             <ListBox.InputBindings>
                 <KeyBinding Key="F" Modifiers="Ctrl+Shift" Command="{Binding FindSimilarCommand}"
                             CommandParameter="{Binding GalleryState.SelectedPhoto}"/>
-                <KeyBinding Key="P" Modifiers="Ctrl" Command="{Binding CompareCommand}"/>
+                <KeyBinding Key="P" Modifiers="Ctrl+Shift" Command="{Binding CompareCommand}"/>
                 <KeyBinding Key="F5" Command="{Binding Path=MenuRefreshCommand}" />
                 <KeyBinding Key="A" Modifiers="Ctrl" Command="{Binding Path=SelectAllCommand}" />
                 <KeyBinding Key="C" Modifiers="Ctrl" Command="{Binding  Path=Files.CopyCommand}"

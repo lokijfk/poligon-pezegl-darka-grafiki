@@ -186,6 +186,9 @@ internal static class Program
         File.Delete(path);
     }
 
+    static bool HasPrintShortcut(Window window) => window.InputBindings.OfType<KeyBinding>().Any(b =>
+        b.Key == Key.P && b.Modifiers == ModifierKeys.Control && b.Command == ApplicationCommands.Print);
+
     static async Task CheckEditorTools()
     {
         string file = Path.Combine(Path.GetDirectoryName(((App)Application.Current).LibraryPath)!, "edytor.png");
@@ -196,6 +199,21 @@ internal static class Program
         var window = new EditWindow { DataContext = vm };
         window.Show();
         window.UpdateLayout();
+        Check(HasPrintShortcut(window) && HasPrintShortcut(Application.Current.MainWindow), "Ctrl+P w galerii i edytorze");
+        vm.Selection = new Int32Rect(5, 6, 40, 30);
+        vm.Selection = vm.MoveSelection(vm.Selection, new Vector(500, 300), new Size(80, 60));
+        Check(vm.Selection == new Int32Rect(120, 90, 40, 30), "przesuwanie ramki do narożnika bez zmiany rozmiaru");
+        var printModel = new PrintViewModel(vm.PrintSource(), vm.Selection, new PrintOptions());
+        var preview = new PrintWindow(file, printModel) { Owner = window };
+        preview.Show();
+        preview.UpdateLayout();
+        Check(printModel.Layout.Image.PixelWidth == 40, "podgląd wydruku zaznaczenia");
+        printModel.SelectedOnly = false;
+        preview.UpdateLayout();
+        Check(printModel.Layout.Image.PixelWidth == 160, "podgląd całego zdjęcia");
+        preview.Close();
+        Check(vm.Selection.Width == 40 && !vm.Dirty, "podgląd zachowuje ramkę i zdjęcie");
+        vm.Selection = Int32Rect.Empty;
         var ratios = (System.Windows.Controls.ComboBox)window.FindName("Ratios");
         Check(window.WindowStyle == WindowStyle.None && System.Windows.Shell.WindowChrome.GetWindowChrome(window) != null
             && window.FindName("SizeIcon") != null, "belka edytora zgodna z motywem aplikacji");
@@ -1085,7 +1103,7 @@ internal static class Program
         var compareButton = (System.Windows.Controls.Button)window.FindName("CompareButton");
         Check(compareButton.Command == vm.CompareCommand && compareButton.IsEnabled &&
             list.InputBindings.OfType<KeyBinding>().Any(b => b.Command == vm.CompareCommand &&
-                b.Key == Key.P && b.Modifiers == ModifierKeys.Control), "przycisk i skrót porównania");
+                b.Key == Key.P && b.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift)), "przycisk i skrót porównania");
         var comparison = ExerciseComparisonAsync(vm);
         compareButton.Command.Execute(null);
         await comparison;

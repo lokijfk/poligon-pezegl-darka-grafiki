@@ -93,6 +93,12 @@ W ustawieniach można wybrać pracę z bazą na dysku lub tylko w RAM.
 25. Podgląd zdjęć w ZIP, RAR i 7Z bez ręcznego wypakowywania, w tym zdjęć w podkatalogach.
 26. PDF z nawigacją między stronami, powiększaniem i dopasowaniem strony do okna.
 
+## 2.7.1 – Drukowanie zdjęć
+
+- Wspólny podgląd w galerii i edytorze, zapis PDF i wybór drukarki.
+- Przesuwanie zaznaczenia między wydrukami bez przycinania oryginału.
+- Do sprawdzenia na drukarce fizycznej pozostają marginesy i orientacja papieru.
+
 ## 2.8 – Personalizacja i pokaz slajdów
 
 - Edycja kolorów motywów z podglądem i przywracaniem domyślnej palety.
@@ -111,4 +117,4 @@ W ustawieniach można wybrać pracę z bazą na dysku lub tylko w RAM.
 - Inteligentne albumy na podstawie filtrów i grupowanie zdjęć według daty wykonania.
 - Konfigurowalne skróty, podgląd obrazu ze schowka oraz tryb bezramkowy zawsze na wierzchu.
 
-- Ustawianie tapety, drukowanie z podglądem, wykrywanie uszkodzonych plików i opcjonalne wtyczki.
+- Ustawianie tapety, wykrywanie uszkodzonych plików i opcjonalne wtyczki.

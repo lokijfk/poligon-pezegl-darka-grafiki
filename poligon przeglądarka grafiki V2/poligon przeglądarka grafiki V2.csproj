@@ -8,7 +8,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <ApplicationIcon>img\73042biohazard_109537(1).ico</ApplicationIcon>
-    <Version>2.7.0</Version>
+    <Version>2.7.1</Version>
     <Deterministic>true</Deterministic>
   </PropertyGroup>
 

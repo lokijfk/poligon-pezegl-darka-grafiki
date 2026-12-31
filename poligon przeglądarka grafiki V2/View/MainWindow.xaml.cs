@@ -62,6 +62,8 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        CommandBindings.Add(new CommandBinding(ApplicationCommands.Print, PrintImage,
+            (_, e) => e.CanExecute = SelectedPrintPath() != null));
         CommandBindings.Add(new CommandBinding(ApplicationCommands.Open, OpenDocumentFile));
         DragGesture<TreeModel>.Attach(TreeViewX, p => TreeViewX.GetItem(p)?.DataContext as TreeModel, DragFolder);
     }
@@ -277,6 +279,25 @@ public partial class MainWindow : Window
 
     #region Widoki i przyciski główne
     /// <summary>Obsługuje żądanie otwarcia edytora.</summary>
+    private readonly PrintOptions printOptions = new();
+
+    private string? SelectedPrintPath() =>
+        DataContext is MainWindowViewModel { IsGallery: true, SelectedViewModel: Gallery gallery }
+        && gallery.Lista.SelectedItems.Count == 1 ? (gallery.Lista.SelectedItem as Photo)?.Path : null;
+
+    private void PrintImage(object sender, ExecutedRoutedEventArgs e)
+    {
+        if (SelectedPrintPath() is not string path) return;
+        PrintWindow.ShowPreview(this, path, () =>
+        {
+            using var stream = File.OpenRead(path);
+            int orientation = BrokerIni.GetBroker().AutoRotateExif
+                ? ExifBlock.Preview(stream, out _)?.Orientation ?? 1 : 1;
+            stream.Position = 0;
+            return ImageEdits.Orient(ImageReader.Read(stream, path, out _), orientation);
+        }, Int32Rect.Empty, printOptions);
+    }
+
     private void EditWindow_Click(object sender, RoutedEventArgs e)
     {
         if (DataContext is not MainWindowViewModel vm ||

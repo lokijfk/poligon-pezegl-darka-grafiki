@@ -45,6 +45,7 @@
     </Window.Resources>
 
     <Window.InputBindings>
+        <KeyBinding Gesture="Ctrl+P" Command="ApplicationCommands.Print"/>
         <KeyBinding Gesture="Ctrl+O" Command="ApplicationCommands.Open"/>
         <KeyBinding Key="Left" Modifiers="Alt" Command="{Binding FolderBackCommand}"/>
         <KeyBinding Key="Right" Modifiers="Alt" Command="{Binding FolderForwardCommand}"/>
@@ -187,6 +188,9 @@
                                     </MenuItem>
                                 </Menu>
                                 <Separator Style="{StaticResource {x:Static ToolBar.SeparatorStyleKey}}" />
+                                <Button x:Name="PrintPhoto" Command="ApplicationCommands.Print" Margin="5" ToolTip="{loc:Text UI.PrintHelp}">
+                                    <materialDesign:PackIcon Kind="Printer"/>
+                                </Button>
                                 <Button Click="EditWindow_Click" Margin="5" ToolTip="{loc:Text UI.EditSelectedPhoto}">
                                     <materialDesign:PackIcon Kind="ImageEditOutline" />
                                 </Button>

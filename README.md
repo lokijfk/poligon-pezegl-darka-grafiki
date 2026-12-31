@@ -6,6 +6,8 @@ Poligon to przeglądarka i edytor zdjęć dla Windows x64. Pozwala przeglądać 
 
 [Historia zmian](#historia-zmian) · [Instrukcja obsługi](#instrukcja-obsługi) · [Plan rozwoju](PLAN.md) · [Budowanie wydania](#budowanie-wydania)
 
+> **Korzystasz z programu na własną odpowiedzialność.** Jako autor nie odpowiadam za straty ani uszkodzenia wynikające z korzystania z programu, w tym za utratę lub uszkodzenie plików. Przed edycją zdjęć i operacjami grupowymi zalecam wykonanie kopii zapasowej oryginałów.
+
 ## Wymagania i pierwsze uruchomienie
 
 1. Na komputerze z 64-bitowym systemem Windows zainstaluj [Microsoft .NET Desktop Runtime 10 dla Windows x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0). Wybierz **.NET Desktop Runtime**. Do uruchomienia gotowej aplikacji nie potrzebujesz SDK ani Visual Studio.
@@ -29,6 +31,7 @@ Poniższe zestawienie obejmuje również etapy rozwoju, które nie miały osobne
 
 | Wersja | Najważniejsze zmiany |
 | --- | --- |
+| **2.7.1 (w przygotowaniu)** | Drukowanie zdjęć i zaznaczonych fragmentów z podglądem oraz zapisem do PDF. |
 | **2.7.0** | Podgląd ZIP, RAR, 7Z i PDF przez Ctrl+O. Konfigurowalna lista plików, zaznaczanie ramką, licznik i rozmiar zaznaczenia. Informacje o programie i licencjach. |
 | **2.6.0** | Edycja EXIF i mapa offline. Poprawione kadrowanie oraz pasek narzędzi edytora. |
 | **2.5.0** | Histogram, próbnik kolorów, filtry, tekst, znaki wodne, ramki i bezstratny obrót zgodnych plików JPEG. |
@@ -48,6 +51,12 @@ Poniższe zestawienie obejmuje również etapy rozwoju, które nie miały osobne
 | **2.0.0** | Pierwsze stabilne wydanie V2 na .NET 10. Galeria, pełny ekran, edytor, wyszukiwanie, biblioteka i operacje grupowe. |
 
 ## Instrukcja obsługi
+
+### Drukowanie od wersji 2.7.1
+
+Zaznacz jedno zdjęcie w galerii lub otwórz je w edytorze i naciśnij **Ctrl+P**. W podglądzie wybierz format papieru (domyślnie A4), orientację, margines i skalę. Możesz zapisać stronę do PDF lub wybrać drukarkę.
+
+W edytorze narysuj ramkę kadrowania bez zatwierdzania kadru. **Ctrl+P** pokaże zaznaczony fragment. Po wydruku przeciągnij wnętrze ramki i ponownie naciśnij **Ctrl+P**. Przytrzymaj **Shift**, aby zacząć nową ramkę wewnątrz poprzedniej. **Esc** usuwa zaznaczenie.
 
 - [Lista i zaznaczanie](#lista-plików-i-zaznaczanie-miniatur) · [Archiwa i PDF](#archiwa-i-dokumenty-pdf) · [Pełny ekran](#podgląd-pełnoekranowy)
 - [Edycja zdjęć](#edytor-obrazów) · [EXIF i dane AI](#właściwości-zdjęć-exif-i-dane-ai) · [Porównywanie](#porównywanie-dwóch-zdjęć)
@@ -241,7 +250,7 @@ na ostatnim czytelnym zdjęciu, pozostawiając podgląd otwarty.
 
 W głównej galerii przytrzymaj **Ctrl** i zaznacz dwie miniatury. Wybierz
 **Porównaj zdjęcia…** z menu kontekstowego, kliknij ikonę porównania na pasku
-lub naciśnij **Ctrl+P** na liście miniatur. Zdjęcia otworzą się obok siebie
+lub naciśnij **Ctrl+Shift+P** na liście miniatur. Zdjęcia otworzą się obok siebie
 w kolejności galerii. Możesz również wybrać zdjęcia z różnych katalogów
 w albumie lub wynikach wyszukiwania.
 
@@ -489,7 +498,7 @@ są ułożone od najwyższego wyniku. Licznik podobnych pomija sam wzorzec.
 Zmień próg suwakiem (40–100%, domyślnie 80%) i kliknij **Szukaj**.
 Przycisk **×** obok progu usuwa wzorzec i zachowuje pozostałe filtry.
 **Wyczyść** przerywa wyszukiwanie i usuwa wszystkie warunki.
-Do sprawdzenia szczegółów zaznacz wzorzec i wynik, a następnie naciśnij **Ctrl+P**.
+Do sprawdzenia szczegółów zaznacz wzorzec i wynik, a następnie naciśnij **Ctrl+Shift+P**.
 
 Porównanie odbywa się lokalnie na siatce 24 × 24 piksele. Wynik opisuje zgodność
 kolorów i rozkładu jasności. Pomaga znaleźć kopie o zmienionym rozmiarze,

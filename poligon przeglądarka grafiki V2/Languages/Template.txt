@@ -629,6 +629,17 @@ WscriptShellIsMissing=
 YouAreUpToDate=
 
 [UI]
+PrintTitle=
+PrintHelp=
+PrintEditor=
+PrintPaper=
+PrintLandscape=
+PrintSelection=
+PrintMargin=
+PrintScale=
+PrintPdf=
+PrintPrinter=
+PrintArea=
 AboutLicenses=
 AboutCodex=
 AboutPackages=
@@ -988,7 +999,7 @@ ClosePreviewEsc=
 ComparePhotos=
 # Compare photos…
 ComparePhotosMenu=
-# Compare two selected photos (Ctrl+P)
+# Compare two selected photos (Ctrl+Shift+P)
 CompareTwoSelectedPhotosCtrlP=
 # Confirm link
 ConfirmLink=
@@ -1469,7 +1480,7 @@ CtrlASelectAllLoadedPhotos=
 CtrlCCopyCtrlXCut=
 # Ctrl + click   Select multiple photos.   Shift + click   Select a range.
 CtrlClickSelectMultiplePhotosShift=
-# Ctrl+P   Compare two photos selected with Ctrl. Zoom with the wheel and drag to pan. Turn off Sync views to control each photo independently.
+# Ctrl+Shift+P   Compare two photos selected with Ctrl. Zoom with the wheel and drag to pan. Turn off Sync views to control each photo independently.
 CtrlPCompareTwoPhotosSelected=
 # Ctrl+Shift+F   Select a reference photo and find similar images. You can also choose Find similar from the context menu.
 CtrlShiftFSelectAReference=
