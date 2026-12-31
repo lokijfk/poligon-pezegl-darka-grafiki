@@ -629,6 +629,26 @@ WscriptShellIsMissing=
 YouAreUpToDate=
 
 [UI]
+# The list refreshes when you return from Windows Settings.
+AssociationHint=
+# Click “Register selected formats” to save. Manual refresh discards unsaved changes.
+RegisterFirst=
+# Format
+ExtensionColumn=
+# Registration
+RegistrationColumn=
+# Default app
+DefaultAppColumn=
+# Yes
+RegYes=
+# No
+RegNo=
+# Default
+PoligonDefault=
+# Available
+OtherDefault=
+# Not registered
+Unregistered=
 # Install Poligon in your profile and create a desktop shortcut.
 InstallHint=
 # Migrate installation
@@ -739,7 +759,7 @@ Appearance=
 AppliesToThumbnailsAndFullScreen=
 # Apply
 Apply=
-# Apply associations
+# Register selected formats
 ApplyAssociations=
 # Apply filters
 ApplyFilters=
@@ -1119,7 +1139,7 @@ SecondsPerPhoto=
 SelectAll=
 # Select all
 SelectAllFormats=
-# Select formats for the Open with menu and apply changes. Choose the default app in Windows. Some formats require a decoder.
+# Select extensions and register them for your account. Then click “Set as default app” and choose Poligon for each extension in Windows.
 SelectFormatsForTheOpenWith=
 # Select one reference photo
 SelectOneReferencePhoto=
@@ -1245,7 +1265,7 @@ WheelToZoomDragToPan=
 Width=
 # Width (px)
 WidthPx=
-# Windows default apps
+# Set as default app
 WindowsDefaultApps=
 # Working folder
 WorkingFolder=

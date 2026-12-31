@@ -14,27 +14,28 @@ namespace BasicOperations;
 public sealed class UpgradeIntegrationTests : TemporaryFolder
 {
     private const string OldHash = "845B183BDC7D3356E9900D100C734B67480C2ED22225A876F12AF6C437F3B7D5";
-    private static readonly Version Next = new(2, 3, 0);
+    private static readonly Version Next = Version.Parse(InstallationService.Version);
 
     /// <summary>Udostępnia lokalny odpowiednik nieopublikowanego wydania pod ścisłą listą adresów.</summary>
     private sealed class Release(byte[] zip) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
         {
-            const string name = "Poligon-V2.3.0-win-x64.zip";
+            string name = $"Poligon-V{Next}-win-x64.zip";
+            string download = $"/lokijfk/poligon-pezegl-darka-grafiki/releases/download/v{Next}/{name}";
             string hash = Convert.ToHexString(SHA256.HashData(zip)).ToLowerInvariant();
             HttpContent data = request.RequestUri!.AbsolutePath switch
             {
-                "/repos/lokijfk/poligon-pezegl-darka-grafiki/releases/tags/v2.3.0" =>
+                var url when url == $"/repos/lokijfk/poligon-pezegl-darka-grafiki/releases/tags/v{Next}" =>
                     new ByteArrayContent(JsonSerializer.SerializeToUtf8Bytes(new
                     {
-                        tag_name = "v2.3.0", draft = false, prerelease = false, body = "",
+                        tag_name = $"v{Next}", draft = false, prerelease = false, body = "",
                         assets = new[] { new { name, state = "uploaded", digest = "sha256:" + hash },
                             new { name = name + ".sha256", state = "uploaded", digest = "" } }
                     })),
-                "/lokijfk/poligon-pezegl-darka-grafiki/releases/download/v2.3.0/" + name + ".sha256" =>
+                var url when url == download + ".sha256" =>
                     new StringContent(hash + "  " + name),
-                "/lokijfk/poligon-pezegl-darka-grafiki/releases/download/v2.3.0/" + name => new ByteArrayContent(zip),
+                var url when url == download => new ByteArrayContent(zip),
                 _ => throw new AssertFailedException(request.RequestUri.ToString())
             };
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = data });
@@ -47,7 +48,7 @@ public sealed class UpgradeIntegrationTests : TemporaryFolder
         var old = Environment.GetEnvironmentVariable("POLIGON_TEST_222_ZIP");
         var current = Environment.GetEnvironmentVariable("POLIGON_TEST_RELEASE_ZIP");
         if (string.IsNullOrEmpty(old) || string.IsNullOrEmpty(current))
-            Assert.Inconclusive("Wymagane są paczki 2.2.2 i 2.3.0.");
+            Assert.Inconclusive($"Wymagane są paczki 2.2.2 i {Next}.");
         byte[] previous = File.ReadAllBytes(old);
         Assert.AreEqual(OldHash, Convert.ToHexString(SHA256.HashData(previous)));
         var profile = new ProfileInstallation(Folder("profil użytkownika"));
@@ -106,7 +107,7 @@ public sealed class UpgradeIntegrationTests : TemporaryFolder
             Assert.AreEqual(profile.Suggested, target);
             Assert.IsFalse(profile.CanMigrate);
             Assert.IsTrue(InstallationService.Complete(target, name));
-            Assert.AreEqual("2.3.0", AssemblyName.GetAssemblyName(Path.ChangeExtension(exe, ".dll")).Version!.ToString(3));
+            Assert.AreEqual(Next.ToString(), AssemblyName.GetAssemblyName(Path.ChangeExtension(exe, ".dll")).Version!.ToString(3));
             CollectionAssert.AreEqual(config, File.ReadAllBytes(Path.Combine(target, name + ".ini")));
             Assert.AreEqual("test", File.ReadAllText(db));
             Assert.IsTrue(File.Exists(original));

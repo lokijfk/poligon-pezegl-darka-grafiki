@@ -26,76 +26,19 @@ public partial class Settings : UserControl
             if (section != sender) section.IsExpanded = false;
     }
 
-    /// <summary>Rejestracja dla bieżącego użytkownika.</summary>
-    private readonly ImageAssociations associations = new(Registry.CurrentUser, Registry.ClassesRoot);
+    private Window? owner;
 
-    /// <summary>Odczytuje stan skojarzeń i poprzednie identyfikatory aplikacji.</summary>
-    private void LoadFormats(object sender, RoutedEventArgs e)
+    /// <summary>Po zmianach w aplikacji Ustawienia odczytuje ponownie decyzje powłoki Windows.</summary>
+    private async void LoadFormats(object? sender, EventArgs e)
     {
-        FormatList.Children.Clear();
-        ApplyFormats.IsEnabled = false;
-        try
-        {
-            foreach (var item in associations.List())
-            {
-                string previous = item.Previous == null ? "—" : associations.Describe(item.Previous);
-                FormatList.Children.Add(new CheckBox
-                {
-                    Tag = item.Extension, IsChecked = item.Enabled,
-                    Content = new TextBlock
-                    {
-                        Text = Txt.Get("Message.FileAssociationDetails", item.Extension, associations.Describe(item.Current), previous),
-                        TextWrapping = TextWrapping.Wrap
-                    },
-                    ToolTip = Txt.Get("Message.Progid0Backup1", item.Current, item.Previous ?? "—")
-                });
-            }
-            ApplyFormats.IsEnabled = true;
-            AssociationStatus.Text = Txt.Get("Message.ClickRefreshAfterMakingChangesIn");
-        }
-        catch (Exception ex) { AssociationStatus.Text = ex.Message; }
+        if (AssociationPanel.IsExpanded && IsLoaded && DataContext is MainWindowViewModel vm)
+            await vm.Preferences.Associations.LoadAsync();
     }
 
-    /// <summary>Zmienia zaznaczenia bez modyfikowania rejestru.</summary>
-    private void SelectFormats(object sender, RoutedEventArgs e)
+    private void UserControl_Unloaded(object sender, RoutedEventArgs e)
     {
-        foreach (CheckBox box in FormatList.Children) box.IsChecked = sender is Button { Tag: "all" };
-    }
-
-    /// <summary>Stosuje wybór i wskazuje formaty wymagające zmiany w Windows.</summary>
-    private void SaveFormats(object sender, RoutedEventArgs e)
-    {
-        var selected = FormatList.Children.OfType<CheckBox>().Where(box => box.IsChecked == true)
-            .Select(box => (string)box.Tag).ToHashSet();
-        try
-        {
-            var blocked = associations.Apply(selected, ProfileInstallation.Installed(InstallationService.Target)
-                ? System.IO.Path.Combine(InstallationService.Target, BrokerFile.GetProjectName + ".exe") : Environment.ProcessPath ?? "");
-            ImageAssociations.SHChangeNotify(0x08000000, 0, 0, 0);
-            LoadFormats(sender, e);
-            if (ApplyFormats.IsEnabled)
-                AssociationStatus.Text = blocked.Length == 0
-                    ? Txt.Get("Message.SavedOpenWindowsSettingsToChange")
-                    : Txt.Get("Message.Kept0ChooseAnotherApplicationIn", string.Join(", ", blocked));
-        }
-        catch (Exception ex)
-        {
-            LoadFormats(sender, e);
-            AssociationStatus.Text = Txt.Get("Message.CouldNotApplyAllChanges0", ex.Message);
-        }
-    }
-
-    /// <summary>Otwiera systemowy wybór programu domyślnego.</summary>
-    private void OpenDefaults(object sender, RoutedEventArgs e)
-    {
-        try
-        {
-            string uri = "ms-settings:defaultapps";
-            if (associations.List().Any(entry => entry.Enabled))
-                uri += "?registeredAppUser=" + Uri.EscapeDataString(ImageAssociations.Name);
-            Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true });
-        }
-        catch (Exception ex) { AssociationStatus.Text = ex.Message; }
+        if (owner != null) owner.Activated -= LoadFormats;
+        owner = null;
     }
 
     /// <summary>Dodaje katalog do listy źródeł dopiero po zatwierdzeniu wyboru.</summary>
@@ -134,7 +77,10 @@ public partial class Settings : UserControl
     {
         if (DataContext is not MainWindowViewModel vm) return;
         vm.Preferences.RefreshCommandsCommand.Execute(null);
+        owner = Window.GetWindow(this);
+        if (owner != null) owner.Activated += LoadFormats;
         if (vm.Preferences.OpenAssociations) ShowAssociations();
+        else if (AssociationPanel.IsExpanded) LoadFormats(this, e);
     }
 
     /// <summary>Wyświetla możliwości odczytu i edytuje ten sam filtr co pole tekstowe.</summary>

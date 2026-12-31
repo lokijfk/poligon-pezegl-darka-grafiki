@@ -62,10 +62,10 @@ rozpakuj ręcznie **cały ZIP**. Starszy aktualizator pomija folder języków.
   ręczny wybór kolorów tła, tekstu, paneli i akcentów tam, gdzie pozwalają
   na to kontrolki. Uwzględnić podgląd zmian i przywracanie domyślnej palety.
 
-## Wydanie 2.3.0 dla Windows x64
+## Wydanie 2.3.1 dla Windows x64
 
 1. Zainstaluj [Microsoft .NET Desktop Runtime 10 dla Windows x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0).
-2. Pobierz [Poligon-V2.3.0-win-x64.zip](https://github.com/lokijfk/poligon-pezegl-darka-grafiki/releases/download/v2.3.0/Poligon-V2.3.0-win-x64.zip).
+2. Pobierz [Poligon-V2.3.1-win-x64.zip](https://github.com/lokijfk/poligon-pezegl-darka-grafiki/releases/download/v2.3.1/Poligon-V2.3.1-win-x64.zip).
 3. Rozpakuj całe archiwum do osobnego folderu i uruchom `poligon przeglądarka grafiki V2.exe`.
 
 Możesz korzystać z rozpakowanej aplikacji albo wybrać **Ustawienia → Instalacja
@@ -426,15 +426,23 @@ animacji i zapisu. Dostępność dekodera nie gwarantuje odczytu wszystkich wari
 ## Skojarzenia plików w Windows
 
 Rejestracja wskazuje wykrytą instalację, a w trybie przenośnym bieżący EXE.
-W **Ustawienia → Skojarzenia plików** wybierz formaty i kliknij **Zastosuj skojarzenia**.
-Rejestracja dotyczy bieżącego użytkownika i menu „Otwórz za pomocą”.
-Przycisk **Aplikacje domyślne Windows** pozwala przejść do wyboru aplikacji domyślnej.
-Po powrocie kliknij **Odśwież**.
+W wersji 2.3.1 w **Ustawienia → Skojarzenia plików** zaznacz rozszerzenia
+i kliknij **Zarejestruj wybrane formaty**. Rejestracja dotyczy Twojego konta
+i menu „Otwórz za pomocą”. Nie wymaga uprawnień administratora.
+
+Kliknij **Ustaw jako domyślną aplikację**. Na aktualnym Windows 11 otworzy się
+karta **Poligon Grafika V2**. Jeśli widzisz listę aplikacji, wyszukaj Poligon.
+Kliknij wybrane rozszerzenie i zatwierdź program w oknie Windows.
+Po powrocie lista odświeży się automatycznie. Ręczne **Odśwież** odrzuca
+niezapisane zaznaczenia.
+
+Zielony znacznik oznacza, że Windows otwiera plik w Poligonie. Pomarańczowy
+wskazuje dostępność Poligonu do wyboru, a szary brak rejestracji.
 
 Przed włączeniem formatu program zapisuje poprzedni identyfikator ProgID w
 `HKCU\Software\Poligon\GrafikaV2\AssociationBackup\<rozszerzenie>`.
 Pusta wartość oznacza brak wpisu. Aby wrócić do wcześniejszego programu,
-wybierz go w Windows według kolumny „Poprzednio”, odznacz format w Poligonie
+sprawdź podpowiedź po najechaniu na wiersz, wybierz go w Windows, odznacz format w Poligonie
 i zastosuj zmiany. Program nie nadpisuje chronionego klucza UserChoice.
 
 ## Edytor obrazów

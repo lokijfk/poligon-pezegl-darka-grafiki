@@ -508,14 +508,21 @@ internal static class Program
         Check(((System.Windows.Controls.WrapPanel)settings.FindName("CodecsList")).Children.Count == ImageAssociations.Extensions.Length,
             "panel dekoderów zawiera wszystkie formaty");
         ((System.Windows.Controls.Expander)settings.FindName("AssociationPanel")).IsExpanded = true;
-        var boxes = ((System.Windows.Controls.StackPanel)settings.FindName("FormatList"))
-            .Children.OfType<System.Windows.Controls.CheckBox>().ToList();
-        void ClickFormats(string name) => ((System.Windows.Controls.Button)settings.FindName(name))
-            .RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+        var formatList = (System.Windows.Controls.ItemsControl)settings.FindName("FormatList");
+        await WaitFor(() => vm.Preferences.Associations.Ready && formatList.Items.Count == ImageAssociations.Extensions.Length);
+        formatList.UpdateLayout();
+        var boxes = Enumerable.Range(0, formatList.Items.Count).Select(i =>
+            FindVisual<System.Windows.Controls.CheckBox>(formatList.ItemContainerGenerator.ContainerFromIndex(i), "FormatChoice")!).ToList();
+        void ClickFormats(string name)
+        {
+            var control = (System.Windows.Controls.Button)settings.FindName(name);
+            control.Command.Execute(control.CommandParameter);
+        }
         ClickFormats("SelectAllFormats");
         Check(boxes.Count == ImageAssociations.Extensions.Length && boxes.All(b => b.IsChecked == true), "wybór wszystkich formatów");
         boxes[0].IsChecked = false;
         Check(boxes.Count(b => b.IsChecked == true) == boxes.Count - 1, "niezależny wybór formatu");
+        Check(vm.Preferences.Associations.Rows[0].Selected == false, "zmiana zaznaczenia nie zapisuje skojarzeń");
         ClickFormats("ClearFormats");
         Check(boxes.All(b => b.IsChecked == false), "odznaczenie wszystkich formatów");
         Check(settings.FindName("InstallButton") is System.Windows.Controls.Button button &&

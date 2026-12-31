@@ -13,6 +13,7 @@ public sealed partial class SettingsViewModel
     [ObservableProperty] private bool installHint;
     public bool CanMigrate => ProfileInstallation.Current.CanMigrate;
     internal bool OpenAssociations { get; set; }
+    public AssociationsViewModel Associations { get; } = new(ImageAssociations.ForCurrentUser());
 
     internal void OfferProfile()
     {
@@ -65,7 +66,7 @@ public sealed partial class SettingsViewModel
             Txt.Get("UI.DesktopShortcut"))) == DialogChoice.Accept) ShortcutCall();
         try
         {
-            var service = new ImageAssociations(Registry.CurrentUser, Registry.ClassesRoot);
+            var service = ImageAssociations.ForCurrentUser();
             if (service.Retarget(exe))
                 ImageAssociations.SHChangeNotify(0x08000000, 0, 0, 0);
         }

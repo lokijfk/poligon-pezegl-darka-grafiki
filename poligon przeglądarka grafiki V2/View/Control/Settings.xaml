@@ -3,7 +3,7 @@
              xmlns:loc="clr-namespace:poligon_pezeglądarka_grafiki.Services"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes"
-             Loaded="UserControl_Loaded">
+             Loaded="UserControl_Loaded" Unloaded="UserControl_Unloaded">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="UpdateVisibility"/>
         <Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}">
@@ -160,19 +160,78 @@
                     </StackPanel>
                 </Expander>
                 <Expander x:Name="AssociationPanel" Header="{loc:Text UI.FileAssociations}" Expanded="LoadFormats">
-                    <StackPanel Margin="16,6,0,12">
+                    <StackPanel Margin="16,6,12,12" DataContext="{Binding Preferences.Associations}">
                         <TextBlock TextWrapping="Wrap" Text="{loc:Text UI.SelectFormatsForTheOpenWith}"/>
-                        <WrapPanel>
-                            <Button x:Name="SelectAllFormats" Content="{loc:Text UI.SelectAllFormats}" Click="SelectFormats" Tag="all"/>
-                            <Button x:Name="ClearFormats" Content="{loc:Text UI.DeselectAll}" Click="SelectFormats"/>
-                            <Button Content="{loc:Text UI.Refresh}" Click="LoadFormats"/>
+                        <WrapPanel Margin="0,6,0,0">
+                            <Button x:Name="ApplyFormats" Content="{loc:Text UI.ApplyAssociations}" Command="{Binding SaveCommand}" IsEnabled="{Binding Ready}"/>
+                            <Button x:Name="WindowsDefaults" Content="{loc:Text UI.WindowsDefaultApps}" Command="{Binding OpenDefaultsCommand}" IsEnabled="{Binding CanOpen}"/>
                         </WrapPanel>
-                        <StackPanel x:Name="FormatList"/>
+                        <TextBlock x:Name="AssociationStatus" Text="{Binding Status}" TextWrapping="Wrap" Margin="0,4"/>
                         <WrapPanel>
-                            <Button x:Name="ApplyFormats" Content="{loc:Text UI.ApplyAssociations}" Click="SaveFormats"/>
-                            <Button Content="{loc:Text UI.WindowsDefaultApps}" Click="OpenDefaults"/>
+                            <Button x:Name="SelectAllFormats" Content="{loc:Text UI.SelectAllFormats}" Command="{Binding SelectFormatsCommand}" CommandParameter="all" IsEnabled="{Binding Ready}" Style="{StaticResource MaterialDesignFlatButton}"/>
+                            <Button x:Name="ClearFormats" Content="{loc:Text UI.DeselectAll}" Command="{Binding SelectFormatsCommand}" CommandParameter="none" IsEnabled="{Binding Ready}" Style="{StaticResource MaterialDesignFlatButton}"/>
+                            <Button Content="{loc:Text UI.Refresh}" Command="{Binding RefreshCommand}" Style="{StaticResource MaterialDesignFlatButton}"/>
                         </WrapPanel>
-                        <TextBlock x:Name="AssociationStatus" TextWrapping="Wrap"/>
+                        <Grid Margin="0,8,0,4" TextElement.FontWeight="SemiBold">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="100"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="1.5*"/>
+                                <ColumnDefinition Width="1.15*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{loc:Text UI.ExtensionColumn}" TextWrapping="Wrap"/>
+                            <TextBlock Grid.Column="1" Text="{loc:Text UI.RegistrationColumn}" TextWrapping="Wrap"/>
+                            <TextBlock Grid.Column="2" Text="{loc:Text UI.DefaultAppColumn}" TextWrapping="Wrap"/>
+                            <TextBlock Grid.Column="3" Text="{loc:Text UI.Status}" TextWrapping="Wrap"/>
+                        </Grid>
+                        <ItemsControl x:Name="FormatList" ItemsSource="{Binding Rows}" IsEnabled="{Binding Ready}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderBrush="#24888888" BorderThickness="0,1,0,0" ToolTip="{Binding Details}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="100"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="1.5*"/>
+                                                <ColumnDefinition Width="1.15*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <CheckBox x:Name="FormatChoice" Content="{Binding Extension}" IsChecked="{Binding Selected, Mode=TwoWay}"/>
+                                            <TextBlock Grid.Column="1" VerticalAlignment="Center" Margin="0,0,6,0" TextWrapping="Wrap">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Text" Value="{loc:Text UI.RegNo}"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Registered}" Value="True">
+                                                                <Setter Property="Text" Value="{loc:Text UI.RegYes}"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                            <TextBlock Grid.Column="2" Text="{Binding ApplicationName}" VerticalAlignment="Center" Margin="0,0,8,0" TextWrapping="Wrap"/>
+                                            <DockPanel Grid.Column="3" VerticalAlignment="Center">
+                                                <Ellipse Width="10" Height="10" Margin="0,0,6,0">
+                                                    <Ellipse.Style>
+                                                        <Style TargetType="Ellipse">
+                                                            <Setter Property="Fill" Value="#929292"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Registered}" Value="True">
+                                                                    <Setter Property="Fill" Value="#E59B21"/>
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding IsDefault}" Value="True">
+                                                                    <Setter Property="Fill" Value="#24A565"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Ellipse.Style>
+                                                </Ellipse>
+                                                <TextBlock Text="{Binding State}" TextWrapping="Wrap"/>
+                                            </DockPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                     </StackPanel>
                 </Expander>
                 <Expander>
