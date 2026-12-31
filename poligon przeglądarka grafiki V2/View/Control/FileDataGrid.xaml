@@ -12,7 +12,7 @@
              d:DataContext="{d:DesignInstance vm:MainWindowViewModel}"
              >
     <Grid>
-        <DataGrid
+        <DataGrid x:Name="Lista"
               AutoGenerateColumns="False"
               CanUserAddRows="False"
               HeadersVisibility="All"

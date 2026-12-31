@@ -194,16 +194,8 @@ public sealed partial class GalleryViewModel : ObservableObject
                 while (nextFile < end)
                 {
                     var file = galleryFiles[nextFile++];
-                    var photo = new Photo(file.FullName)
-                    {
-                        LibraryBadge = Library?.Badge(file.FullName) ?? "",
-                        DuplicateGroup = results?.Groups.GetValueOrDefault(file.FullName) ?? 0,
-                        SimilarityBadge = results?.SimilarityBadge(file.FullName) ?? "",
-                        AutoRotateExif = autoRotate,
-                        Size = file.Length, DateModified = file.LastWriteTime,
-                        Icon = icon, Image = placeholder.Value, IsSelected = position?.Selected.Contains(file.FullName) ?? (nextFile == 1),
-                        Ctoken = token, Cache = Thumbnails
-                    };
+                    var photo = CreatePhoto(file, autoRotate, token);
+                    photo.IsSelected = position?.Selected.Contains(file.FullName) ?? (nextFile == 1);
                     page.Add(photo);
                 }
 

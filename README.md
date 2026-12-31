@@ -183,6 +183,22 @@ bez zmian. Widoczność w galerii jest niezależna od skojarzeń w Windows.
   wykluczenia, wygląd, widok i sortowanie. Zachowuje listę przeglądanych
   katalogów, rozmiar i położenie okna oraz informacje o instalacji.
 
+## Automatyczne odświeżanie katalogu – 2.4.3
+
+Po dodaniu, nadpisaniu, zmianie nazwy lub usunięciu obrazu w innym programie
+przeglądarka aktualizuje listę otwartego katalogu i licznik plików w drzewie.
+Grupuje powiadomienia z krótkiego odstępu czasu. Uwzględnia wybrane formaty,
+wykluczenia i sortowanie. Zmiany na dalszych stronach trafiają do kolejki.
+
+W galerii miniatur pozostają zaznaczone zdjęcia i położenie widocznego
+wiersza. Po usunięciu jedynego zaznaczonego zdjęcia program wybiera
+zdjęcie na jego miejscu lub ostatnie dostępne. Gdy inna aplikacja jeszcze
+zapisuje obraz, przeglądarka przez kilka sekund ponawia próbę odczytu.
+
+Obserwowany jest tylko bieżący katalog, bez podkatalogów, wyników
+wyszukiwania i wirtualnych albumów. Jeśli nośnik nie przekazuje powiadomień
+lub plik pozostaje zablokowany, po zakończeniu zapisu ponownie otwórz katalog.
+
 ## Historia katalogów i powrót do zdjęcia – 2.4.2
 
 Strzałki na początku paska narzędzi oraz **Alt+←** i **Alt+→** prowadzą

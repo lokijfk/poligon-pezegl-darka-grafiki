@@ -106,7 +106,8 @@ public partial class Settings : UserControl
                     ".tif" or ".tiff" => " ▤",
                     _ => ""
                 };
-                var box = new CheckBox { Content = $"{ext}  ·  {reader}{features}", Width = 225, IsChecked = names.Contains(ext) };
+                var label = new TextBlock { Text = $"{ext}  ·  {reader}{features}", TextWrapping = TextWrapping.Wrap };
+                var box = new CheckBox { Content = label, Width = 260, IsChecked = names.Contains(ext) };
                 box.Click += (_, _) =>
                 {
                     if (box.IsChecked == true) names.Add(ext);

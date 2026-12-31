@@ -409,6 +409,7 @@ public partial class MainWindowViewModel : ObservableObject
             if (changed || GalleryState.IsFiltered) position ??= RecallFolder(request.Folder);
         }
         GalleryState.Start(request, SelectedItem, Search.Active, position);
+        WatchFolder(GalleryState.IsFiltered ? null : request);
     }
 
     /// <summary>Dodaje katalog do listy przeglądanych korzeni.</summary>
@@ -427,6 +428,7 @@ public partial class MainWindowViewModel : ObservableObject
     /// <summary>Zatrzymuje ładowanie zdjęć i drzewa przed zamknięciem okna.</summary>
     public void StopLoading()
     {
+        WatchFolder(null);
         SaveFolderPositions();
         ClearHistory();
         GalleryState.Cancel();

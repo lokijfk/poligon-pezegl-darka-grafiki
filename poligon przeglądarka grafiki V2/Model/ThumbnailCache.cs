@@ -40,6 +40,14 @@ internal sealed class ThumbnailCache(ImageSource placeholder)
         Trim();
     }
 
+    internal void Forget(Photo photo)
+    {
+        visible.Remove(photo);
+        if (!nodes.Remove(photo, out var node)) return;
+        bytes -= Cost(photo);
+        recent.Remove(node);
+    }
+
     /// <summary>Sprawdza, czy zdjęcie jest w bieżącym obszarze widoku.</summary>
     internal bool IsVisible(Photo photo) => visible.Contains(photo);
 

@@ -45,7 +45,7 @@ public static class ListBoxExtensions
     #region Test ScrollViewer
 
     /// <summary>Wyszukuje kontrolkę przewijania listy.</summary>
-    public static ScrollViewer? GetScrollViewer(this ListBox listBox)
+    public static ScrollViewer? GetScrollViewer(this ItemsControl listBox)
     {
         return xGetVisualChild<ScrollViewer>(listBox);
     }

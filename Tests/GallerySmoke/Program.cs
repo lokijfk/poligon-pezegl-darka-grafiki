@@ -105,6 +105,50 @@ internal static class Program
         }
     }
 
+    static async Task CheckFolderWatcher(MainWindowViewModel vm, System.Windows.Controls.ListBox list, TreeModel folder)
+    {
+        var source = vm.Photos[140];
+        var other = vm.Photos[145];
+        vm.CurSelectionMode = System.Windows.Controls.SelectionMode.Multiple;
+        list.SelectedItem = source;
+        list.SelectedItems.Add(other);
+        list.ScrollIntoView(source);
+        await list.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        double Y() => ((FrameworkElement)list.ItemContainerGenerator.ContainerFromItem(source)).TranslatePoint(new Point(), list).Y;
+        double before = Y();
+        var names = Enumerable.Range(0, 7).Select(i => Path.Combine(folder.Path, $"000-watch-{i}.png")).ToArray();
+        foreach (var name in names.Skip(1)) File.Copy(source.Path, name);
+        using (var locked = new FileStream(names[0], FileMode.CreateNew, FileAccess.Write, FileShare.None))
+        {
+            locked.Write(File.ReadAllBytes(source.Path));
+            locked.Flush();
+            await Task.Delay(750);
+        }
+        await WaitFor(() => vm.Photos.Count == 258 && vm.Lock == Marker.End);
+        Check(vm.Photos.Single(p => p.Path == names[0]).ThumbnailAspect == source.ThumbnailAspect,
+            "odczyt po zwolnieniu blokady zapisywanego obrazu");
+        Check(vm.FilesToLoad == 258 && folder.CountFiles == 258 && list.SelectedItems.Count == 2 &&
+            list.SelectedItems.Contains(source) && list.SelectedItems.Contains(other) && Math.Abs(Y() - before) < 1,
+            "seria nowych plików zachowuje zaznaczenia i przewinięcie drugiej strony");
+        var renamed = Path.Combine(folder.Path, "145-renamed.png");
+        File.Move(other.Path, renamed);
+        await WaitFor(() => list.SelectedItems.OfType<Photo>().Any(p => p.Path == renamed));
+        Check(list.SelectedItems.Count == 2 && list.SelectedItems.Contains(source), "zmiana nazwy zachowuje zaznaczenia");
+        var changed = vm.Photos.Single(p => p.Path == names[0]);
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(BitmapSource.Create(1, 2, 96, 96, PixelFormats.Bgr24, null, new byte[6], 3)));
+        using (var stream = File.Create(names[0])) encoder.Save(stream);
+        await WaitFor(() => vm.Photos.Any(p => p.Path == names[0] && p.ThumbnailAspect < 1));
+        Check(!vm.Photos.Contains(changed) && Math.Abs(Y() - before) < 1, "nadpisanie odświeża miniaturę bez skoku");
+        File.Move(renamed, other.Path);
+        foreach (var name in names) File.Delete(name);
+        await WaitFor(() => vm.Photos.Count == 251 && vm.Lock == Marker.End);
+        Check(vm.FileLoaded == 251 && list.SelectedItems.Count == 2 && Math.Abs(Y() - before) < 1,
+            "usuwanie zewnętrzne aktualizuje liczniki i zachowuje pozycję");
+        list.UnselectAll();
+        vm.CurSelectionMode = System.Windows.Controls.SelectionMode.Single;
+    }
+
     static async Task WaitFor(Func<bool> ready)
     {
         using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(15));
@@ -358,11 +402,19 @@ internal static class Program
         await WaitFor(() => vm.Lock == Marker.Unlock);
         Check(vm.SelectedView == "Gallery" && vm.Photos.Count == 100 && vm.FileLoaded == 100,
             "pierwsza strona z uszkodzonym obrazem");
+        var queued = Path.Combine(large.Path, "130-watch.png");
+        File.Copy(vm.Photos[0].Path, queued);
+        await WaitFor(() => vm.FilesToLoad == 252);
+        Check(vm.Photos.Count == 100 && vm.FileLoaded == 100 && large.CountFiles == 252,
+            "zmiana poza pierwszą stroną aktualizuje tylko kolejkę");
         var page = vm.LoadPartFileList();
         var repeat = vm.LoadPartFileList();
         await Task.WhenAll(page, repeat);
         Check(vm.Photos.Count == 200 && vm.Photos.DistinctBy(p => p.Path).Count() == 200,
             "równoczesne żądania strony");
+        Check(vm.Photos.Any(p => p.Path == queued), "nowy plik znajduje się na właściwej stronie");
+        File.Delete(queued);
+        await WaitFor(() => vm.FilesToLoad == 251 && vm.Lock == Marker.Unlock);
         var photoList = ((Gallery)vm.SelectedViewModel).Lista;
         var copyScroll = photoList.GetScrollViewer()!;
         photoList.SelectedIndex = 132;
@@ -543,6 +595,10 @@ internal static class Program
         formatList.UpdateLayout();
         var boxes = Enumerable.Range(0, formatList.Items.Count).Select(i =>
             FindVisual<System.Windows.Controls.CheckBox>(formatList.ItemContainerGenerator.ContainerFromIndex(i), "FormatChoice")!).ToList();
+        Check(boxes.All(b => b.Content is System.Windows.Controls.StackPanel stack &&
+            stack.Children[1] is System.Windows.Controls.TextBlock text &&
+            text.ActualWidth > 0 && text.TranslatePoint(new Point(text.ActualWidth, 0), b).X <= b.ActualWidth + 1),
+            "pełne nazwy rozszerzeń mieszczą się obok ikon");
         void ClickFormats(string name)
         {
             var control = (System.Windows.Controls.Button)settings.FindName(name);
@@ -981,6 +1037,7 @@ internal static class Program
         await WaitFor(() => vm.Lock == Marker.End);
         Check(vm.Photos.Count == 251 && vm.Photos[0].Name == "000.png" &&
             vm.Photos[^1].Name == "999.png", "sortowanie całego folderu");
+        await CheckFolderWatcher(vm, list, large);
 
         static bool HasThumbnail(Photo p) => p.Image is BitmapSource { PixelHeight: 200, IsFrozen: true };
         Check(vm.Photos.Count(HasThumbnail) <= ThumbnailCache.Capacity, "limit pamięci miniatur");

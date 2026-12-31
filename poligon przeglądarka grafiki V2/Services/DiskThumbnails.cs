@@ -114,6 +114,12 @@ internal sealed class DiskThumbnails(string folder) : IDisposable
         return true;
     }
 
+    /// <summary>Edytor może zachować rozmiar i czas zapisu. Usuń obie wersje obrotu z bazy.</summary>
+    internal void Invalidate(string path)
+    {
+        if (Enabled) Access(db => db.Execute("DELETE FROM thumbs WHERE path=?", path));
+    }
+
     /// <summary>Odczyt nie wymaga ponownego analizowania EXIF ani dekodowania pełnego zdjęcia.</summary>
     internal (BitmapSource Image, bool HasExif)? Find(Key key)
     {

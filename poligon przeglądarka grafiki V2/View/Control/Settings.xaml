@@ -190,7 +190,7 @@
                     </StackPanel>
                 </Expander>
                 <Expander x:Name="AssociationPanel" Header="{loc:Text UI.FileAssociations}" Expanded="LoadFormats">
-                    <StackPanel Margin="16,6,12,12" DataContext="{Binding Preferences.Associations}">
+                    <StackPanel Margin="16,6,12,12" DataContext="{Binding Preferences.Associations}" Grid.IsSharedSizeScope="True">
                         <TextBlock TextWrapping="Wrap" Text="{loc:Text UI.SelectFormatsForTheOpenWith}"/>
                         <WrapPanel Margin="0,6,0,0">
                             <Button x:Name="ApplyFormats" Content="{loc:Text UI.ApplyAssociations}" Command="{Binding SaveCommand}" IsEnabled="{Binding Ready}"/>
@@ -218,7 +218,7 @@
                         </WrapPanel>
                         <Grid Margin="0,8,0,4" TextElement.FontWeight="SemiBold">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="100"/>
+                                <ColumnDefinition Width="Auto" MinWidth="140" SharedSizeGroup="FormatExtension"/>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="1.5*"/>
                                 <ColumnDefinition Width="1.15*"/>
@@ -249,12 +249,12 @@
                                         </Border>
                                         <Grid ToolTip="{Binding Details}" Margin="0,3">
                                             <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="100"/>
+                                                <ColumnDefinition Width="Auto" MinWidth="140" SharedSizeGroup="FormatExtension"/>
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="1.5*"/>
                                                 <ColumnDefinition Width="1.15*"/>
                                             </Grid.ColumnDefinitions>
-                                            <CheckBox x:Name="FormatChoice" AutomationProperties.Name="{Binding Extension}" IsChecked="{Binding Selected, Mode=TwoWay}">
+                                            <CheckBox x:Name="FormatChoice" Margin="0,6,10,6" HorizontalAlignment="Left" AutomationProperties.Name="{Binding Extension}" IsChecked="{Binding Selected, Mode=TwoWay}">
                                                 <StackPanel Orientation="Horizontal">
                                                     <Image Source="{Binding Icon}" Width="28" Height="28" Margin="0,0,5,0"/>
                                                     <TextBlock Text="{Binding Extension}" VerticalAlignment="Center"/>

@@ -112,13 +112,31 @@ public partial class Photo : ObservableObject, IDisposable
 
     /// <summary>Rozpoczyna dekodowanie miniatury dla galerii.</summary>
     public Task Load(CancellationToken token = default) => DecodeAsync(token, false);
+
+    /// <summary>Przy zapisie przez inny program czeka na zwolnienie blokady pliku.</summary>
+    internal async Task LoadAfterWriteAsync(CancellationToken token)
+    {
+        for (int attempt = 0; ; attempt++)
+        {
+            try
+            {
+                await DecodeAsync(token, false, attempt < 5);
+                return;
+            }
+            catch (IOException ex) when ((ex.HResult & 0xffff) is 32 or 33)
+            {
+                await Task.Delay(100 << attempt, token);
+            }
+        }
+    }
     /// <summary>Ponownie dekoduje zwolnioną miniaturę, o ile zdjęcie jest nadal widoczne.</summary>
     internal Task RestoreAsync() => DecodeAsync(Ctoken, true);
 
     /// <summary>Sprawdza aktualność wyniku przed przypisaniem obrazu i jego proporcji.</summary>
     /// <param name="token">Token anulowania bieżącej operacji.</param>
     /// <param name="restoring">Określa, czy pomijać niewidoczne zdjęcia przy odtwarzaniu z pamięci podręcznej.</param>
-    private async Task DecodeAsync(CancellationToken token, bool restoring)
+    /// <param name="retryLocked">Przekazuje błąd blokady do mechanizmu ponowień.</param>
+    private async Task DecodeAsync(CancellationToken token, bool restoring, bool retryLocked = false)
     {
         if (token == default) token = Ctoken;
         string path = Path;
@@ -142,6 +160,7 @@ public partial class Photo : ObservableObject, IDisposable
             else Image = thumbnail;
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (IOException ex) when (retryLocked && (ex.HResult & 0xffff) is 32 or 33) { throw; }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or
             NotSupportedException or ArgumentException or FormatException or
             System.Runtime.InteropServices.COMException or InvalidOperationException)
