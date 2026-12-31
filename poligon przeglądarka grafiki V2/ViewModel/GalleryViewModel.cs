@@ -16,7 +16,8 @@ namespace poligon_pezeglądarka_grafiki.ViewModel;
 /// <param name="Direction">Kierunek sortowania zdjęć.</param>
 /// <param name="Filter">Reguły widoczności katalogów i zdjęć.</param>
 /// <param name="Paged">Określa, czy po pierwszej stronie czekać na żądania widoku.</param>
-internal sealed record GalleryRequest(string Folder, string Sort, string Direction, BrowsingFilter Filter, bool Paged);
+/// <param name="Icons">Lista z ikonami formatów bez dekodowania miniatur.</param>
+internal sealed record GalleryRequest(string Folder, string Sort, string Direction, BrowsingFilter Filter, bool Paged, bool Icons = false);
 
 /// <summary>Stan listy sprzed odświeżenia po transferze, także poza pierwszą stroną.</summary>
 internal sealed record GalleryPosition(int Loaded, HashSet<string> Selected, string? Anchor, Action Restore, int VisibleCount = 0);
@@ -46,6 +47,7 @@ public sealed partial class GalleryViewModel : ObservableObject
     internal ThumbnailCache? Thumbnails { get; private set; }
     /// <summary>Posortowany wykaz plików z chwili otwarcia katalogu.</summary>
     /// <summary>Aktualne zaznaczenie do pokazania ścieżki w stopce.</summary>
+    [ObservableProperty] private string selectionSummary = "";
     [ObservableProperty] private Photo? selectedPhoto;
     /// <summary>Informacja o liczbie dopasowań i pominiętych elementach.</summary>
     [ObservableProperty] private string searchStatus = "";
@@ -109,6 +111,7 @@ public sealed partial class GalleryViewModel : ObservableObject
         Cancel();
         RestoringPosition = position != null;
         SelectedPhoto = null;
+        SelectionSummary = "";
         results = null;
         IsFiltered = request != null && (query != null || Library?.Active == true);
         IsSearching = IsFiltered;
@@ -120,7 +123,8 @@ public sealed partial class GalleryViewModel : ObservableObject
         SelectedTreeItem = request?.Folder ?? string.Empty;
         if (request == null) return;
 
-        if (request.Paged) Thumbnails = new ThumbnailCache(placeholder.Value);
+        iconsOnly = request.Icons;
+        if (request.Paged && !iconsOnly) Thumbnails = new ThumbnailCache(placeholder.Value);
         cts = new CancellationTokenSource();
         Lock = Marker.Lock;
         galleryTask = LoadGalleryAsync(cts.Token, request, selected, query, position);
@@ -166,6 +170,8 @@ public sealed partial class GalleryViewModel : ObservableObject
                 var files = found?.Files ?? await BrokerFile.ReadGalleryAsync(request.Folder, request.Sort,
                     request.Direction, request.Filter, token);
                 token.ThrowIfCancellationRequested();
+                files = await SortDetailsAsync(files, request, token);
+                token.ThrowIfCancellationRequested();
                 results = found;
                 IsSearching = false;
                 galleryFiles = files;
@@ -174,7 +180,7 @@ public sealed partial class GalleryViewModel : ObservableObject
                     (found.Skipped > 0 ? Txt.Get("Message.Skipped0", found.Skipped) : "");
                 else if (selected?.Path == request.Folder) selected.CountFiles = files.Length;
                 // Tylko standardowa galeria zgłasza żądania następnej strony.
-                requestedEnd = request.Paged ? Math.Min(PageSize, files.Length) : files.Length;
+                requestedEnd = request.Paged && !iconsOnly ? Math.Min(PageSize, files.Length) : files.Length;
                 if (position != null && request.Paged)
                 {
                     int anchor = Array.FindIndex(files, f => string.Equals(f.FullName, position.Anchor, StringComparison.OrdinalIgnoreCase));
@@ -201,7 +207,8 @@ public sealed partial class GalleryViewModel : ObservableObject
 
                 // Panel wylicza szerokości także niewidocznych zdjęć. Udostępniaj
                 // całą stronę dopiero wtedy, kiedy znane są proporcje miniatur.
-                foreach (var group in page.Chunk(ThumbnailService.Parallelism))
+                if (iconsOnly) FileLoaded += page.Count;
+                else foreach (var group in page.Chunk(ThumbnailService.Parallelism))
                 {
                     token.ThrowIfCancellationRequested();
                     await Task.WhenAll(group.Select(photo => photo.Load(token)));

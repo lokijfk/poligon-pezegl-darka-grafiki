@@ -234,6 +234,19 @@ internal class BrokerIni //: IBrokerIni
         set => SetIntValue(nameof(TransferThreshold), Math.Max(1, value), "Interface");
     }
 
+    /// <summary>Wczytuje listę z ikonami formatów bez tworzenia miniatur.</summary>
+    internal bool ListIcons
+    {
+        get => bool.TryParse(GetStringValue(nameof(ListIcons), "Interface"), out bool enabled) && enabled;
+        set => SetBoolValue(nameof(ListIcons), value, "Interface");
+    }
+
+    internal string ListColumns
+    {
+        get => GetStringValue(nameof(ListColumns), "Interface");
+        set => SetStringValue(nameof(ListColumns), value, "Interface");
+    }
+
     /// <summary>Skraca długie podpisy do jednego wiersza pod miniaturą.</summary>
     public bool SingleLineCaptions
     {

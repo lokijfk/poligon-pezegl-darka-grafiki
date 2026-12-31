@@ -15,6 +15,19 @@ public sealed class GalleryPanel : VirtualizingPanel, IScrollInfo
 {
     /// <summary>Prostokąty wszystkich wczytanych zdjęć w układzie panelu.</summary>
     private Rect[] bounds = [];
+
+    /// <summary>Pomija odstępy między kafelkami również poza widocznym obszarem.</summary>
+    internal IEnumerable<int> Intersections(Rect area)
+    {
+        for (int i = 0; i < layoutCount; i++)
+        {
+            Rect tile = bounds[i];
+            if (tile.Top > area.Bottom) yield break;
+            if (tile.Bottom < area.Top) continue;
+            tile.Inflate(-3, -2);
+            if (tile.IntersectsWith(area)) yield return i;
+        }
+    }
     private int layoutCount;
     /// <summary>Indeks pierwszego utworzonego kontenera.</summary>
     private int first;
@@ -24,7 +37,7 @@ public sealed class GalleryPanel : VirtualizingPanel, IScrollInfo
     private double captionHeight;
 
     /// <summary>Wyznacza pozycje na podstawie proporcji zdjęć i szerokości widoku.</summary>
-    private void LayoutItems(ItemCollection items)
+    private void LayoutItems(ItemCollection items, bool details)
     {
         double x = 0, y = 0;
         double row = height + captionHeight + 8;
@@ -35,7 +48,7 @@ public sealed class GalleryPanel : VirtualizingPanel, IScrollInfo
         for (int i = 0; i < items.Count; i++)
         {
             double aspect = ((Photo)items[i]).ThumbnailAspect;
-            double width = Math.Min(ViewportWidth, Math.Ceiling(aspect * height) + 8);
+            double width = details ? ExtentWidth : Math.Min(ViewportWidth, Math.Ceiling(aspect * height) + 8);
             if (x > 0 && x + width > ViewportWidth)
             {
                 x = 0;
@@ -53,14 +66,19 @@ public sealed class GalleryPanel : VirtualizingPanel, IScrollInfo
         var owner = ItemsControl.GetItemsOwner(this);
         if (owner?.DataContext is not MainWindowViewModel vm ||
             !double.IsFinite(size.Width) || !double.IsFinite(size.Height)) return new Size();
-        double nextCaptionHeight = !vm.Writings ? 0 : vm.Preferences.SingleLineCaptions ? 28 : 80;
-        bool layout = layoutCount != owner.Items.Count || ViewportWidth != size.Width ||
-            height != vm.ThumbnailHeight || captionHeight != nextCaptionHeight || owner.Items.Count <= 100;
+        bool details = vm.SelectedView == "FList";
+        double nextHeight = details ? 40 : Math.Max(1, vm.ThumbnailHeight);
+        double nextCaptionHeight = details || !vm.Writings ? 0 : vm.Preferences.SingleLineCaptions ? 28 : 80;
+        double width = details && owner.Tag is double columns ? Math.Max(columns, size.Width) : size.Width;
+        bool layout = layoutCount != owner.Items.Count || ViewportWidth != size.Width || ExtentWidth != width ||
+            height != nextHeight || captionHeight != nextCaptionHeight || owner.Items.Count <= 100;
         ViewportWidth = size.Width;
+        ExtentWidth = width;
+        HorizontalOffset = Math.Min(HorizontalOffset, width - size.Width);
         ViewportHeight = size.Height;
-        height = Math.Max(1, vm.ThumbnailHeight);
+        height = nextHeight;
         captionHeight = nextCaptionHeight;
-        if (layout) LayoutItems(owner.Items);
+        if (layout) LayoutItems(owner.Items, details);
         VerticalOffset = Clamp(VerticalOffset);
         ScrollOwner?.InvalidateScrollInfo();
 
@@ -113,7 +131,7 @@ public sealed class GalleryPanel : VirtualizingPanel, IScrollInfo
         for (int i = 0; i < InternalChildren.Count && first + i < layoutCount; i++)
         {
             Rect rect = bounds[first + i];
-            rect.Offset(0, -VerticalOffset);
+            rect.Offset(-HorizontalOffset, -VerticalOffset);
             InternalChildren[i].Arrange(rect);
         }
         return size;
@@ -194,15 +212,15 @@ public sealed class GalleryPanel : VirtualizingPanel, IScrollInfo
     /// <summary>Wysokość całej zawartości.</summary>
     public double ExtentHeight { get; private set; }
     /// <summary>Szerokość zawartości dopasowana do widoku.</summary>
-    public double ExtentWidth => ViewportWidth;
+    public double ExtentWidth { get; private set; }
     /// <summary>Wysokość widocznego obszaru.</summary>
     public double ViewportHeight { get; private set; }
     /// <summary>Dostępna szerokość wiersza.</summary>
     public double ViewportWidth { get; private set; }
     /// <summary>Odległość od początku zawartości w pionie.</summary>
     public double VerticalOffset { get; private set; }
-    /// <summary>Przesunięcie zawsze wynosi zero. Panel zawija wiersze i ignoruje polecenia przewijania poziomego.</summary>
-    public double HorizontalOffset => 0;
+    /// <summary>Przesunięcie szerokiej listy plików.</summary>
+    public double HorizontalOffset { get; private set; }
     /// <summary>Przewija o mały krok w górę.</summary>
     public void LineUp() => SetVerticalOffset(VerticalOffset - 32);
     /// <summary>Przewija o mały krok w dół.</summary>
@@ -216,17 +234,22 @@ public sealed class GalleryPanel : VirtualizingPanel, IScrollInfo
     /// <summary>Przesuwa o wysokość widoku w dół.</summary>
     public void PageDown() => SetVerticalOffset(VerticalOffset + ViewportHeight);
     /// <inheritdoc/>
-    public void SetHorizontalOffset(double offset) { }
+    public void SetHorizontalOffset(double offset)
+    {
+        HorizontalOffset = Math.Clamp(offset, 0, Math.Max(0, ExtentWidth - ViewportWidth));
+        InvalidateArrange();
+        ScrollOwner?.InvalidateScrollInfo();
+    }
     /// <inheritdoc/>
-    public void LineLeft() { }
+    public void LineLeft() => SetHorizontalOffset(HorizontalOffset - 32);
     /// <inheritdoc/>
-    public void LineRight() { }
+    public void LineRight() => SetHorizontalOffset(HorizontalOffset + 32);
     /// <inheritdoc/>
-    public void MouseWheelLeft() { }
+    public void MouseWheelLeft() => LineLeft();
     /// <inheritdoc/>
-    public void MouseWheelRight() { }
+    public void MouseWheelRight() => LineRight();
     /// <inheritdoc/>
-    public void PageLeft() { }
+    public void PageLeft() => SetHorizontalOffset(HorizontalOffset - ViewportWidth);
     /// <inheritdoc/>
-    public void PageRight() { }
+    public void PageRight() => SetHorizontalOffset(HorizontalOffset + ViewportWidth);
 }

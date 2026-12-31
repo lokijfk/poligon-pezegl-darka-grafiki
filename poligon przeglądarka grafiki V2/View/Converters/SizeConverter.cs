@@ -19,11 +19,11 @@ internal class SizeConverter : IValueConverter
         {
             if(long.TryParse(stringValue, out long size))
             {
-                return convert(size);
+                return Format(size);
             }
         }else if (value is long longValue)
         {
-            return convert(longValue);
+            return Format(longValue);
         }
         
         return string.Empty;
@@ -31,26 +31,14 @@ internal class SizeConverter : IValueConverter
 
 
     /// <summary>Dobiera jednostkę rozmiaru i formatuje wynik z dwoma miejscami po przecinku.</summary>
-    private string convert(long sizeInBytes)
+    internal static string Format(long bytes)
     {
-        double kb = 0.0;
-        string og = string.Empty;
-        if (sizeInBytes > 1000)
-        {
-            kb = sizeInBytes / 1024.0;
-            og = " KB";
-        }
-        if (kb > 1000)
-        {
-            kb = kb / 1024.0;
-            og = " MB";
-        }
-        if (kb > 1000)
-        {
-            kb = kb / 1024.0;
-            og = " GB";
-        }
-        return kb.ToString("F2") + og;
+        if (bytes < 1024) return $"{bytes} B";
+        double size = bytes;
+        string[] units = ["B", "KiB", "MiB", "GiB", "TiB", "PiB", "EiB"];
+        int unit = 0;
+        while (size >= 1024 && unit < units.Length - 1) { size /= 1024; unit++; }
+        return $"{size:F2} {units[unit]}";
     }
 
 

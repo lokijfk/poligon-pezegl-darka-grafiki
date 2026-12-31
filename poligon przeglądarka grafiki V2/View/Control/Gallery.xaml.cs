@@ -31,93 +31,60 @@ public partial class Gallery : UserControl
 
 
     /// <summary>Inicjuje kontrolki galerii.</summary>
-    public Gallery()
+    public Gallery() : this(false) { }
+
+    internal Gallery(bool details)
     {
         InitializeComponent();
+        if (details)
+        {
+            Lista.ItemTemplate = (DataTemplate)Resources["FileRow"];
+            ListHeader.Visibility = Visibility.Visible;
+            SetupColumns();
+            EnableRowEditing();
+        }
+        else EnableMarquee();
+        Lista.SelectionChanged += UpdateSummary;
         GalleryDragDrop.Attach(Lista);
         LibraryTools.AttachMenu(Lista);
         //_vm = (DataContext as MainWindowViewModel);// (MainWindowViewModel)this.DataContext;
     }
 
     #region TextBox events
-    //tu gdzieś jest błąd który powoduje że po powrocie do textblock obrazy nie wyświetlają się na pełnym ekranie
-    /// <summary>Obsługuje zatwierdzanie nazwy klawiszem Enter i anulowanie klawiszem Escape.</summary>
+    /// <summary>Enter zapisuje nazwę, Escape przywraca poprzednią.</summary>
     private void TextBox_KeyDown(object sender, KeyEventArgs e)
     {
-        //Debug.WriteLine(" ok - key down text box");    
-        if (e.Key == Key.Enter)
-        {
-            if (sender is not TextBox { DataContext: Photo model } textBox) return;
-            textBox.Visibility = System.Windows.Visibility.Collapsed;
-            if (textBox.GetSisTextBlock() is not TextBlock lb) return;
-            lb.Visibility = System.Windows.Visibility.Visible;
-            edit = false;
-            if (model.Name != textBox.Text)
-                (DataContext as MainWindowViewModel)?.Files.RenameFile(model, textBox.Text);
-            e.Handled = true;
-
-        }
-        else if (e.Key == Key.Escape)
-        {
-            if (sender is not TextBox { DataContext: Photo model } textBox) return;
-            textBox.Visibility = System.Windows.Visibility.Collapsed;
-            if (textBox.GetSisTextBlock() is not TextBlock lb) return;
-            lb.Visibility = System.Windows.Visibility.Visible;
-            edit = false;
-            e.Handled = true;
-        }
-        if (edit)
-        {
-            e.Handled = true;
-        }
+        if (e.Key is not (Key.Enter or Key.Escape) || sender is not TextBox { DataContext: Photo photo } box) return;
+        e.Handled = true;
+        string name = box.Text;
+        EndEditing(box);
+        Lista.Focus();
+        if (e.Key == Key.Enter && name != photo.Name)
+            (DataContext as MainWindowViewModel)?.Files.RenameFile(photo, name);
     }
 
-
-    /// <summary>Przywraca nazwę zdjęcia po opuszczeniu edytora bez zatwierdzenia.</summary>
     private void TextBox_LostFocus(object sender, RoutedEventArgs e)
     {
-        if (sender is not TextBox { DataContext: Photo model } textBox) return;
-        if (textBox.Visibility == Visibility.Visible)//tu zamiast edit sprawdzać czy jest widoczny zamiasr edit, edit wywalić
-        {
-            textBox.Visibility = System.Windows.Visibility.Collapsed;
-            if (textBox.GetSisTextBlock() is not TextBlock lb) return;
-            lb.Visibility = System.Windows.Visibility.Visible;
-            textBox.Text = model.Name; // reset nazwy do oryginalnej, jeżeli nie zmieniono
-            edit = false;
-        }
+        if (sender is TextBox { Visibility: Visibility.Visible } box) EndEditing(box);
     }
 
+    private void EndEditing(TextBox box)
+    {
+        edit = false;
+        box.Visibility = Visibility.Collapsed;
+        if (box.GetSisTextBlock() is TextBlock caption) caption.Visibility = Visibility.Visible;
+        box.GetBindingExpression(TextBox.TextProperty)?.UpdateTarget();
+    }
 
-    /// <summary>Włącza edycję nazwy i ustawia fokus w polu tekstowym.</summary>
+    /// <summary>Zaznacza samą nazwę, niezależnie od długości rozszerzenia.</summary>
     private void TextBoxActivate(TextBox textBox)
     {
-        //Debug.WriteLine("TextBoxActivate");
-        if (textBox != null)
-        {
-            //Debug.WriteLine("if TextBoxActivate - textBox != null");
-            if (textBox.GetSisTextBlock() is not TextBlock textBlock) return;
-            if (textBlock != null)
-            {
-                //Debug.WriteLine("TextBoxActivate - textBlock != null");
-                textBlock.Visibility = Visibility.Collapsed;
-                textBox.Visibility = Visibility.Visible;
-                if (textBox.IsVisible)
-                {
-                    //Debug.WriteLine("TextBoxActivate - textBox.IsVisible");
-                    _ = textBox.Focus();
-                    if (textBox.IsFocused)
-                    {
-                        //Debug.WriteLine("TextBoxActivate - textBox.IsFocused");
-                        textBox.Select(0, textBox.Text.Length - 4); // ustawia kursor na końcu tekstu
-                    }
-                }
-            }
-            else
-            {
-                edit = false;
-                //Debug.WriteLine("TextBoxActivate - textBlock == null");
-            }
-        }
+        if (textBox.GetSisTextBlock() is not TextBlock caption) return;
+        caption.Visibility = Visibility.Collapsed;
+        textBox.Visibility = Visibility.Visible;
+        edit = textBox.Focus();
+        if (edit) textBox.Select(0, Path.GetFileNameWithoutExtension(textBox.Text).Length);
+        else EndEditing(textBox);
     }
 
 
@@ -148,31 +115,10 @@ public partial class Gallery : UserControl
     /// <summary>Otwiera podgląd zdjęcia lub edytor nazwy zależnie od klikniętego elementu.</summary>
     private void ListBox_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
-        if (sender is ListBox list)
-        {
-            if ((!edit) && (list.SelectionMode == SelectionMode.Single))
-            {
-                if (list.SelectedItem is Photo ph)
-                {
-                    var listitem = list.GetListBoxItem(e.GetPosition(list));
-                    if (e.OriginalSource.GetType().Name == "Image")
-                    {
-
-                        if (listitem != null && ph == listitem.DataContext)
-                        {
-
-                            ViewSelectedImage(list, ph);
-                        }
-                    }
-                    else if (e.OriginalSource.GetType().Name == "TextBlock")
-                    {
-                        if (listitem.FindTextBox() is TextBox textBox)
-                            TextBoxActivate(textBox);
-                    }
-                    //Debug.WriteLine("orginal source: " + e.OriginalSource.GetType().Name);
-                }
-            }
-        }
+        if (edit || e.ChangedButton != MouseButton.Left || Keyboard.Modifiers != ModifierKeys.None ||
+            Lista.GetListBoxItem(e.GetPosition(Lista))?.DataContext is not Photo photo) return;
+        e.Handled = true;
+        ViewSelectedImage(Lista, photo);
     }
 
     /// <summary>Otwiera podgląd ze wspólną kolejką galerii i przywraca zaznaczenie.</summary>
@@ -222,7 +168,7 @@ public partial class Gallery : UserControl
     /// <summary>Dobiera tryb zaznaczania zdjęć do wciśniętych klawiszy Ctrl i Shift.</summary>
     private void ListBox_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        //trzeba to zmienić bo generuje problemy i błędy
+        if (TryStartMarquee(e)) return;
         //Debug.WriteLine("preview mouse left button down");
         if ((Keyboard.IsKeyDown(Key.LeftCtrl) || Keyboard.IsKeyDown(Key.RightCtrl)))
         //&& ((Lista.SelectionMode != SelectionMode.Single)||(Lista.SelectionMode != SelectionMode.Extended)))
@@ -249,7 +195,12 @@ public partial class Gallery : UserControl
     /// <summary>Przywraca wybór pojedynczego zdjęcia po zwolnieniu przycisku bez Ctrl i Shift.</summary>
     private void ListBox_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
-        //Debug.WriteLine("preview mouse left button up");
+        if (marquee != null)
+        {
+            FinishMarquee();
+            e.Handled = true;
+            return;
+        }
         if (!Keyboard.IsKeyDown(Key.LeftCtrl) && !Keyboard.IsKeyDown(Key.RightCtrl) && !Keyboard.IsKeyDown(Key.LeftShift) && !Keyboard.IsKeyDown(Key.RightShift))
         {
             Lista.SelectionMode = SelectionMode.Single;

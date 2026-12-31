@@ -146,6 +146,24 @@ ustawienia z profilu. Kopia programu nie jest kopią biblioteki zdjęć.
 	* zapis/odczyt ustawień do pliku ini - plik ustawień domyślnych
 	* interakcje między widokami - kopiowanie, przenoszenie, drag&drop,usuwanie do kosza i permanentne
 
+## Lista plików i zaznaczanie miniatur
+
+Kliknij nagłówek kolumny, żeby posortować cały wynik. Kolejne kliknięcie odwraca kierunek.
+Przeciągnij krawędź nagłówka, by zmienić szerokość. Przycisk po prawej stronie nagłówków
+lub prawy przycisk myszy na nagłówku otwiera wybór kolumn. Program zapamiętuje układ w INI.
+Wymiary są sortowane według liczby pikseli. Data wykonania pochodzi z EXIF.
+
+W **Ustawienia → Wygląd** można wybrać ikony formatów zamiast miniatur na liście.
+Program wczytuje wtedy cały bieżący katalog bez tworzenia podglądów. Włączenie kolumn
+z wymiarami lub datą wykonania wymaga odczytu nagłówków widocznych zdjęć.
+Sortowanie po tych danych wymaga sprawdzenia wszystkich plików w wyniku.
+
+Na liście kliknij ponownie nazwę po krótkiej przerwie lub naciśnij **F2**, aby ją zmienić.
+**Enter** zatwierdza, **Esc** anuluje, a dwuklik otwiera zdjęcie.
+W galerii przeciągnij od pustego miejsca, aby zaznaczyć zdjęcia ramką. Przy górnej
+i dolnej krawędzi galeria przewija się automatycznie. **Ctrl** dodaje do zaznaczenia,
+**Esc** je przywraca. Stopka pokazuje liczbę wybranych plików i ich łączny rozmiar.
+
 ## Ustawienia przeglądania
 
 Przy pierwszym uruchomieniu bez zapisanej preferencji program odczytuje motyw

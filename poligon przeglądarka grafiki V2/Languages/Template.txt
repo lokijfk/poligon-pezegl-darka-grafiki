@@ -1338,6 +1338,11 @@ ShowOrHideTheSearchBar=
 # Similar to
 SimilarTo=
 # Single-line thumbnail captions
+ListIcons=
+ListColumns=
+ListRating=
+ListDimensions=
+ListTaken=
 SingleLineThumbnailCaptions=
 # Size
 Size=

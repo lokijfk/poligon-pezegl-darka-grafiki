@@ -8,12 +8,13 @@ public sealed partial class GalleryViewModel
 {
     private Photo CreatePhoto(FileInfo file, bool autoRotate, CancellationToken token) => new(file.FullName)
     {
+        Rating = Library?.RatingFor(file.FullName) ?? 0,
         LibraryBadge = Library?.Badge(file.FullName) ?? "",
         DuplicateGroup = results?.Groups.GetValueOrDefault(file.FullName) ?? 0,
         SimilarityBadge = results?.SimilarityBadge(file.FullName) ?? "",
         AutoRotateExif = autoRotate,
         Size = file.Length, DateModified = file.LastWriteTime,
-        Icon = icon, Image = placeholder.Value, Ctoken = token, Cache = Thumbnails
+        Icon = icon, Image = iconsOnly ? FormatImage(file.Extension) : placeholder.Value, Ctoken = token, Cache = Thumbnails
     };
 
     /// <summary>Przygotowuje tylko brakujące i zmienione obrazy. Stara galeria działa do końca odczytu.</summary>
@@ -32,13 +33,14 @@ public sealed partial class GalleryViewModel
                 }
             }, token);
         var files = await BrokerFile.ReadGalleryAsync(request.Folder, request.Sort, request.Direction, request.Filter, token);
+        files = await SortDetailsAsync(files, request, token);
         token.ThrowIfCancellationRequested();
         if (!ready()) return false;
         int previous = Photos.Count;
         var old = new Dictionary<string, Photo>(StringComparer.Ordinal);
         foreach (var item in Photos) old.TryAdd(item.Path, item);
         int limit = Lock == Marker.End ? previous + PageSize : Math.Max(PageSize, previous);
-        int count = request.Paged ? Math.Min(files.Length, limit) : files.Length;
+        int count = request.Paged && !request.Icons ? Math.Min(files.Length, limit) : files.Length;
         if (count < files.Length)
         {
             var keep = pinned();
@@ -59,7 +61,7 @@ public sealed partial class GalleryViewModel
             target[i] = CreatePhoto(file, rotate, token);
             added.Add(target[i]);
         }
-        foreach (var group in added.Chunk(ThumbnailService.Parallelism))
+        if (!request.Icons) foreach (var group in added.Chunk(ThumbnailService.Parallelism))
         {
             await Task.WhenAll(group.Select(p => p.LoadAfterWriteAsync(token)));
             token.ThrowIfCancellationRequested();

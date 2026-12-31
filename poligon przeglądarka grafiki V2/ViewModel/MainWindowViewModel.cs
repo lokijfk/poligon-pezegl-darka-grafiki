@@ -48,8 +48,8 @@ public partial class MainWindowViewModel : ObservableObject
     /// <summary>Widoczność paska wyszukiwania w bieżącym oknie.</summary>
     [ObservableProperty] private bool showSearchBar;
     /// <summary>Przełączniki dotyczą wyłącznie galerii miniatur.</summary>
-    public bool IsGallery => SelectedView == "Gallery";
-    public bool HasLibraryPanel => SelectedView is "Gallery" or "GalleryCan";
+    public bool IsGallery => SelectedView is "Gallery" or "FList";
+    public bool HasLibraryPanel => IsGallery;
     /// <summary>Węzeł wybrany w drzewie katalogów.</summary>
     public TreeModel? SelectedItem { get => FolderTree.SelectedItem; set => FolderTree.SelectedItem = value; }
     /// <summary>Ścieżka katalogu przypisana do sesji galerii.</summary>
@@ -141,10 +141,8 @@ public partial class MainWindowViewModel : ObservableObject
         RememberFolder();
         (string id, UserControl control) = name?.Trim() switch
         {
-            "Gallery" or "Gallery2" => ("Gallery", (UserControl)new Gallery()),
-            "GalleryCan" or "GaleryCan" => ("GalleryCan", new GalleryCan()),
-            "FList" => ("FList", new FileList()),
-            "FDataGrid" => ("FDataGrid", new FileDataGrid()),
+            "Gallery" or "Gallery2" or "GalleryCan" or "GaleryCan" => ("Gallery", (UserControl)new Gallery()),
+            "FList" or "FDataGrid" => ("FList", new Gallery(true)),
             "Settings" => ("Settings", new Settings()),
             _ => ("Welcome", new Welcome())
         };
@@ -275,8 +273,18 @@ public partial class MainWindowViewModel : ObservableObject
         MenuSort.Add(new("Nazwa", (kryterium == "Nazwa"),  "kryterium"));
         MenuSort.Add(new("Data", (kryterium == "Data"),  "kryterium"));
         MenuSort.Add(new("Wielkość", (kryterium == "Wielkość"),  "kryterium"));
+        foreach (string key in new[] { "Format", "Rating", "Dimensions", "Taken" })
+            MenuSort.Add(new(key, kryterium == key, "kryterium"));
         MenuSort.Add(new("Rosnąco", (kierunek == "Rosnąco"),  "kierunek"));
         MenuSort.Add(new("Malejąco", (kierunek == "Malejąco"),  "kierunek"));
+    }
+
+    internal void SortByColumn(string key)
+    {
+        bool reverse = settings.Sortowaniekryterium == key && settings.Sortowaniekierunek != "Malejąco";
+        foreach (var item in MenuSort)
+            item.IsChecked = item.Name == key || item.Name == (reverse ? "Malejąco" : "Rosnąco");
+        ApplySort(MenuSort.First(item => item.Name == key));
     }
 
     /// <summary>Zapisuje wybraną opcję sortowania i ponownie odczytuje katalog.</summary>
@@ -299,7 +307,7 @@ public partial class MainWindowViewModel : ObservableObject
         SelectedItem = parameter;
         if (SelectedView is "Welcome" or "Settings")
         {
-            string view = SelectedViewWindow is "GalleryCan" or "GaleryCan" ? "GalleryCan" : "Gallery";
+            string view = SelectedViewWindow is "FList" or "FDataGrid" ? "FList" : "Gallery";
             ShowView(view);
             SelectedViewWindow = view;
         }
@@ -398,7 +406,8 @@ public partial class MainWindowViewModel : ObservableObject
         if (position == null) RememberFolder();
         if (!HasLibraryPanel) Library.Reset();
         GalleryRequest? request = (string.IsNullOrWhiteSpace(path) && !Library.Active) || SelectedView is "Welcome" or "Settings"
-            ? null : new(path ?? "", settings.Sortowaniekryterium, settings.Sortowaniekierunek, settings.Filter, IsGallery);
+            ? null : new(path ?? "", settings.Sortowaniekryterium, settings.Sortowaniekierunek, settings.Filter, IsGallery,
+                SelectedView == "FList" && settings.ListIcons);
         if (restored != null) Search.Restore(restored);
         else if (request?.Paged != true || !string.Equals(path, GalleryState.SelectedTreeItem, StringComparison.OrdinalIgnoreCase))
             Search.Reset();

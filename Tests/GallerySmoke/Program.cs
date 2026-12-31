@@ -546,7 +546,7 @@ internal static class Program
             Path.GetDirectoryName(vm.Photos[0].Path) == small.Path &&
             vm.Photos[0].Image is BitmapSource { IsFrozen: true, PixelHeight: 200, PixelWidth: 400 },
             "zmiana folderu podczas ładowania");
-        foreach (var mode in new[] { "GalleryCan", "Gallery" })
+        foreach (var mode in new[] { "FList", "GalleryCan", "Gallery" })
         {
             vm.SelectionChangedCommand.Execute(mode);
             await WaitFor(() => vm.Lock == Marker.End && vm.Photos.Count == 1);
@@ -557,6 +557,115 @@ internal static class Program
             var caption = FindVisual<System.Windows.Controls.TextBlock>(tile, "FileCaption")!;
             var image = FindVisual<System.Windows.Controls.Image>(tile, "Thumbnail")!;
             await WaitFor(() => caption.ActualHeight > 0 && image.ActualWidth > 0);
+            if (mode == "FList")
+            {
+                Check(image.Source != null && image.ActualWidth == 42 && caption.Text == vm.Photos[0].Name &&
+                    ((FrameworkElement)view.FindName("ListHeader")).IsVisible, "lista z miniaturą i nazwą");
+                items.SelectedIndex = 0;
+                var box = FindVisual<System.Windows.Controls.TextBox>(tile, "RenameBox")!;
+                void Press(UIElement target, Key key) => target.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice,
+                    PresentationSource.FromVisual(window), Environment.TickCount, key) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+                Press(items, Key.F2);
+                Check(box.IsVisible && box.SelectedText == Path.GetFileNameWithoutExtension(vm.Photos[0].Name),
+                    "F2 zaznacza nazwę bez rozszerzenia");
+                box.Text = "cancelled.png";
+                Press(box, Key.Escape);
+                Check(!box.IsVisible && caption.IsVisible && File.Exists(vm.Photos[0].Path), "Escape anuluje zmianę nazwy");
+                items.Focus();
+                void ClickName()
+                {
+                    caption.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left)
+                        { RoutedEvent = Mouse.PreviewMouseDownEvent });
+                    caption.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left)
+                        { RoutedEvent = Mouse.PreviewMouseUpEvent });
+                }
+                ClickName();
+                await Task.Delay(1000);
+                Check(!box.IsVisible, "pierwsze kliknięcie zaznaczonej nazwy nie otwiera edycji");
+                ClickName();
+                await WaitFor(() => box.IsVisible);
+                Check(box.IsKeyboardFocused, "drugie pojedyncze kliknięcie nazwy uruchamia edycję");
+                Press(box, Key.Escape);
+                var rows = (Gallery)view;
+                var columns = rows.FileColumns;
+                Check(columns.Count == 4 && columns[0].Width >= 125, "podstawowe kolumny listy");
+                var nameHeader = (System.Windows.Controls.GridViewColumnHeader)columns[0].Header;
+                var frame = FindVisual<System.Windows.Controls.Border>(nameHeader, "HeaderFrame");
+                Check(frame?.BorderThickness == new Thickness(2) &&
+                    FindVisual<System.Windows.Controls.Primitives.Thumb>(nameHeader, "PART_HeaderGripper")?.ActualWidth > 0,
+                    "ramka nagłówka i uchwyt zmiany szerokości");
+                bool originalTheme = vm.Shell.DarkMode;
+                foreach (bool dark in new[] { !originalTheme, originalTheme })
+                {
+                    vm.Shell.DarkMode = dark;
+                    window.UpdateLayout();
+                    var expected = (SolidColorBrush)caption.FindResource("MaterialDesign.Brush.Foreground");
+                    var splitter = FindVisual<System.Windows.Controls.GridSplitter>(window, "")!;
+                    Check(frame?.BorderBrush is SolidColorBrush outline && splitter.Background is SolidColorBrush divider &&
+                        outline.Color == divider.Color, $"obramowanie nagłówka zgodne z belką, ciemny motyw = {dark}");
+                    var cell = FindVisual<System.Windows.Controls.TextBlock>(tile, "")!;
+                    Check(caption.Foreground is SolidColorBrush nameBrush && nameBrush.Color == expected.Color &&
+                        cell.Foreground is SolidColorBrush cellBrush && cellBrush.Color == expected.Color &&
+                        nameHeader.Foreground is SolidColorBrush headerBrush && headerBrush.Color == expected.Color,
+                        $"kolor listy zgodny z podpisami miniatur, ciemny motyw = {dark}");
+                }
+                columns[0].Width = 416;
+                var columnPicker = (System.Windows.Controls.Button)view.FindName("ChooseColumns");
+                var dimensionOption = (System.Windows.Controls.MenuItem)columnPicker.ContextMenu.Items[3];
+                dimensionOption.IsChecked = true;
+                dimensionOption.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.MenuItem.ClickEvent));
+                await WaitFor(() => vm.Photos[0].Dimensions != "…");
+                Check(columns.Count == 5 && vm.Photos[0].Dimensions.Contains('×'), "opcjonalna kolumna wymiarów");
+                dimensionOption.IsChecked = false;
+                dimensionOption.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.MenuItem.ClickEvent));
+                vm.Preferences.ListIcons = true;
+                vm.SelectionChangedCommand.Execute("FList");
+                await WaitFor(() => vm.Lock == Marker.End && vm.Photos.Count == 1);
+                var iconView = (Gallery)vm.SelectedViewModel;
+                Check(iconView.FileColumns.Count == 4 && iconView.FileColumns[0].Width == 416 &&
+                    new BrokerIni().ListIcons, "odtworzenie kolumn, szerokości i ikon z INI");
+                // Oddzielny katalog nie nadpisuje pozycji zapisanej w teście przenoszenia zdjęć.
+                string iconFolder = Directory.CreateDirectory(Path.Combine(Environment.CurrentDirectory, "test-icons")).FullName;
+                for (int i = 0; i < 135; i++)
+                {
+                    int w = 640 + i * 19 % 133;
+                    var png = new PngBitmapEncoder();
+                    png.Frames.Add(BitmapFrame.Create(BitmapSource.Create(w, 480, 96, 96,
+                        PixelFormats.Bgr24, null, new byte[w * 480 * 3], w * 3)));
+                    using var output = File.Create(Path.Combine(iconFolder, $"{i:D3}.png"));
+                    png.Save(output);
+                }
+                var elapsed = System.Diagnostics.Stopwatch.StartNew();
+                Open(new TreeModel { Name = "test-icons", Path = iconFolder });
+                await WaitFor(() => vm.Lock == Marker.End && vm.Photos.Count > 100);
+                long iconTime = elapsed.ElapsedMilliseconds;
+                Check(vm.Photos.Count == vm.FilesToLoad && vm.Thumbnails == null &&
+                    vm.Photos[0].Image is BitmapSource { PixelWidth: 48 } && vm.Photos[0].Image == vm.Photos[1].Image,
+                    "cała lista z ikonami formatu bez dekodowania miniatur");
+                var sizeHeader = (System.Windows.Controls.GridViewColumnHeader)iconView.FileColumns[2].Header;
+                sizeHeader.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                await WaitFor(() => vm.Lock == Marker.End && vm.Photos.Count > 100);
+                Check(vm.Photos.Select(p => p.Size).SequenceEqual(vm.Photos.Select(p => p.Size).Order()), "nagłówek sortuje cały katalog");
+                sizeHeader.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                await WaitFor(() => vm.Lock == Marker.End && vm.Photos.Count > 100);
+                Check(vm.Photos.Select(p => p.Size).SequenceEqual(vm.Photos.Select(p => p.Size).OrderDescending()), "ponowne kliknięcie odwraca kierunek");
+                vm.SortByColumn("Dimensions");
+                await WaitFor(() => vm.Lock == Marker.End && vm.Photos.Count == 135);
+                Check(vm.Photos[0].Name == "000.png" && Photo.ReadSize(vm.Photos[^1].Path).Pixels > 640 * 480,
+                    "sortowanie po liczbie pikseli");
+                vm.SortByColumn("Nazwa");
+                await WaitFor(() => vm.Lock == Marker.End && vm.Photos.Count == 135);
+                vm.Preferences.ListIcons = false;
+                elapsed.Restart();
+                vm.SelectionChangedCommand.Execute("FList");
+                await WaitFor(() => vm.Lock != Marker.Lock && vm.Photos.Count >= 100);
+                await vm.LoadPartFileList(true);
+                Check(vm.Photos.Count == 135 && vm.Thumbnails != null,
+                    $"135 PNG, ikony {iconTime} ms, miniatury {elapsed.ElapsedMilliseconds} ms");
+                Open(small);
+                await WaitFor(() => vm.Lock == Marker.End && vm.Photos.Count == 1);
+                continue;
+            }
             double wrapped = caption.ActualHeight;
             double originalWidth = image.ActualWidth;
             Check(caption.TextWrapping == TextWrapping.Wrap, mode + " domyślnie zawija nazwy");
@@ -848,6 +957,20 @@ internal static class Program
         Check(list.SelectedItems.Count == 100, "zaznaczenie do operacji grupowych poza ekranem");
         vm.SelectAllCommand.Execute(null);
         Check(list.SelectedItems.Count == 0, "wyczyszczenie zaznaczenia grupowego");
+        window.UpdateLayout();
+        var selectionPanel = list.GetGalleryPanel()!;
+        var selectionView = (Gallery)vm.SelectedViewModel;
+        selectionView.SelectArea(selectionPanel, new Rect(0, 0, selectionPanel.ViewportWidth, selectionPanel.ExtentHeight), false);
+        Check(list.SelectedItems.Count == 100, "ramka obejmuje wszystkie załadowane wiersze");
+        Check(vm.GalleryState.SelectionSummary == "100 · " +
+            poligon_pezeglądarka_grafiki.View.Converters.SizeConverter.Format(vm.Photos.Sum(p => p.Size)),
+            "licznik i suma rozmiarów zaznaczonych zdjęć");
+        Check(Gallery.EdgeDistance(5, 600) < 0 && Gallery.EdgeDistance(300, 600) == 0 &&
+            Gallery.EdgeDistance(600, 600) > 0, "kierunki automatycznego przewijania przy krawędziach");
+        selectionView.SelectArea(selectionPanel, new Rect(10, 10, 5, 5), false);
+        Check(list.SelectedItems.Count == 1 && list.SelectedItem == vm.Photos[0], "zmniejszenie ramki do pierwszego zdjęcia");
+        selectionView.SelectArea(selectionPanel, new Rect(0, 0, 1, 1), false);
+        Check(list.SelectedItems.Count == 0, "odstęp poza miniaturą nie zaznacza zdjęcia");
         list.SelectedItems.Add(vm.Photos[99]);
         list.SelectedItems.Add(vm.Photos[0]);
         var compareButton = (System.Windows.Controls.Button)window.FindName("CompareButton");

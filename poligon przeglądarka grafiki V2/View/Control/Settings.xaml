@@ -146,6 +146,9 @@
                         <CheckBox IsChecked="{Binding Preferences.VisibleToolBar}" Content="{loc:Text UI.Toolbar}"/>
                         <CheckBox IsChecked="{Binding Preferences.VisibleStatusBar}" Content="{loc:Text UI.StatusBar}"/>
                         <CheckBox IsChecked="{Binding Preferences.VisibleFilesInTree}" Content="{loc:Text UI.PhotoCountsInTheFolderTree}"/>
+                        <CheckBox x:Name="ListIcons" IsChecked="{Binding Preferences.ListIcons}">
+                            <TextBlock TextWrapping="Wrap" Text="{loc:Text UI.ListIcons}"/>
+                        </CheckBox>
                         <CheckBox x:Name="SingleLineCaptions" IsChecked="{Binding Preferences.SingleLineCaptions}"
                                   ToolTip="{loc:Text UI.ShortenLongNamesWithAnEllipsis}">
                             <TextBlock TextWrapping="Wrap" Text="{loc:Text UI.SingleLineThumbnailCaptions}"/>

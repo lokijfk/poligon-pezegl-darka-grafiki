@@ -16,6 +16,8 @@ public partial class MenuRadioButton : ObservableObject
     /// <summary>Tłumaczenie etykiety jest niezależne od wartości sortowania zapisanej w INI.</summary>
     public string Caption => Name switch
     {
+        "Format" => Txt.Get("UI.ExtensionColumn"), "Rating" => Txt.Get("UI.ListRating"),
+        "Dimensions" => Txt.Get("UI.ListDimensions"), "Taken" => Txt.Get("UI.ListTaken"),
         "Nazwa" => Txt.Get("UI.Name"), "Data" => Txt.Get("UI.Date"), "Wielkość" => Txt.Get("UI.Size"),
         "Rosnąco" => Txt.Get("UI.Ascending"), "Malejąco" => Txt.Get("UI.Descending"), _ => Name
     };

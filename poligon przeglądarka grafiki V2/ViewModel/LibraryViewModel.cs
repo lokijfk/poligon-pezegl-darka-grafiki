@@ -53,6 +53,13 @@ public sealed partial class LibraryViewModel : ObservableObject
     /// <summary>Wybrano widok biblioteki zamiast katalogu.</summary>
     public bool Active => matches != null;
     internal string[]? Paths => matches == null ? null : store.Select(matches);
+    internal int RatingFor(string path) => store.Get(path).Rating;
+
+    private void RefreshBadge(Photo photo)
+    {
+        photo.LibraryBadge = Badge(photo.Path);
+        photo.Rating = RatingFor(photo.Path);
+    }
     internal string Badge(string path) => store.Get(path).Badge;
     private PhotoLabels Current => gallery.SelectedPhoto is Photo p ? store.Get(p.Path) : PhotoLabels.Empty;
     /// <summary>Stan ulubionych aktywnego zdjęcia.</summary>
@@ -145,7 +152,7 @@ public sealed partial class LibraryViewModel : ObservableObject
                 "tag" => p with { Tags = SetName(p.Tags, target.Value, false) },
                 _ => p
             });
-            foreach (var photo in photos) photo.LibraryBadge = Badge(photo.Path);
+            foreach (var photo in photos) RefreshBadge(photo);
             RefreshChoices();
             Message = Txt.Get("Message.DetachedCount", photos.Length);
             if (matches != null && photos.Any(p => !matches(store.Get(p.Path)))) reload();
@@ -254,7 +261,7 @@ public sealed partial class LibraryViewModel : ObservableObject
             var files = paths.ToHashSet(Names);
             store.Update(files.ToArray(), assign);
             foreach (var photo in gallery.Photos.Where(p => files.Contains(p.Path)))
-                photo.LibraryBadge = Badge(photo.Path);
+                RefreshBadge(photo);
             if (target.Kind is "rating" or "favorites") RefreshChoices();
             else RefreshSelection();
             Message = Txt.Get("Message.PhotosLabeled0", files.Count);
@@ -284,7 +291,7 @@ public sealed partial class LibraryViewModel : ObservableObject
                 "album+" or "album-" => p with { Albums = SetName(p.Albums, Album, action == "album+") },
                 _ => p with { Rating = int.Parse(action) }
             });
-            foreach (var photo in photos) photo.LibraryBadge = Badge(photo.Path);
+            foreach (var photo in photos) RefreshBadge(photo);
             RefreshChoices();
             Message = Txt.Get("Message.PhotosLabeled0", photos.Length);
             if (matches != null && photos.Any(p => !matches(store.Get(p.Path)))) reload();
@@ -306,7 +313,7 @@ public sealed partial class LibraryViewModel : ObservableObject
             store.EditAlbum(oldName, name);
             Album = name ?? "";
             NewAlbum = "";
-            foreach (var photo in gallery.Photos) photo.LibraryBadge = Badge(photo.Path);
+            foreach (var photo in gallery.Photos) RefreshBadge(photo);
             RefreshChoices();
             if (oldName != null && CurrentScope is { Kind: "album" } scope && Names.Equals(scope.Value, oldName))
                 Show(name == null ? "folder" : "album");
@@ -324,7 +331,7 @@ public sealed partial class LibraryViewModel : ObservableObject
         if (!model.Changed) return;
         if (CurrentScope is { Kind: "album" } album && !Albums.Contains(album.Value, Names)) Reset();
         if (!Albums.Contains(Album, Names)) Album = "";
-        foreach (var photo in gallery.Photos) photo.LibraryBadge = Badge(photo.Path);
+        foreach (var photo in gallery.Photos) RefreshBadge(photo);
         RefreshChoices();
         Message = Txt.Get("Message.LibraryRefreshed");
         if (gallery.IsFiltered) reload();

@@ -18,6 +18,58 @@
     <UserControl.Resources>
         <ResourceDictionary>
             <BooleanToVisibilityConverter x:Key="ExifVisible"/>
+            <Style x:Key="FileColumnHeader" TargetType="GridViewColumnHeader">
+                <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Foreground}"/>
+                <Setter Property="Background" Value="{DynamicResource MaterialDesign.Brush.Background}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource MaterialDesign.Brush.GridSplitter.Background}"/>
+                <Setter Property="BorderThickness" Value="2"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="GridViewColumnHeader">
+                            <Grid MinHeight="32" Background="Transparent">
+                                <Border x:Name="HeaderFrame" Margin="0,0,2,0" CornerRadius="5"
+                                        BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                                        Background="{TemplateBinding Background}" Padding="6,3">
+                                    <TextBlock Text="{TemplateBinding Content}" TextTrimming="CharacterEllipsis"
+                                               Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center"/>
+                                </Border>
+                                <Thumb x:Name="PART_HeaderGripper" Width="8" HorizontalAlignment="Right" Cursor="SizeWE">
+                                    <Thumb.Template>
+                                        <ControlTemplate TargetType="Thumb">
+                                            <Border Background="Transparent"/>
+                                        </ControlTemplate>
+                                    </Thumb.Template>
+                                </Thumb>
+                            </Grid>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="HeaderFrame" Property="Background" Value="#268A65C8"/>
+                                </Trigger>
+                                <Trigger Property="IsPressed" Value="True">
+                                    <Setter TargetName="HeaderFrame" Property="Background" Value="#508A65C8"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <DataTemplate x:Key="FileRow">
+                <GridViewRowPresenter Content="{Binding}" ToolTip="{Binding Path}"
+                    TextElement.Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
+                    Columns="{Binding FileColumns, RelativeSource={RelativeSource AncestorType=local:Gallery}}"/>
+            </DataTemplate>
+            <DataTemplate x:Key="NameCell">
+                <DockPanel VerticalAlignment="Center">
+                    <Image x:Name="Thumbnail" Source="{Binding Image}" Width="42" Height="38" Stretch="Uniform" Margin="0,0,8,0"/>
+                    <Grid VerticalAlignment="Center">
+                        <TextBlock x:Name="FileCaption" Text="{Binding Name}" HorizontalAlignment="Left" TextTrimming="CharacterEllipsis"
+                                   Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"/>
+                        <TextBox x:Name="RenameBox" Text="{Binding Name, Mode=OneWay}" Visibility="Collapsed"
+                                 PreviewKeyDown="TextBox_KeyDown" LostFocus="TextBox_LostFocus"/>
+                    </Grid>
+                </DockPanel>
+            </DataTemplate>
             <converters:BooleanToVisibilityConverter x:Key="VisiblityConverter" />
             <converters:ListConverter x:Key="ListConverter" />
         </ResourceDictionary>
@@ -169,7 +221,16 @@
         </DockPanel>
         <local:LibraryPanel x:Name="LibraryTools" DockPanel.Dock="Left" DataContext="{Binding Library}"
                             Visibility="{Binding Expanded, Converter={StaticResource ExifVisible}}"/>
-        <ListBox x:Name="Lista" 
+        <DockPanel x:Name="ListHeader" DockPanel.Dock="Top" Visibility="Collapsed" Margin="4,4,0,4">
+            <Button x:Name="ChooseColumns" DockPanel.Dock="Right" ToolTip="{loc:Text UI.ListColumns}"
+                    Style="{StaticResource MaterialDesignFlatButton}" Click="ChooseColumns_Click" Padding="6,0">
+                <materialDesign:PackIcon Kind="ViewColumn" Width="20" Height="20"/>
+            </Button>
+            <ScrollViewer x:Name="HeaderScroll" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
+                <GridViewHeaderRowPresenter x:Name="ColumnHeaders" AllowsColumnReorder="False"/>
+            </ScrollViewer>
+        </DockPanel>
+        <ListBox x:Name="Lista"
                  VirtualizingStackPanel.IsVirtualizing="True"
                  ScrollViewer.CanContentScroll="True"
                  SelectedItem="{Binding GalleryState.SelectedPhoto, Mode=OneWayToSource}"
@@ -286,7 +347,7 @@
             </ListBox.InputBindings>
             <ListBox.ItemsPanel>
                 <ItemsPanelTemplate>
-                    <local:GalleryPanel IsItemsHost="True" />
+                    <local:GalleryPanel IsItemsHost="True" Background="Transparent" />
                 </ItemsPanelTemplate>
             </ListBox.ItemsPanel>
             <ListBox.ItemTemplate>
@@ -361,6 +422,9 @@
             </ListBox.ItemTemplate>
             <ListBox.ItemContainerStyle>
                 <Style TargetType="ListBoxItem" >
+                    <Setter Property="Margin" Value="3,2"/>
+                    <Setter Property="Padding" Value="1"/>
+                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
                     <!--Setter Property="ContextMenu" Value="{StaticResource listViewContextMenu}"/-->
                     <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}"/>
                     <EventSetter Event="PreviewMouseRightButtonDown" Handler="ListBoxItem_PreviewMouseRightButtonDown" />

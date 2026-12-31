@@ -161,6 +161,7 @@ internal class BrokerFile
 
         var sorted = sort switch
         {
+            "Format" => Order(f => f.Extension),
             "Data" => Order(f => f.LastWriteTime),
             "Wielkość" => Order(f => f.Length),
             _ => Order(f => f.Name)
