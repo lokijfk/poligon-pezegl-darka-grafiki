@@ -18,6 +18,7 @@
              >
     <UserControl.Resources>
         <ResourceDictionary>
+            <BooleanToVisibilityConverter x:Key="LibraryVisible"/>
             <converters:BooleanToVisibilityConverter x:Key="VisiblityConverter" />
             <converters:ListConverter x:Key="ListConverter" />
         </ResourceDictionary>
@@ -40,7 +41,9 @@
     </UserControl.InputBindings>
 
 
-    <Grid>
+    <DockPanel>
+        <local:LibraryPanel x:Name="LibraryTools" DockPanel.Dock="Left" DataContext="{Binding Library}"
+                            Visibility="{Binding Expanded, Converter={StaticResource LibraryVisible}}"/>
         <Canvas>
             <!-- -->
             <ListBox x:Name="Lista" VirtualizingStackPanel.VirtualizationMode="Recycling" 
@@ -54,7 +57,7 @@
                  PreviewMouseLeftButtonUp="ListBox_PreviewMouseLeftButtonUp"
                  MouseLeftButtonDown="ListBox_MouseLeftButtonDown"
                  
-                 MouseMove="ListBox_MouseMove" AllowDrop="True"
+                 AllowDrop="True"
                  DragEnter="ListBox_DragEnter" Drop="ListBox_Drop"
                  DragOver="ListBox_DragOver"  
                  SelectionMode="{Binding CurSelectionMode,Mode=TwoWay}"
@@ -187,5 +190,5 @@
 
             </ListBox>
         </Canvas>
-    </Grid>
+    </DockPanel>
 </UserControl>

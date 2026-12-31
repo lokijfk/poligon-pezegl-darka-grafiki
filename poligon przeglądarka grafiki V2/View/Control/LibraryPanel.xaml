@@ -18,13 +18,47 @@
     </UserControl.Resources>
     <Border BorderBrush="Indigo" BorderThickness="0,0,2,0">
         <DockPanel>
-            <Border DockPanel.Dock="Top" Background="Indigo" Padding="12,8">
-                <TextBlock Text="{loc:Text UI.Library}" FontWeight="SemiBold" Foreground="White" FontSize="17"/>
+            <Border DockPanel.Dock="Top" Background="Indigo" Padding="12,2,4,2">
+                <DockPanel>
+                    <Button x:Name="CloseLibrary" DockPanel.Dock="Right" Command="{Binding ClosePanelCommand}"
+                            Width="32" Height="32" Padding="0" Margin="0" Foreground="White"
+                            ToolTip="{loc:Text UI.Close}" AutomationProperties.Name="{loc:Text UI.Close}">
+                        <md:PackIcon Kind="Close" Width="20" Height="20"/>
+                    </Button>
+                    <TextBlock Text="{loc:Text UI.Library}" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="White" FontSize="17"/>
+                </DockPanel>
             </Border>
             <TextBlock DockPanel.Dock="Bottom" Margin="12,6" Text="{Binding Message}" TextWrapping="Wrap" MaxHeight="76"
                        ToolTip="{Binding Message}"/>
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel Margin="12,8,8,12">
+                    <Expander x:Name="RemovalSection" Header="{loc:Text UI.RemoveFromMenu}" IsExpanded="{Binding Removing, Mode=TwoWay}">
+                        <StackPanel Margin="0,4,0,10">
+                            <TextBlock Text="{loc:Text UI.DetachHint}" TextWrapping="Wrap" Opacity=".8"/>
+                            <ItemsControl x:Name="RemovalItems" ItemsSource="{Binding Removals}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Content="{loc:Text UI.Detach}" Command="{Binding Detach}"/>
+                                            <TextBlock Text="{Binding Label}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,4,0"/>
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="{loc:Text UI.NothingToDetach}" TextWrapping="Wrap" Margin="0,6,0,0">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Removals.Length}" Value="0">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </StackPanel>
+                    </Expander>
                     <TextBlock Text="{Binding Summary}" ToolTip="{Binding Summary}" TextWrapping="Wrap" MaxHeight="76"/>
                     <TextBlock Text="{loc:Text UI.FavoritesAndRating}" Style="{StaticResource Heading}"/>
                     <StackPanel Orientation="Horizontal">

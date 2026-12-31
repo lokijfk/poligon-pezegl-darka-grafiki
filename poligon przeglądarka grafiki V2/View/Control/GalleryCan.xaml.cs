@@ -34,6 +34,8 @@ public partial class GalleryCan : UserControl
     public GalleryCan()
     {
         InitializeComponent();
+        GalleryDragDrop.Attach(Lista);
+        LibraryTools.AttachMenu(Lista);
     }
 
     /// <summary>Obsługuje załadowanie widoku miniatur.</summary>
@@ -391,8 +393,6 @@ public partial class GalleryCan : UserControl
 
     #endregion ListBox & ListBoxItem events
 
-    /// <summary>Przekazuje ruch myszy do wspólnej obsługi przeciągania.</summary>
-    private void ListBox_MouseMove(object sender, MouseEventArgs e) => GalleryDragDrop.Start(sender, e);
     /// <summary>Sprawdza dane przy wejściu kursora nad galerię.</summary>
     private void ListBox_DragEnter(object sender, DragEventArgs e) => GalleryDragDrop.Handle(sender, e);
     /// <summary>Aktualizuje dozwoloną operację podczas przeciągania.</summary>

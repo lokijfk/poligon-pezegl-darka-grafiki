@@ -12,13 +12,14 @@ namespace poligon_pezeglądarka_grafiki.View.Control;
 internal static class GalleryDragDrop
 {
     /// <summary>Przekazuje zaznaczenie do systemu i po przeniesieniu sprawdza stan plików.</summary>
-    internal static void Start(object sender, MouseEventArgs e)
-    {
-        if (e.LeftButton != MouseButtonState.Pressed ||
-            sender is not ListBox { DataContext: MainWindowViewModel vm } list ||
-            list.GetListBoxItem(e.GetPosition(list))?.DataContext is not Photo current) return;
+    internal static void Attach(ListBox list) =>
+        DragGesture<Photo>.Attach(list, p => list.GetListBoxItem(p)?.DataContext as Photo, photo => Start(list, photo));
 
-        Photo[] photos = list.SelectedItems.Count == 0 ? [current] : list.SelectedItems.OfType<Photo>().ToArray();
+    private static void Start(ListBox list, Photo current)
+    {
+        if (list.DataContext is not MainWindowViewModel vm || !list.Items.Contains(current)) return;
+
+        Photo[] photos = list.SelectedItems.Contains(current) ? list.SelectedItems.OfType<Photo>().ToArray() : [current];
         var data = new DataObject(DataFormats.FileDrop, photos.Select(photo => photo.Path).ToArray());
         var effect = DragDrop.DoDragDrop(list, data, DragDropEffects.Copy | DragDropEffects.Move);
         if (effect == DragDropEffects.Move) vm.Files.ReconcileDrag(photos);

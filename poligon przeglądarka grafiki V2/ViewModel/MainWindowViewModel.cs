@@ -49,6 +49,7 @@ public partial class MainWindowViewModel : ObservableObject
     [ObservableProperty] private bool showSearchBar;
     /// <summary>Przełączniki dotyczą wyłącznie galerii miniatur.</summary>
     public bool IsGallery => SelectedView == "Gallery";
+    public bool HasLibraryPanel => SelectedView is "Gallery" or "GalleryCan";
     /// <summary>Węzeł wybrany w drzewie katalogów.</summary>
     public TreeModel? SelectedItem { get => FolderTree.SelectedItem; set => FolderTree.SelectedItem = value; }
     /// <summary>Ścieżka katalogu przypisana do sesji galerii.</summary>
@@ -56,6 +57,7 @@ public partial class MainWindowViewModel : ObservableObject
     /// <summary>Identyfikator aktywnego widoku.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsGallery))]
+    [NotifyPropertyChangedFor(nameof(HasLibraryPanel))]
     private string selectedView = string.Empty;
     /// <summary>Kontrolka umieszczana w obszarze zawartości okna.</summary>
     [ObservableProperty]
@@ -93,7 +95,12 @@ public partial class MainWindowViewModel : ObservableObject
         Search = new(ApplySearch);
         var libraryPath = (Application.Current as App)?.LibraryPath ?? PhotoLibrary.DefaultPath;
         Library = new(new PhotoLibrary(libraryPath), GalleryState,
-            () => SelectedViewModel is Gallery view ? view.Lista.SelectedItems.OfType<Photo>().ToArray() : [],
+            () => SelectedViewModel switch
+            {
+                Gallery view => view.Lista.SelectedItems.OfType<Photo>().ToArray(),
+                GalleryCan canvas => canvas.Lista.SelectedItems.OfType<Photo>().ToArray(),
+                _ => []
+            },
             () => { Search.Reset(); StartGallery(GalleryState.SelectedTreeItem); }, new DialogService());
         GalleryState.Library = Library;
         Library.ChoicesChanged += RefreshLibraryLinks;
@@ -385,7 +392,7 @@ public partial class MainWindowViewModel : ObservableObject
     /// <summary>Dobiera tryb ładowania do widoku. Dla ustawień i ekranu powitalnego zatrzymuje galerię.</summary>
     private void StartGallery(string? path, SearchCriteria? restored = null, GalleryPosition? position = null)
     {
-        if (!IsGallery) Library.Reset();
+        if (!HasLibraryPanel) Library.Reset();
         GalleryRequest? request = (string.IsNullOrWhiteSpace(path) && !Library.Active) || SelectedView is "Welcome" or "Settings"
             ? null : new(path ?? "", settings.Sortowaniekryterium, settings.Sortowaniekierunek, settings.Filter, IsGallery);
         if (restored != null) Search.Restore(restored);

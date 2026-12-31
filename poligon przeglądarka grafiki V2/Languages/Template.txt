@@ -5,6 +5,8 @@ Code=Template
 Author=Poligon
 
 [Message]
+# Photos unlinked: {0}
+DetachedCount=
 # Merge folders and extensions from V1 and replace theme, toolbar, color and sorting preferences? A backup of the V2 INI will be saved first.\n\n{0}
 ImportV1Confirm=
 # Move V1 files and desktop shortcuts to the Recycle Bin and remove V1 file associations from the registry? Photos and V2 will remain intact. Import settings separately.\n\n{0}
@@ -627,6 +629,18 @@ WscriptShellIsMissing=
 YouAreUpToDate=
 
 [UI]
+# Remove from…
+RemoveFromMenu=
+# Choose an assignment to remove. Files will stay on disk.
+DetachHint=
+# The selected photos have no tags or albums and are not in favorites.
+NothingToDetach=
+# New album…
+NewAlbumMenu=
+# Add to…
+AddToMenu=
+# New tag…
+NewTagMenu=
 # Import from V1
 ImportV1=
 # Remove V1

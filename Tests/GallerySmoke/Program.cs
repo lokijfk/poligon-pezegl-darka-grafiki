@@ -206,6 +206,17 @@ internal static class Program
         var window = Application.Current.MainWindow;
         var shortcutTree = (System.Windows.Controls.TreeView)window.FindName("ShortcutTree");
         Check(vm.Shortcuts.Count == 0 && !shortcutTree.IsVisible, "pusta biblioteka i historia nie zajmują miejsca");
+        var gesture = new DragGesture<TreeModel>();
+        var far = new Point(100, 100);
+        gesture.Press(new Point(), small);
+        gesture.Cancel();
+        Check(gesture.Move(far, true) == null, "zamknięcie menu nie zostawia aktywnego przeciągania");
+        gesture.Press(new Point(), large);
+        Check(gesture.Move(new Point(1, 1), true) == null && gesture.Move(far, false) == null &&
+            gesture.Move(far, true) == null, "kliknięcie i puszczenie przycisku nie rozpoczyna transferu");
+        gesture.Press(new Point(), small);
+        Check(gesture.Move(far, true) == small && gesture.Move(far, true) == null,
+            "przeciąganie działa raz i wskazuje źródło z miejsca naciśnięcia");
         Check(window.GetBindingExpression(Window.WindowStateProperty)?.ResolvedSource == vm.Shell &&
             window.GetBindingExpression(FrameworkElement.WidthProperty)?.ResolvedSource == vm.Shell,
             "powiązania stanu i rozmiaru okna");
@@ -680,6 +691,22 @@ internal static class Program
         lib.MarkCommand.Execute("album+");
         Check(vm.Photos[0].LibraryBadge == "♥  ★ 4  #  ▣" && lib.Stars.Count(s => s == "★") == 4,
             "ulubione, gwiazdki, tag i album na miniaturze");
+        libraryToggle.IsChecked = false;
+        var photoMenu = list.ContextMenu!;
+        photoMenu.PlacementTarget = list;
+        photoMenu.IsOpen = true;
+        await WaitFor(() => photoMenu.IsOpen);
+        var addMenu = photoMenu.Items.OfType<System.Windows.Controls.MenuItem>().Single(i => i.Header as string == "Dodaj do…");
+        var tagMenu = (System.Windows.Controls.MenuItem)addMenu.Items[1];
+        var newTag = (System.Windows.Controls.MenuItem)tagMenu.Items[0];
+        photoMenu.IsOpen = false;
+        newTag.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.MenuItem.ClickEvent));
+        var tagField = (System.Windows.Controls.ComboBox)libraryPanel.FindName("TagInput");
+        await WaitFor(() => libraryPanel.IsVisible && tagField.Text == "");
+        await window.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        Check(lib.Expanded && list.SelectedIndex == 0 && (!window.IsActive || tagField.IsKeyboardFocusWithin),
+            "Nowy tag otwiera pusty edytor w panelu i zachowuje zaznaczenie");
+        lib.Tag = "Góry";
         Open(small);
         await WaitFor(() => vm.Lock == Marker.End);
         list.SelectedIndex = 0;
@@ -744,6 +771,131 @@ internal static class Program
         Open(large);
         await WaitFor(() => vm.Lock == Marker.Unlock);
         Check(!lib.Active && vm.Photos.Count == 100, "powrót z albumu do katalogu");
+        var dragged = new[] { vm.Photos[1].Path, vm.Photos[2].Path };
+        list.SelectedIndex = 1;
+        lib.MarkCommand.Execute("5");
+        Check(ratings.Count == 2, "przed upuszczeniem istnieją oceny 4 i 5");
+        async Task DropOnLibrary(string kind, string? name = null)
+        {
+            bool Matches(SidebarItem link) => link.DropScope?.Kind == kind && (name == null || link.Label == name);
+            var group = kind == "favorites" ? vm.Shortcuts.First() : links.Single(g => g.Children.Any(Matches));
+            var targetLink = group.Children.Single(Matches);
+            group.Expanded = true;
+            shortcutTree.UpdateLayout();
+            var branch = kind == "favorites" ? libraryNode :
+                (System.Windows.Controls.TreeViewItem)libraryNode.ItemContainerGenerator.ContainerFromItem(group);
+            await WaitFor(() => branch.ItemContainerGenerator.ContainerFromItem(targetLink) is FrameworkElement { IsVisible: true });
+            var node = (System.Windows.Controls.TreeViewItem)branch.ItemContainerGenerator.ContainerFromItem(targetLink);
+            var button = FindVisual<System.Windows.Controls.Button>(node, "OpenLink")!;
+            button.BringIntoView();
+            Point CenterOfLink() => button.TranslatePoint(new Point(button.ActualWidth / 2, button.ActualHeight / 2), shortcutTree);
+            await WaitFor(() => shortcutTree.GetItem(CenterOfLink())?.DataContext == targetLink);
+            var position = CenterOfLink();
+            Check(shortcutTree.GetItem(position)?.DataContext == targetLink, "cel w bibliotece " + kind);
+            foreach (var routed in new[] { DragDrop.PreviewDragOverEvent, DragDrop.PreviewDropEvent })
+            {
+                var args = (DragEventArgs)Activator.CreateInstance(typeof(DragEventArgs),
+                    BindingFlags.Instance | BindingFlags.NonPublic, null,
+                    [new DataObject(DataFormats.FileDrop, dragged), DragDropKeyStates.None,
+                        DragDropEffects.Copy | DragDropEffects.Move, shortcutTree, position], null)!;
+                args.RoutedEvent = routed;
+                shortcutTree.RaiseEvent(args);
+                Check(args.Handled && args.Effects == DragDropEffects.Copy, $"biblioteka {kind} {routed.Name}");
+            }
+            if (kind != "favorites") group.Expanded = false;
+        }
+        await DropOnLibrary("tag");
+        await DropOnLibrary("tag");
+        await DropOnLibrary("rating", "4 ★");
+        await DropOnLibrary("favorites");
+        await DropOnLibrary("favorites");
+        lib.Album = "Test";
+        lib.ManageCommand.Execute("create");
+        await DropOnLibrary("album", "Test");
+        await DropOnLibrary("album", "Wakacje");
+        await DropOnLibrary("album", "Wakacje");
+        var tagged = new PhotoLibrary(((App)Application.Current).LibraryPath);
+        Check(dragged.All(path => tagged.Get(path).Favorite &&
+            tagged.Get(path).Albums.Order().SequenceEqual(["Test", "Wakacje"])) &&
+            lib.FavoriteCount == 3 && vm.Photos[2].LibraryBadge.Contains("♥"),
+            "ulubione i dwa albumy bez duplikatów po ponownym upuszczeniu");
+        Check(dragged.All(path => File.Exists(path) && tagged.Get(path).Tags.SequenceEqual(["Góry"]) &&
+            tagged.Get(path).Rating == 4) && ratings.Single().Label == "4 ★" && vm.Photos[2].LibraryBadge.Contains("#") &&
+            Directory.GetFiles(large.Path, "*.png").Length == 251,
+            "przeciąganie grupy zapisuje ocenę i tag bez duplikatów i operacji na plikach");
+        vm.CurSelectionMode = System.Windows.Controls.SelectionMode.Multiple;
+        list.UnselectAll();
+        list.SelectedItems.Add(vm.Photos[3]);
+        list.SelectedItems.Add(vm.Photos[4]);
+        photoMenu.IsOpen = true;
+        await WaitFor(() => photoMenu.IsOpen);
+        tagMenu = (System.Windows.Controls.MenuItem)addMenu.Items[1];
+        var tagAction = tagMenu.Items.OfType<System.Windows.Controls.MenuItem>().Single(i => i.CommandParameter as string == "Góry");
+        var ratingMenu = (System.Windows.Controls.MenuItem)addMenu.Items[0];
+        var rate = ratingMenu.Items.OfType<System.Windows.Controls.MenuItem>().Single(i => i.CommandParameter as string == "3");
+        photoMenu.IsOpen = false;
+        tagAction.Command.Execute(tagAction.CommandParameter);
+        rate.Command.Execute(rate.CommandParameter);
+        var menuLibrary = new PhotoLibrary(((App)Application.Current).LibraryPath);
+        Check(list.SelectedItems.Count == 2 && list.SelectedItems.Cast<Photo>().All(p =>
+            menuLibrary.Get(p.Path).Rating == 3 && menuLibrary.Get(p.Path).Tags.SequenceEqual(["Góry"])),
+            "Dodaj do… zapisuje istniejący tag i ocenę dla grupy miniatur");
+        var favoritesMenu = addMenu.Items.OfType<System.Windows.Controls.MenuItem>().Single(i => i.Header as string == "Ulubione");
+        var albumsMenu = addMenu.Items.OfType<System.Windows.Controls.MenuItem>().Single(i => i.Header as string == "Albumy");
+        var existingAlbum = albumsMenu.Items.OfType<System.Windows.Controls.MenuItem>().Single(i => i.CommandParameter as string == "Wakacje");
+        for (int menuAttempt = 0; menuAttempt < 2; menuAttempt++)
+        {
+            favoritesMenu.Command.Execute(null);
+            existingAlbum.Command.Execute(existingAlbum.CommandParameter);
+        }
+        menuLibrary = new PhotoLibrary(((App)Application.Current).LibraryPath);
+        Check(list.SelectedItems.Count == 2 && list.SelectedItems.Cast<Photo>().All(p =>
+            menuLibrary.Get(p.Path).Favorite && menuLibrary.Get(p.Path).Albums.SequenceEqual(["Wakacje"])),
+            "Dodaj do… zachowuje serduszko i nie powiela albumu dla grupy");
+        libraryToggle.IsChecked = false;
+        var createAlbum = albumsMenu.Items.OfType<System.Windows.Controls.MenuItem>().Single(i => i.Header as string == "Nowy album…");
+        createAlbum.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.MenuItem.ClickEvent));
+        var albumField = (System.Windows.Controls.ComboBox)libraryPanel.FindName("AlbumInput");
+        await WaitFor(() => libraryPanel.IsVisible && albumField.Text == "");
+        await window.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        Check(list.SelectedItems.Count == 2 && (!window.IsActive || albumField.IsKeyboardFocusWithin),
+            "Nowy album otwiera pusty edytor z zachowaniem zaznaczenia");
+        albumField.Text = "Lato";
+        lib.MarkCommand.Execute("album+");
+        menuLibrary = new PhotoLibrary(((App)Application.Current).LibraryPath);
+        Check(list.SelectedItems.Cast<Photo>().All(p => menuLibrary.Get(p.Path).Albums.Order().SequenceEqual(["Lato", "Wakacje"])),
+            "Nowy album zawiera zaznaczone zdjęcia i zachowuje poprzednie przypisania");
+        libraryToggle.IsChecked = false;
+        list.SelectedItems.Add(vm.Photos[5]);
+        photoMenu.IsOpen = true;
+        await WaitFor(() => photoMenu.IsOpen);
+        var removeMenu = photoMenu.Items.OfType<System.Windows.Controls.MenuItem>().Single(i => i.Header as string == "Usuń z…");
+        Check(removeMenu.Visibility == Visibility.Visible, "Usuń z… widoczne dla mieszanego zaznaczenia");
+        photoMenu.IsOpen = false;
+        removeMenu.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.MenuItem.ClickEvent));
+        await WaitFor(() => libraryPanel.IsVisible && lib.Removing && lib.Removals.Length == 4);
+        Check(lib.Removals.All(r => r.Label.Contains("(2)")) &&
+            ((System.Windows.Controls.Expander)libraryPanel.FindName("RemovalSection")).IsExpanded,
+            "Usuń z… otwiera panel z licznikami przypisań");
+        foreach (var label in new[] { "Ulubione", "Góry", "Lato" })
+            lib.Removals.Single(r => r.Label.Contains(label)).Detach.Execute(null);
+        menuLibrary = new PhotoLibrary(((App)Application.Current).LibraryPath);
+        Check(vm.Photos.Skip(3).Take(2).All(p => File.Exists(p.Path) && !menuLibrary.Get(p.Path).Favorite &&
+            menuLibrary.Get(p.Path).Albums.SequenceEqual(["Wakacje"]) && menuLibrary.Get(p.Path).Rating == 3 &&
+            menuLibrary.Get(p.Path).Tags.Length == 0) && menuLibrary.Get(vm.Photos[5].Path).IsEmpty,
+            "odpięcie zachowuje pliki, oceny, drugi album i nieoznaczone zdjęcie");
+        lib.Removals.Single().Detach.Execute(null);
+        photoMenu.IsOpen = true;
+        await WaitFor(() => photoMenu.IsOpen);
+        Check(lib.Removals.Length == 0 && removeMenu.Visibility == Visibility.Collapsed,
+            "Usuń z… znika po odpięciu ostatniego albumu mimo ocen");
+        photoMenu.IsOpen = false;
+        var closeLibrary = (System.Windows.Controls.Button)libraryPanel.FindName("CloseLibrary");
+        closeLibrary.Command.Execute(null);
+        await WaitFor(() => !libraryPanel.IsVisible && libraryToggle.IsChecked == false);
+        Check(!lib.Expanded && !lib.Removing, "krzyżyk zamyka panel biblioteki i odznacza przycisk na pasku");
+        list.UnselectAll();
+        vm.CurSelectionMode = System.Windows.Controls.SelectionMode.Single;
         var commands = list.InputBindings.Cast<System.Windows.Input.InputBinding>().Select(binding => binding.Command).ToList();
         Check(commands.Contains(vm.Files.CopyCommand) && commands.Contains(vm.Files.CutCommand) &&
             commands.Contains(vm.Files.RecycleCommand) && commands.Contains(vm.Files.DeletePermanentlyCommand),
@@ -892,7 +1044,7 @@ internal static class Program
         Check(preferences.VisibleStatusBar && !preferences.HideEmpty && vm.Tree.Count == 2 &&
             vm.Tree[0].Children.Count == 1 && preferences.ExtensionText.Contains(".jpg") &&
             File.Exists(source) && File.Exists(excluded), "reset ustawień zachowuje katalogi i pliki");
-        vm.Shortcuts.First().Children.Single(x => x.Label == "Albumy").Children.Single().Open!.Execute(null);
+        vm.Shortcuts.First().Children.Single(x => x.Label == "Albumy").Children.Single(x => x.Label == "Wakacje").Open!.Execute(null);
         await WaitFor(() => vm.Lock == Marker.End);
         Check(vm.IsGallery && lib.Title == "Album: Wakacje", "skrót do albumu otwiera galerię z ustawień");
         vm.Search.Name = "tylko-w-pamięci";

@@ -68,9 +68,89 @@ public sealed partial class LibraryViewModel : ObservableObject
 
     private void RefreshSelection()
     {
+        RefreshRemovals();
         OnPropertyChanged(nameof(Heart));
         OnPropertyChanged(nameof(Stars));
         OnPropertyChanged(nameof(Summary));
+    }
+
+    /// <summary>Oceny mają osobne polecenie czyszczenia i nie są przypisaniami.</summary>
+    internal bool HasAssignments() => selection().Any(photo =>
+    {
+        var labels = store.Get(photo.Path);
+        return labels.Favorite || labels.Tags.Length > 0 || labels.Albums.Length > 0;
+    });
+
+    public sealed record Removal(string Label, IRelayCommand Detach);
+    [ObservableProperty] private Removal[] removals = [];
+    [ObservableProperty] private bool removing;
+
+    partial void OnRemovingChanged(bool value)
+    {
+        if (value) RefreshRemovals();
+    }
+
+    /// <summary>Zamyka panel i odznacza przycisk biblioteki na pasku.</summary>
+    [RelayCommand]
+    private void ClosePanel() => Expanded = false;
+
+    partial void OnExpandedChanged(bool value)
+    {
+        if (!value) Removing = false;
+    }
+
+    /// <summary>Grupuje przypisania zaznaczonych zdjęć. Nazwy albumu i tagu mogą być identyczne.</summary>
+    internal void RefreshRemovals()
+    {
+        if (!Removing) return;
+        var labels = selection().Select(p => store.Get(p.Path)).ToArray();
+        var items = new List<Removal>();
+        int favorites = labels.Count(p => p.Favorite);
+        if (favorites > 0)
+            items.Add(new(Txt.Get("Message.Favorites0", favorites), new RelayCommand(() => Detach(new("favorites")))));
+        foreach (var group in labels.SelectMany(p => p.Albums).GroupBy(n => n, Names).OrderBy(g => g.Key))
+            AddGroup(group, "album", "UI.AlbumLabel");
+        foreach (var group in labels.SelectMany(p => p.Tags).GroupBy(n => n, Names).OrderBy(g => g.Key))
+            AddGroup(group, "tag", "UI.TagLabel");
+        Removals = items.ToArray();
+
+        void AddGroup(IGrouping<string, string> group, string kind, string prefix)
+        {
+            var scope = new LibraryScope(kind, group.Key);
+            items.Add(new($"{Txt.Get(prefix)}{group.Key} ({group.Count()})", new RelayCommand(() => Detach(scope))));
+        }
+    }
+
+    /// <summary>Usuwa wyłącznie wskazane przypisanie, także przy mieszanym zaznaczeniu.</summary>
+    private void Detach(LibraryScope target)
+    {
+        try
+        {
+            var photos = selection().Where(photo =>
+            {
+                var p = store.Get(photo.Path);
+                return target.Kind switch
+                {
+                    "favorites" => p.Favorite,
+                    "album" => p.Albums.Contains(target.Value, Names),
+                    "tag" => p.Tags.Contains(target.Value, Names),
+                    _ => false
+                };
+            }).ToArray();
+            if (photos.Length == 0) { RefreshRemovals(); return; }
+            store.Update(photos.Select(p => p.Path).ToArray(), p => target.Kind switch
+            {
+                "favorites" => p with { Favorite = false },
+                "album" => p with { Albums = SetName(p.Albums, target.Value, false) },
+                "tag" => p with { Tags = SetName(p.Tags, target.Value, false) },
+                _ => p
+            });
+            foreach (var photo in photos) photo.LibraryBadge = Badge(photo.Path);
+            RefreshChoices();
+            Message = Txt.Get("Message.DetachedCount", photos.Length);
+            if (matches != null && photos.Any(p => !matches(store.Get(p.Path)))) reload();
+        }
+        catch (Exception ex) { Message = ex.Message; }
     }
 
     private void RefreshChoices()
@@ -141,6 +221,52 @@ public sealed partial class LibraryViewModel : ObservableObject
     {
         var value = PhotoLibrary.Label(name);
         return add ? values.Append(value).Distinct(Names).ToArray() : values.Where(x => !Names.Equals(x, value)).ToArray();
+    }
+
+    /// <summary>Przypisuje tag z menu do bieżącego zaznaczenia bez zmiany tekstu w panelu.</summary>
+    [RelayCommand]
+    private void AssignTag(string tag) => AssignDrop(new("tag", tag), selection().Select(p => p.Path).ToArray());
+
+    /// <summary>Dodaje zaznaczenie do istniejącego albumu bez zmiany albumu wybranego w panelu.</summary>
+    [RelayCommand]
+    private void AssignAlbum(string album) => AssignDrop(new("album", album), selection().Select(p => p.Path).ToArray());
+
+    /// <summary>Ponowne dodanie do ulubionych zachowuje serduszko.</summary>
+    [RelayCommand]
+    private void AddFavorites() => AssignDrop(new("favorites"), selection().Select(p => p.Path).ToArray());
+
+    /// <summary>Dodaje oznaczenia bez przełączania serca ani usuwania wcześniejszych przypisań do albumów.</summary>
+    internal bool AssignDrop(LibraryScope target, string[] paths)
+    {
+        try
+        {
+            Func<PhotoLabels, PhotoLabels>? assign = target.Kind switch
+            {
+                "favorites" => p => p with { Favorite = true },
+                "album" when Albums.Contains(target.Value, Names) =>
+                    p => p with { Albums = SetName(p.Albums, target.Value, true) },
+                "tag" when Tags.Contains(target.Value, Names) =>
+                    p => p with { Tags = SetName(p.Tags, target.Value, true) },
+                "rating" when UsedRatings.Contains(target.Rating) => p => p with { Rating = target.Rating },
+                _ => null
+            };
+            if (assign == null) return false;
+            var files = paths.ToHashSet(Names);
+            store.Update(files.ToArray(), assign);
+            foreach (var photo in gallery.Photos.Where(p => files.Contains(p.Path)))
+                photo.LibraryBadge = Badge(photo.Path);
+            if (target.Kind is "rating" or "favorites") RefreshChoices();
+            else RefreshSelection();
+            Message = Txt.Get("Message.PhotosLabeled0", files.Count);
+            if (CurrentScope == target || (target.Kind == "rating" && CurrentScope?.Kind == "rating")) reload();
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Message = ex.Message;
+            dialogs.Show(new(Txt.Get("Message.LibraryUpdateFailed"), ex.Message, error: true));
+            return false;
+        }
     }
 
     /// <summary>Wspólna ocena i operacje na całym zaznaczeniu, z pojedynczym zapisem JSON.</summary>

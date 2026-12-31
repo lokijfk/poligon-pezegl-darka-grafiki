@@ -19,6 +19,9 @@ public sealed partial class SidebarItem : ObservableObject
     [ObservableProperty] private string label = "";
     [ObservableProperty] private string hint = "";
     public IRelayCommand? Open { get; }
+    /// <summary>Cel przypisania metadanych niezależny od języka etykiety.</summary>
+    internal LibraryScope? DropScope { get; init; }
+    [ObservableProperty] private bool dropTarget;
     public IRelayCommand? Clear { get; internal set; }
     public ObservableCollection<SidebarItem> Children { get; } = [];
     [ObservableProperty] private bool expanded;
@@ -78,7 +81,10 @@ public partial class MainWindowViewModel
         if (items.Count == 0) Shortcuts.Remove(libraryRoot);
         else if (!Shortcuts.Contains(libraryRoot)) Shortcuts.Insert(0, libraryRoot);
 
-        SidebarItem Link(string label, LibraryScope scope) => new(label, () => OpenShortcut(scope));
+        SidebarItem Link(string label, LibraryScope scope) => new(label, () => OpenShortcut(scope))
+        {
+            DropScope = scope
+        };
         void Fill(SidebarItem group, IEnumerable<SidebarItem> links)
         {
             group.Children.Clear();

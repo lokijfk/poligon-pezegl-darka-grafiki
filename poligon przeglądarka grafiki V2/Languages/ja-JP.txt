@@ -5,6 +5,7 @@ Code=ja-JP
 Author=Poligon · 自動翻訳（テスト版）
 
 [Message]
+DetachedCount=関連付けを解除した写真の数: {0}
 ImportV1Confirm=V1 のフォルダーと拡張子を統合し、テーマ、ツールバー、色、並び順を置き換えますか？ 先に V2 の INI をバックアップします。\n\n{0}
 RemoveV1Confirm=V1 のファイルとデスクトップのショートカットをごみ箱に移し、レジストリから V1 の関連付けを削除しますか？ 写真と V2 は残ります。設定のインポートは別の操作です。\n\n{0}
 LegacyDone=完了しました。バックアップ先\n{0}
@@ -317,6 +318,12 @@ WscriptShellIsMissing=WScript.Shellがありません。
 YouAreUpToDate=最新バージョンです。
 
 [UI]
+RemoveFromMenu=解除…
+DetachHint=解除する項目を選んでください。ファイルはディスクに残ります。
+NothingToDetach=選択した写真にはタグ、アルバム、お気に入りの登録がありません。
+NewAlbumMenu=新しいアルバム…
+AddToMenu=追加…
+NewTagMenu=新しいタグ…
 ImportV1=V1 からインポート
 RemoveV1=V1 を削除
 Transfers=コピーと移動

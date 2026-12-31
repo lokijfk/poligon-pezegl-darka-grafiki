@@ -11,7 +11,7 @@ zapisuje wybór jako `LanguageCode` w sekcji `[General]` pliku INI.
 Bez zapisanego wyboru sprawdza język interfejsu Windows, a gdy go nie
 rozpoznaje, wybiera angielski.
 
-Wszystkie cztery słowniki zawierają po 626 wpisów. **Ukraiński i japoński
+Wszystkie cztery słowniki zawierają po 633 wpisy. **Ukraiński i japoński
 to automatycznie wygenerowane tłumaczenia testowe.** Mogą zawierać błędy.
 
 Potrzebujesz innego języka? [Napisz w GitHub Issues](https://github.com/lokijfk/poligon-pezegl-darka-grafiki/issues/new)
@@ -183,9 +183,21 @@ z pięciu gwiazdek, aby ustawić ocenę, albo **×**, aby ją wyczyścić.
   Drzewo pokazuje tylko używane oceny. Zdjęcie z 5 ★ trafia wyłącznie do grupy 5 ★.
 - **Tagi** pozwalają wpisać lub wybrać tag, przypisać go do zaznaczenia,
   odpiąć albo wyświetlić oznaczone nim zdjęcia.
+- **Usuń z…** pojawia się, gdy przynajmniej jedno zaznaczone zdjęcie jest w ulubionych,
+  ma tag lub należy do albumu. W panelu biblioteki obok każdego przypisania widać
+  liczbę zdjęć. **Odepnij** usuwa tylko to przypisanie, zachowując pliki i oceny.
+- Kliknij zaznaczoną miniaturę prawym przyciskiem i wybierz **Dodaj do… → Oceny**
+  lub **Tagi**, **Ulubione** albo **Albumy**. Wybór istniejącego tagu oznaczy wszystkie zaznaczone
+  zdjęcia. **Nowy tag…** otworzy panel boczny. Wpisz nazwę i wybierz **Przypisz**.
+- Przeciągnij jedno lub kilka zdjęć na **Ulubione**, nazwę albumu, tag albo
+  ocenę w drzewie **Biblioteka**. Ponowne upuszczenie zachowuje serduszko
+  i nie tworzy duplikatów. Zdjęcia zachowują poprzednie albumy i tagi.
+  Wybrana liczba gwiazdek zastępuje poprzednią ocenę. Pliki pozostają na miejscu.
 - **Albumy wirtualne** mogą łączyć zdjęcia z różnych katalogów. Wpisz nazwę
   i kliknij **Dodaj**, aby utworzyć album z zaznaczenia. W sekcji **Zarządzaj
   albumami** można też utworzyć pusty album, zmienić nazwę lub usunąć album.
+  Z menu **Dodaj do… → Albumy** wybierz istniejący album albo **Nowy album…**.
+  W panelu bocznym wpisz nazwę i kliknij **Dodaj**, aby utworzyć album z zaznaczenia.
 
 Jedno zdjęcie może mieć wiele tagów i należeć do kilku albumów. **Odepnij**
 usuwa przypisanie. Usunięcie albumu pozostawia pliki na dysku. Klawisz

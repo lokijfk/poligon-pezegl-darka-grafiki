@@ -200,7 +200,7 @@
                                               Style="{StaticResource MaterialDesignActionToggleButton}"
                                               Content="{materialDesign:PackIcon Kind=HeartOutline,Size=21}"
                                               materialDesign:ToggleButtonAssist.OnContent="{materialDesign:PackIcon Kind=Heart,Size=21}"
-                                              IsChecked="{Binding Library.Expanded, Mode=TwoWay}" IsEnabled="{Binding IsGallery}"
+                                              IsChecked="{Binding Library.Expanded, Mode=TwoWay}" IsEnabled="{Binding HasLibraryPanel}"
                                               ToolTip="{loc:Text UI.LibraryFavoritesRatingsTagsAndAlbums}"/>
                                 <Button x:Name="CompareButton" Command="{Binding CompareCommand}" IsEnabled="{Binding IsGallery}"
                                         ToolTip="{loc:Text UI.CompareTwoSelectedPhotosCtrlP}" Margin="5,0">
@@ -253,6 +253,8 @@
                                 </Style>
                             </DockPanel.Style>
                             <TreeView x:Name="ShortcutTree" DockPanel.Dock="Top" ItemsSource="{Binding Shortcuts}"
+                                      AllowDrop="True" PreviewDragEnter="LibraryDrag" PreviewDragOver="LibraryDrag"
+                                      PreviewDragLeave="LibraryLeave" PreviewDrop="LibraryDrag"
                                       MaxHeight="210" BorderThickness="0" Padding="0" Background="Transparent"
                                       ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                                 <TreeView.Style>
@@ -286,6 +288,10 @@
                                             </Button>
                                         </StackPanel>
                                         <HierarchicalDataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding DropTarget}" Value="True">
+                                                <Setter TargetName="OpenLink" Property="Background" Value="Indigo"/>
+                                                <Setter TargetName="OpenLink" Property="Foreground" Value="White"/>
+                                            </DataTrigger>
                                             <DataTrigger Binding="{Binding Open}" Value="{x:Null}">
                                                 <Setter TargetName="Group" Property="Visibility" Value="Visible"/>
                                                 <Setter TargetName="OpenLink" Property="Visibility" Value="Collapsed"/>
@@ -313,7 +319,7 @@
                                             
                                            AllowDrop="True"  Drop="TreeView_Drop"
                                            PreviewMouseLeftButtonDown="TreePress" MouseLeftButtonUp="TreeRelease"
-                                            MouseMove="TreeView_MouseMove" DragOver="TreeView_DragOver" 
+                                           DragOver="TreeView_DragOver"
                                             
                                            >                            
                             <!--PreviewMouseLeftButtonDown="TreeViewX_MouseLeftButtonDown"
@@ -439,10 +445,6 @@
                                         <EventSetter Event="DragEnter" Handler="TreeViewItem_DragEnter" />
                                         <EventSetter Event="DragLeave" Handler="TreeViewItem_DragLeave" />
                                         <EventSetter Event="Drop" Handler="TreeViewItem_Drop" />
-                                        <EventSetter Event="PreviewMouseLeftButtonDown" 
-                                                     Handler="TreeViewItem_PreviewMouseLeftButtonDown" />
-                                        <EventSetter Event="PreviewMouseLeftButtonUp"
-                                                     Handler="TreeViewItem_PreviewMouseLeftButtonUp" />
                             </Style>
                              </TreeView.ItemContainerStyle>
                         </TreeView>

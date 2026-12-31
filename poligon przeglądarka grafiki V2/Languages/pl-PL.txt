@@ -5,6 +5,7 @@ Code=pl-PL
 Author=Poligon
 
 [Message]
+DetachedCount=Odpięto oznaczenie. Liczba zmienionych zdjęć: {0}
 ImportV1Confirm=Połączyć katalogi i rozszerzenia z V1 oraz zastąpić ustawienia motywu, pasków, koloru i sortowania? Przed importem zostanie zapisana kopia INI V2.\n\n{0}
 RemoveV1Confirm=Przenieść pliki V1 i jej skróty z pulpitu do Kosza oraz usunąć skojarzenia V1 z rejestru? Zdjęcia i V2 pozostaną na miejscu. Import ustawień jest osobną operacją.\n\n{0}
 LegacyDone=Zakończono. Kopia zapasowa znajduje się w katalogu\n{0}
@@ -317,6 +318,12 @@ WscriptShellIsMissing=Brak WScript.Shell.
 YouAreUpToDate=Używasz aktualnej wersji.
 
 [UI]
+RemoveFromMenu=Usuń z…
+DetachHint=Wybierz przypisanie do odpięcia. Pliki pozostaną na dysku.
+NothingToDetach=Zaznaczone zdjęcia nie mają tagów ani albumów i nie są w ulubionych.
+NewAlbumMenu=Nowy album…
+AddToMenu=Dodaj do…
+NewTagMenu=Nowy tag…
 ImportV1=Importuj z V1
 RemoveV1=Usuń V1
 Transfers=Kopiowanie i przenoszenie

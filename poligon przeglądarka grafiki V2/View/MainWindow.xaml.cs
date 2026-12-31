@@ -54,8 +54,6 @@ public partial class MainWindow : Window
     private System.Windows.Threading.DispatcherTimer? dispatcherTimer = null;
     /// <summary>Węzeł oczekujący na automatyczne rozwinięcie.</summary>
     private TreeViewItem? treeViewItemToEx = null;
-    /// <summary>Sygnalizuje upływ czasu wymaganego do rozpoczęcia przeciągania.</summary>
-    private bool TimerTest = false;
 
     #endregion Zmienne prywatne
 
@@ -63,6 +61,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        DragGesture<TreeModel>.Attach(TreeViewX, p => TreeViewX.GetItem(p)?.DataContext as TreeModel, DragFolder);
     }
 
     /// <summary>Rozpoczyna pokaz w aktywnym widoku miniatur lub listy plików.</summary>
@@ -306,6 +305,39 @@ public partial class MainWindow : Window
 
     #region Tree DragDrop
 
+    private SidebarItem? highlightedLink;
+
+    private void LibraryLeave(object sender, DragEventArgs e) => Highlight(null);
+
+    private void Highlight(SidebarItem? link)
+    {
+        if (highlightedLink == link) return;
+        if (highlightedLink != null) highlightedLink.DropTarget = false;
+        highlightedLink = link;
+        if (link != null) link.DropTarget = true;
+    }
+
+    /// <summary>Wirtualne gałęzie zapisują wyłącznie oznaczenia, nigdy nie zlecają przeniesienia źródła.</summary>
+    private void LibraryDrag(object sender, DragEventArgs e)
+    {
+        e.Handled = true;
+        e.Effects = DragDropEffects.None;
+        bool drop = e.RoutedEvent == DragDrop.PreviewDropEvent;
+        if (DataContext is not MainWindowViewModel vm ||
+            ShortcutTree.GetItem(e.GetPosition(ShortcutTree))?.DataContext is not SidebarItem { DropScope: { } scope } link ||
+            !e.AllowedEffects.HasFlag(DragDropEffects.Copy) ||
+            e.Data.GetData(DataFormats.FileDrop) is not string[] paths || paths.Length == 0)
+        {
+            Highlight(null);
+            return;
+        }
+        var extensions = vm.Files.ImageExtensions;
+        bool valid = paths.All(p => extensions.Contains(Path.GetExtension(p), StringComparer.OrdinalIgnoreCase));
+        Highlight(valid && !drop ? link : null);
+        if (valid && (!drop || paths.All(File.Exists) && vm.Library.AssignDrop(scope, paths)))
+            e.Effects = DragDropEffects.Copy;
+    }
+
     /// <summary>Przywraca kolor tekstu węzła po przeciąganiu.</summary>
     private void SetForeground(object sender)
     {
@@ -318,6 +350,7 @@ public partial class MainWindow : Window
     /// <summary>Usuwa wyróżnienie celu po upuszczeniu.</summary>
     private void TreeViewItem_Drop(object sender, DragEventArgs e)
     {
+        CancelExpansion();
         SetForeground(sender);
     }
 
@@ -357,10 +390,7 @@ public partial class MainWindow : Window
         if (treeViewItemToEx != null && dispatcherTimer != null)
         {
             treeViewItemToEx.IsExpanded = true;
-            dispatcherTimer.Stop();
-            dispatcherTimer.Tick -= TreeExpand;
-            dispatcherTimer = null;
-            treeViewItemToEx = null;
+            CancelExpansion();
         }
     }
 
@@ -368,10 +398,16 @@ public partial class MainWindow : Window
     private void TreeViewItem_DragLeave(object sender, DragEventArgs e)
     {
         SetForeground(sender);
+        CancelExpansion();
+    }
+
+    private void CancelExpansion()
+    {
+        if (treeViewItemToEx == null) return;
+        treeViewItemToEx = null;
         dispatcherTimer?.Stop();
         if (dispatcherTimer != null) dispatcherTimer.Tick -= TreeExpand;
         dispatcherTimer = null;
-
     }
 
     
@@ -384,7 +420,8 @@ public partial class MainWindow : Window
     private TreeModel? pressedFolder;
 
     private void TreePress(object sender, MouseButtonEventArgs e) =>
-        pressedFolder = TreeViewX.GetItem(e.GetPosition(TreeViewX))?.DataContext as TreeModel;
+        pressedFolder = DragGesture<TreeModel>.IsContent(e.OriginalSource) ?
+            TreeViewX.GetItem(e.GetPosition(TreeViewX))?.DataContext as TreeModel : null;
 
     private void TreeRelease(object sender, MouseButtonEventArgs e)
     {
@@ -400,84 +437,17 @@ public partial class MainWindow : Window
     private void TreeView_Drop(object sender, DragEventArgs e)
     {
         pressedFolder = null;
+        CancelExpansion();
         if (sender is TreeView tree && tree.GetItem(e.GetPosition(tree)) is TreeViewItem item)
             SetForeground(item);
         GalleryDragDrop.Handle(sender, e, drop: true);
     }
-    /// <summary>Rozpoczyna przeciąganie zaznaczonego katalogu po przytrzymaniu przycisku.</summary>
-    private void TreeView_MouseMove(object sender, MouseEventArgs e)
-    {        
-        try
-        {
-            if (e.LeftButton == MouseButtonState.Pressed && TimerTest)
-            {
-                TimerTest = false;
-                if (sender is TreeView treeView)
-                {   
-                    var item = treeView.GetItem(e.GetPosition(treeView));
-                    TreeModel? dc = treeView.SelectedItem as TreeModel;
-                    string[] paths;
-                    if ((dc != null) && (item != null))
-                    {
-                        paths = [dc.Path];
-                        pressedFolder = null;
-                        var effect = DragDrop.DoDragDrop(item, new DataObject(DataFormats.FileDrop, paths),
-                          DragDropEffects.Copy | DragDropEffects.Move);
-                    }
-                    if ((dc != null) && (item == null))
-                    {
-                        Debug.WriteLine("TreeView_MouseMove - brak itemu do przeciągnięcia");
-                    }
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            Debug.WriteLine($"{ex.Message}");
-        }
-    }
-
-    /// <summary>Rozpoczyna pomiar czasu przytrzymania myszy.</summary>
-    private void TreeViewItem_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
-    {        
-        if((sender is TreeViewItem item) &&(e.LeftButton == MouseButtonState.Pressed))
-        {                       
-            if (dispatcherTimer == null)
-            {
-                //dispatcherTimerPMLBD = new System.Windows.Threading.DispatcherTimer();
-                dispatcherTimer = new System.Windows.Threading.DispatcherTimer();
-                //treeViewItemToPMLBD = item; 
-                dispatcherTimer.Tick += new EventHandler(mouseDownX);
-                dispatcherTimer.Interval = TimeSpan.FromMilliseconds(500);
-                dispatcherTimer.Start();
-            }
-        }
-    }
-
-    /// <summary>Zatrzymuje odmierzanie czasu przytrzymania.</summary>
-    private void StopTimer()
+    /// <summary>Przenosi wyłącznie katalog, na którym rozpoczęto gest.</summary>
+    private void DragFolder(TreeModel folder)
     {
-        if (dispatcherTimer != null)
-        {
-            TimerTest = true;
-            dispatcherTimer.Stop();
-            dispatcherTimer.Tick -= mouseDownX;
-            dispatcherTimer = null;
-        }
-    }
-
-
-    /// <summary>Zezwala na przeciąganie po upływie wymaganego czasu.</summary>
-    private void mouseDownX(object? sender, EventArgs e)
-    {
-        StopTimer();
-    }
-    
-    /// <summary>Kończy obsługę przytrzymania lewego przycisku.</summary>
-    private void TreeViewItem_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
-    {
-        StopTimer();
-        SetForeground(sender);
+        pressedFolder = null;
+        DragDrop.DoDragDrop(TreeViewX, new DataObject(DataFormats.FileDrop, new[] { folder.Path }),
+            DragDropEffects.Copy | DragDropEffects.Move);
     }
 
     #endregion Tree DragDrop
@@ -488,6 +458,7 @@ public partial class MainWindow : Window
     /// <summary>Zapamiętuje katalog dla poleceń menu kontekstowego.</summary>
     private void TreeViewItem_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
     {
+        pressedFolder = null;
         menuSelectedItem = (sender as TreeViewItem);
         if (DataContext is MainWindowViewModel vm) vm.Files.MenuTarget = menuSelectedItem?.DataContext as TreeModel;
 
