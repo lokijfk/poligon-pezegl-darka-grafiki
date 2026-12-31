@@ -1379,8 +1379,14 @@ internal static class Program
         await WaitFor(() => list.ItemContainerGenerator.ContainerFromIndex(250) != null);
         Check(list.ItemContainerGenerator.ContainerFromIndex(42) == null && list.SelectedIndex == 42,
             "zaznaczenie poza ekranem");
+        list.SelectedIndex = 250;
+        Check(!vm.Photos[42].IsSelected && vm.Photos[250].IsSelected &&
+            vm.Photos.Count(p => p.IsSelected) == 1 && vm.GalleryState.SelectedPhoto == vm.Photos[250],
+            "wybór nowej miniatury odznacza poprzednią poza ekranem");
         list.ScrollIntoView(vm.Photos[42]);
         await WaitFor(() => list.ItemContainerGenerator.ContainerFromIndex(42) != null);
+        Check(list.SelectedIndex == 250 && !vm.Photos[42].IsSelected, "powrót do poprzedniej miniatury nie zmienia wyboru");
+        list.SelectedIndex = 42;
         vm.Photos.RemoveAt(42);
         list.UpdateLayout();
         Check(list.ItemContainerGenerator.ContainerFromIndex(42) is FrameworkElement element &&

@@ -165,9 +165,12 @@ public partial class Gallery : UserControl
         
     }*/
 
+    private Photo? groupClick;
+
     /// <summary>Dobiera tryb zaznaczania zdjęć do wciśniętych klawiszy Ctrl i Shift.</summary>
     private void ListBox_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
+        groupClick = null;
         if (TryStartMarquee(e)) return;
         //Debug.WriteLine("preview mouse left button down");
         if ((Keyboard.IsKeyDown(Key.LeftCtrl) || Keyboard.IsKeyDown(Key.RightCtrl)))
@@ -183,18 +186,31 @@ public partial class Gallery : UserControl
         }
         else
         {
-            if (sender is ListBox lisBox)
+            // Zachowaj grupę do rozpoczęcia przeciągania albo puszczenia przycisku.
+            if (Lista.SelectedItems.Count > 1 && DragGesture<Photo>.IsContent(e.OriginalSource) &&
+                Lista.GetListBoxItem(e.GetPosition(Lista)) is { IsSelected: true, DataContext: Photo photo })
             {
-                if (lisBox.SelectedItems.Count <= 1)
-                {
-                    Lista.SelectionMode = SelectionMode.Single;
-                }
+                groupClick = photo;
+                e.Handled = true;
+                return;
             }
+            Lista.SelectionMode = SelectionMode.Single;
         }
     }
     /// <summary>Przywraca wybór pojedynczego zdjęcia po zwolnieniu przycisku bez Ctrl i Shift.</summary>
     private void ListBox_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
+        if (groupClick is Photo photo)
+        {
+            groupClick = null;
+            if (Lista.GetListBoxItem(e.GetPosition(Lista)) is { } item && item.DataContext == photo)
+            {
+                Lista.SelectedItem = photo;
+                Lista.SelectionMode = SelectionMode.Single;
+                item.Focus();
+            }
+            return;
+        }
         if (marquee != null)
         {
             FinishMarquee();

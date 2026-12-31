@@ -360,7 +360,6 @@ public partial class MainWindowViewModel : ObservableObject
             }
         }
         var selected = list.SelectedItems.OfType<Photo>().Select(p => p.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        selected.UnionWith(Photos.Where(p => p.IsSelected).Select(p => p.Path));
         string? active = (list.SelectedItem as Photo)?.Path ?? GalleryState.SelectedPhoto?.Path;
         var tile = list.GetListBoxItem(new Point(24, 24));
         if (index >= 0 && list.ItemContainerGenerator.ContainerFromIndex(index) is ListBoxItem activeTile)

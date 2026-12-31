@@ -22,8 +22,17 @@ public partial class Gallery
     private void UpdateSummary(object sender, SelectionChangedEventArgs e)
     {
         if (e.OriginalSource != Lista || DataContext is not MainWindowViewModel vm || vm.SelectedViewModel != this) return;
-        foreach (Photo p in e.RemovedItems) selectedBytes -= p.Size;
-        foreach (Photo p in e.AddedItems) selectedBytes += p.Size;
+        // Poza ekranem nie ma kontenera ListBoxItem, który przekazałby zmianę do zdjęcia.
+        foreach (Photo p in e.RemovedItems)
+        {
+            p.IsSelected = false;
+            selectedBytes -= p.Size;
+        }
+        foreach (Photo p in e.AddedItems)
+        {
+            p.IsSelected = true;
+            selectedBytes += p.Size;
+        }
         if (Lista.SelectedItems.Count == 0) selectedBytes = 0;
         vm.GalleryState.SelectionSummary = Lista.SelectedItems.Count == 0 ? "" :
             $"{Lista.SelectedItems.Count} · {Converters.SizeConverter.Format(selectedBytes)}";

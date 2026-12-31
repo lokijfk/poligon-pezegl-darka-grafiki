@@ -300,8 +300,8 @@ public partial class MainWindow : Window
 
     private void EditWindow_Click(object sender, RoutedEventArgs e)
     {
-        if (DataContext is not MainWindowViewModel vm ||
-            vm.Photos.FirstOrDefault(p => p.IsSelected)?.Path is not string path) return;
+        if (DataContext is not MainWindowViewModel { IsGallery: true, SelectedViewModel: Gallery gallery } vm ||
+            gallery.Lista.SelectedItem is not Photo { Path: string path }) return;
 
         var editor = new EditWindowViewModel(path);
         var window = new EditWindow { DataContext = editor, Owner = this };
