@@ -22,6 +22,8 @@ public partial class Settings : UserControl
     private void SectionExpanded(object sender, RoutedEventArgs e)
     {
         if (sender != e.OriginalSource) return;
+        if (sender == AboutPanel && DataContext is MainWindowViewModel ownerModel)
+            ownerModel.Preferences.LoadNoticesCommand.Execute(null);
         if (sender == CachePanel && DataContext is MainWindowViewModel vm)
             _ = vm.Preferences.RefreshCacheAsync();
         foreach (var section in Sections.Children.OfType<Expander>())

@@ -122,10 +122,10 @@ public sealed partial class SettingsViewModel
         catch (Exception) { return; }
         if (Application.Current.Dispatcher.HasShutdownStarted) return;
         RefreshCommands();
-        // Aktualizator 2.2.x rozpakowuje tylko znane mu biblioteki.
+        // Starsze aktualizatory rozpakowują tylko znane im biblioteki, pomijając m.in. obsługę PDF.
         if (!InstallationService.Complete(AppContext.BaseDirectory, Model.BrokerFile.GetProjectName))
         {
-            if (dialogs.Show(new(Txt.Get("UI.Codecs"), Txt.Get("UI.CompleteCodecs"),
+            if (dialogs.Show(new(Txt.Get("Message.Update"), Txt.Get("UI.CompleteCodecs"),
                 Txt.Get("UI.DownloadAndVerify"))) != DialogChoice.Accept) return;
             try
             {
@@ -140,7 +140,7 @@ public sealed partial class SettingsViewModel
                     ArgumentList = { "--offer-install", Environment.ProcessId.ToString() } });
                 Application.Current.Shutdown();
             }
-            catch (Exception ex) { dialogs.Show(new(Txt.Get("UI.Codecs"), ex.Message, error: true)); }
+            catch (Exception ex) { dialogs.Show(new(Txt.Get("Message.Update"), ex.Message, error: true)); }
             finally { UpdateBusy = false; }
             return;
         }

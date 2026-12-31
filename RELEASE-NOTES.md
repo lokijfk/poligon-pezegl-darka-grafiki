@@ -1,19 +1,22 @@
-## Poligon – Przeglądarka grafiki 2.4.2
+## Poligon – Przeglądarka grafiki 2.7.0
 
 Wydanie dla Windows x64. Wymaga [Microsoft .NET Desktop Runtime 10 x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0).
 
-### Nowości w 2.4.2
+### Nowości w 2.7.0
 
-- Strzałki na pasku oraz **Alt+←** i **Alt+→** pozwalają wracać do odwiedzonych katalogów i przechodzić dalej w bieżącej sesji.
-- Galeria przywraca ostatnie zaznaczenie i przewinięcie dla maksymalnie 200 katalogów, również po ponownym uruchomieniu programu.
-- W **Ustawienia → Pamięć podręczna miniaturek** możesz wybrać szybsze ponowne otwieranie katalogów z bazą na dysku lub pracę tylko w RAM. Zmniejszyliśmy też zużycie pamięci galerii.
-- Domyślnie baza zapisuje ścieżki i miniatury na 90 dni od użycia, z limitem 2 GiB. Możesz zmienić te wartości lub wyczyścić bazę bez usuwania zdjęć i wpisów biblioteki.
+- **Ctrl+O** otwiera ZIP, RAR, 7Z lub PDF. Strzałki ← i → przełączają zdjęcia lub strony, Ctrl + rolka zmienia powiększenie, a Esc zamyka podgląd.
+- Lista plików pozwala wybrać kolumny i sortować wyniki kliknięciem nagłówka. W ustawieniach wyglądu można zastąpić miniatury ikonami formatów.
+- W galerii przeciągnij od pustego miejsca, aby zaznaczyć zdjęcia. Stopka pokazuje ich liczbę i łączny rozmiar.
+- Wprowadzono automatyczne odświeżanie katalogu, rozbudowany edytor obrazów, edycję EXIF i mapę offline.
+- W **Ustawienia → O programie i licencjach** znajdziesz wersje bibliotek, ich autorów i licencje.
 
-Aktualizator 2.2.x pomija nowe dekodery. Przy przejściu na 2.4.2 program może poprosić o ponowne pobranie pełnej paczki. Możesz również rozpakować cały ZIP ręcznie.
+### Aktualizacja z wersji 2.2–2.6
+
+Program może poprosić o ponowne pobranie pełnego pakietu, aby uzupełnić biblioteki do obsługi nowych formatów. Możesz również rozpakować cały ZIP ręcznie.
 
 ### Aktualizacja z 2.1.2 i wcześniejszych wersji
 
-**Pobierz ręcznie Poligon-V2.4.2-win-x64.zip z sekcji Assets i rozpakuj cały ZIP razem z katalogiem Languages.** Starszy aktualizator pomija pliki językowe.
+**Pobierz ręcznie Poligon-V2.7.0-win-x64.zip z sekcji Assets i rozpakuj cały ZIP razem z katalogiem Languages.** Starszy aktualizator pomija pliki językowe.
 
 Zamknij poprzednią wersję. Uruchom **poligon przeglądarka grafiki V2.exe** z rozpakowanego folderu. Jeśli korzystasz z instalacji w profilu, wybierz **Ustawienia → Instalacja i aktualizacje → Aktualizuj z katalogu**.
 
@@ -32,4 +35,28 @@ Need another language? [Open a GitHub issue](https://github.com/lokijfk/poligon-
 
 Biblioteka jest zapisywana w `%LOCALAPPDATA%\Poligon\GrafikaV2\biblioteka.json`. Przenoszenie zdjęć poza programem może zerwać powiązania. Eksport zachowuje opcjonalne dane EXIF, w tym GPS. Odznacz tę opcję przed udostępnieniem kopii, jeśli chcesz usunąć dane lokalizacyjne.
 
-Plik ZIP można sprawdzić w PowerShellu poleceniem `Get-FileHash .\Poligon-V2.4.2-win-x64.zip -Algorithm SHA256` i porównać wynik z plikiem `.sha256`.
+Plik ZIP można sprawdzić w PowerShellu poleceniem `Get-FileHash .\Poligon-V2.7.0-win-x64.zip -Algorithm SHA256` i porównać wynik z plikiem `.sha256`.
+
+Informacje o licencjach biblioteki PDFium i jej składników znajdują się w pliku PDFium.Licenses.zip w katalogu programu.
+
+### SharpCompress – MIT License
+
+Copyright (c) 2025 Adam Hathcock
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

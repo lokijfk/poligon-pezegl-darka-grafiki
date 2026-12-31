@@ -43,6 +43,8 @@
             <TextBlock Text="{loc:Text Welcome.CtrlPCompareTwoPhotosSelected}"/>
             <TextBlock Text="{loc:Text Welcome.XSwapSides0Fit1}"/>
             <TextBlock Style="{StaticResource Topic}" Text="{loc:Text UI.GalleryAndFiles}"/>
+            <TextBlock Text="{loc:Text UI.DocOpen}"/>
+            <TextBlock Text="{loc:Text UI.DocHelp}" TextWrapping="Wrap"/>
             <TextBlock Text="{loc:Text Welcome.CtrlClickSelectMultiplePhotosShift}"/>
             <TextBlock Text="{loc:Text Welcome.CtrlASelectAllLoadedPhotos}"/>
             <TextBlock Text="{loc:Text Welcome.CtrlCCopyCtrlXCut}"/>

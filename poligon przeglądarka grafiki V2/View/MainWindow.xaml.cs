@@ -1,5 +1,6 @@
 ﻿using poligon_pezeglądarka_grafiki.View.Control;
 
+using poligon_pezeglądarka_grafiki.Services;
 using Microsoft.Win32;
 using poligon_pezeglądarka_grafiki.Model;
 using poligon_pezeglądarka_grafiki.View;
@@ -61,6 +62,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        CommandBindings.Add(new CommandBinding(ApplicationCommands.Open, OpenDocumentFile));
         DragGesture<TreeModel>.Attach(TreeViewX, p => TreeViewX.GetItem(p)?.DataContext as TreeModel, DragFolder);
     }
 
@@ -293,6 +295,18 @@ public partial class MainWindow : Window
         {
             (DataContext as MainWindowViewModel)?.ApplySort(MI.DataContext);
         }
+    }
+
+    /// <summary>Otwiera archiwum lub PDF niezależnie od zaznaczenia w galerii.</summary>
+    private void OpenDocumentFile(object sender, ExecutedRoutedEventArgs e)
+    {
+        var picker = new OpenFileDialog
+        {
+            Title = Txt.Get("UI.DocOpen"),
+            Filter = "ZIP, RAR, 7Z, PDF|" + DocumentSource.Patterns + "|ZIP, RAR, 7Z|*.zip;*.rar;*.7z|PDF|*.pdf"
+        };
+        if (picker.ShowDialog(this) == true)
+            new DocumentWindow(picker.FileName) { Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner }.Show();
     }
 
     /// <summary>Otwiera wybór katalogu głównego.</summary>

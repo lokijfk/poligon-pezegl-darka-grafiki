@@ -16,6 +16,7 @@ dotnet publish $project -c Release -r win-x64 -o $publish --self-contained false
 if ($LASTEXITCODE) { throw 'Błąd kompilacji wydania.' }
 
 $required = @("$name.exe", "$name.dll", "$name.deps.json", "$name.runtimeconfig.json",
+    'SharpCompress.dll', 'pdfium.dll', 'PDFium.Licenses.zip',
     'Config\default.ini', 'CommunityToolkit.Mvvm.dll',
     'Magick.NET.Core.dll', 'Magick.NET-Q8-x64.dll', 'Magick.Native-Q8-x64.dll', 'Magick.Notice.txt',
     'MaterialDesignColors.dll', 'MaterialDesignThemes.Wpf.dll', 'Microsoft.Xaml.Behaviors.dll')

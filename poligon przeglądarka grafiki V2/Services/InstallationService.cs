@@ -15,14 +15,16 @@ internal static class InstallationService
     /// <summary>Biblioteki dostarczane z wydaniem. Pomija pozostałości po innych kompilacjach.</summary>
     internal static readonly string[] Dependencies =
     [
+        "SharpCompress.dll", "pdfium.dll", "PDFium.Licenses.zip",
         "CommunityToolkit.Mvvm.dll", "MaterialDesignColors.dll",
         "MaterialDesignThemes.Wpf.dll", "Microsoft.Xaml.Behaviors.dll",
         "Magick.NET.Core.dll", "Magick.NET-Q8-x64.dll", "Magick.Native-Q8-x64.dll", "Magick.Notice.txt"
     ];
 
     internal static IEnumerable<string> RequiredFor(Version? version) =>
-        version != null && version < new Version(2, 3, 0)
-            ? Dependencies.Where(d => !d.StartsWith("Magick.", StringComparison.Ordinal)) : Dependencies;
+        Dependencies.Where(d => version == null || version >= new Version(2, 7, 0) ||
+            (d is not ("SharpCompress.dll" or "pdfium.dll" or "PDFium.Licenses.zip") &&
+             (version >= new Version(2, 3, 0) || !d.StartsWith("Magick.", StringComparison.Ordinal))));
 
     internal static bool Complete(string folder, string name, Version? version = null) =>
         new[] { name + ".exe", name + ".dll", name + ".deps.json", name + ".runtimeconfig.json",

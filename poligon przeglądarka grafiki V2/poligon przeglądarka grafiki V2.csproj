@@ -8,7 +8,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <ApplicationIcon>img\73042biohazard_109537(1).ico</ApplicationIcon>
-    <Version>2.6.0</Version>
+    <Version>2.7.0</Version>
     <Deterministic>true</Deterministic>
   </PropertyGroup>
 
@@ -44,6 +44,10 @@
     <Content Include="$(PkgMagick_NET-Q8-x64)\runtimes\win-x64\native\Magick.Native-Q8-x64.dll" Link="Magick.Native-Q8-x64.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
     <PackageReference Include="MaterialDesignThemes" Version="5.3.1" />
     <PackageReference Include="Microsoft.Xaml.Behaviors.Wpf" Version="1.1.142" />
+    <Content Include="PDFium.Licenses.zip" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <PackageReference Include="SharpCompress" Version="0.51.0" />
+    <Content Include="$(Pkgbblanchon_PDFium_Win32)\runtimes\win-x64\native\pdfium.dll" Link="pdfium.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
+    <PackageReference Include="bblanchon.PDFium.Win32" Version="162.0.8244" GeneratePathProperty="true" />
   </ItemGroup>
 
   <ItemGroup>

@@ -88,10 +88,10 @@ W ustawieniach można wybrać pracę z bazą na dysku lub tylko w RAM.
 
 24. Edycja daty, autora, opisu, praw autorskich i GPS w JPEG oraz PNG. Zapis kopii albo potwierdzona aktualizacja oryginału bez ponownej kompresji. Mapa offline z opcjonalnym przejściem do OpenStreetMap.
 
-## 2.7 – Archiwa i dokumenty
+## 2.7.0 – Archiwa i dokumenty
 
-- Podgląd zdjęć w ZIP, RAR i 7Z bez ręcznego wypakowywania.
-- PDF z nawigacją między stronami.
+25. Podgląd zdjęć w ZIP, RAR i 7Z bez ręcznego wypakowywania, w tym zdjęć w podkatalogach.
+26. PDF z nawigacją między stronami, powiększaniem i dopasowaniem strony do okna.
 
 ## 2.8 – Personalizacja i pokaz slajdów
 

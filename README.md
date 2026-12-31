@@ -1,72 +1,17 @@
-# poligon przeglądarka grafiki V2
+# Poligon – przeglądarka grafiki V2
 
-Od wersji V2 program jest pisany przy użyciu Codex.
+Poligon to przeglądarka i edytor zdjęć dla Windows x64. Pozwala przeglądać katalogi, porównywać zdjęcia, wyszukiwać podobne obrazy i organizować kolekcję za pomocą ocen, tagów oraz albumów. Od wersji V2 rozwijam program przy użyciu Codex.
 
-[Plan rozwoju po wydaniu 2.0.0](PLAN.md)
+**[Pobierz wersję 2.7.0 dla Windows x64](https://github.com/lokijfk/poligon-pezegl-darka-grafiki/releases/download/v2.7.0/Poligon-V2.7.0-win-x64.zip)** · [Opis wydania i suma kontrolna](https://github.com/lokijfk/poligon-pezegl-darka-grafiki/releases/tag/v2.7.0)
 
-## Język aplikacji od wersji 2.2.0
+[Historia zmian](#historia-zmian) · [Instrukcja obsługi](#instrukcja-obsługi) · [Plan rozwoju](PLAN.md) · [Budowanie wydania](#budowanie-wydania)
 
-Wybierz **Ustawienia → Język aplikacji**. Zmiana działa od razu. Program
-zapisuje wybór jako `LanguageCode` w sekcji `[General]` pliku INI.
-Bez zapisanego wyboru sprawdza język interfejsu Windows, a gdy go nie
-rozpoznaje, wybiera angielski.
+## Wymagania i pierwsze uruchomienie
 
-Wszystkie cztery słowniki zawierają ten sam zestaw wpisów. **Ukraiński i japoński
-to automatycznie wygenerowane tłumaczenia testowe.** Mogą zawierać błędy.
-
-Potrzebujesz innego języka? [Napisz w GitHub Issues](https://github.com/lokijfk/poligon-pezegl-darka-grafiki/issues/new)
-i podaj jego nazwę. Dodam zgłoszone języki w kolejnych wydaniach.
-Te tłumaczenia również będą tworzone automatycznie.
-
-**Brakujące, puste lub nieprawidłowo sformatowane
-wpisy są uzupełniane po angielsku.** W ustawieniach widać autora, procent
-przetłumaczonych wpisów oraz listę braków i problemów do skopiowania.
-
-### Jak dodać własny język
-
-1. Kliknij **Otwórz katalog języków**. W folderze
-   `%LOCALAPPDATA%\Poligon\GrafikaV2\Languages` pojawi się `Template.txt`.
-   Utwórz kopię, np. `fr-FR.txt`. Nazwa `Template.txt` jest zarezerwowana.
-2. Otwórz kopię w Notatniku. Uzupełnij nagłówek i wpisuj tekst po pierwszym
-   znaku `=`. Pozostaw nazwy sekcji oraz kluczy bez zmian.
-
-   ```ini
-   [Language]
-   Name=Français
-   Code=fr-FR
-   Author=Camille
-
-   [UI]
-   Settings=Paramètres
-   Close=Fermer
-   Language=Langue de l’application
-   ```
-
-3. Zapisz plik w kodowaniu **UTF-8**. Wybierz **Odśwież języki** i wybierz
-   język z listy. Po kolejnych zmianach wystarczy ponownie odświeżyć listę.
-
-Wiersze zaczynające się od `#` lub `;` to komentarze. Szablon podaje angielski
-tekst nad każdym kluczem. Zachowaj parametry takie jak `{0}` i `{1:P0}`,
-również gdy zmieniasz kolejność wyrazów. Zapis `\n` oznacza nowy wiersz,
-a `\s` spację. Gdy klucz występuje dwa razy, program wybiera pierwszy poprawny
-wpis. Limit pliku to 2 MiB.
-
-Oficjalne słowniki są w katalogu `Languages` obok EXE. Własne pliki z tym
-samym kodem języka zastępują pojedyncze wpisy oficjalne. Aktualizacje nie
-nadpisują katalogu użytkownika. Przy pierwszym przejściu z wersji 2.1.2
-rozpakuj ręcznie **cały ZIP**. Starszy aktualizator pomija folder języków.
-
-### Motywy – do zrobienia w przyszłości
-
-- [ ] Sprawdzić, które kolory motywów można bezpiecznie zmieniać, i umożliwić
-  ręczny wybór kolorów tła, tekstu, paneli i akcentów tam, gdzie pozwalają
-  na to kontrolki. Uwzględnić podgląd zmian i przywracanie domyślnej palety.
-
-## Wydanie 2.4.2 dla Windows x64
-
-1. Zainstaluj [Microsoft .NET Desktop Runtime 10 dla Windows x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0).
-2. Pobierz [Poligon-V2.4.2-win-x64.zip](https://github.com/lokijfk/poligon-pezegl-darka-grafiki/releases/download/v2.4.2/Poligon-V2.4.2-win-x64.zip).
-3. Rozpakuj całe archiwum do osobnego folderu i uruchom `poligon przeglądarka grafiki V2.exe`.
+1. Na komputerze z 64-bitowym systemem Windows zainstaluj [Microsoft .NET Desktop Runtime 10 dla Windows x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0). Wybierz **.NET Desktop Runtime**. Do uruchomienia gotowej aplikacji nie potrzebujesz SDK ani Visual Studio.
+2. Otwórz [najnowsze wydanie na GitHubie](https://github.com/lokijfk/poligon-pezegl-darka-grafiki/releases/latest). W sekcji **Assets** pobierz plik o nazwie `Poligon-V…-win-x64.zip`. Archiwa **Source code** zawierają kod źródłowy.
+3. Rozpakuj **cały ZIP** do osobnego katalogu, razem z bibliotekami oraz folderami `Config` i `Languages`. Uruchom `poligon przeglądarka grafiki V2.exe`.
+4. Dodaj katalog ze zdjęciami do drzewa po lewej stronie. Skróty klawiaturowe znajdziesz na ekranie powitalnym.
 
 Możesz korzystać z rozpakowanej aplikacji albo wybrać **Ustawienia → Instalacja
 i aktualizacje → Zainstaluj w profilu**. Do aktualizacji zamknij zainstalowany
@@ -74,77 +19,40 @@ program i uruchom nowy pakiet spoza folderu instalacji. W ustawieniach wybierz
 **Aktualizuj z katalogu**. Program zachowa pliki INI i kopię poprzedniego katalogu
 obok instalacji. Biblioteka znajduje się w osobnym folderze.
 
-### Instalacja i migracja w 2.3.0
+W wersji 2.7.0 obsługa ZIP, RAR, 7Z i PDF jest wbudowana. Nie musisz instalować WinRAR, 7-Zip ani czytnika PDF. Informacje o opcjonalnych dekoderach znajdziesz w **Ustawienia → Formaty i dekodery**, a wykaz składników w **Ustawienia → O programie i licencjach**.
 
-Przy pierwszym otwarciu okna głównego bez wykrytej instalacji pojawi się
-jednorazowa podpowiedź. Możesz ją zamknąć krzyżykiem i nadal korzystać
-z wersji przenośnej. Instalacja pozostaje dostępna w ustawieniach.
+**Przy aktualizacji** ze starszych wersji program może poprosić o ponowne pobranie pełnej paczki, jeśli poprzedni aktualizator pominął biblioteki. Z wersji 2.1.2 lub starszej przejdź ręcznie, rozpakowując cały ZIP.
 
-Domyślny katalog to `%LOCALAPPDATA%\Poligon\Przeglądarka grafiki V2`.
-Po wybraniu innego katalogu nadrzędnego program pokaże pełną ścieżkę przed
-zapisem. Używa własnego nowego podkatalogu. Po instalacji możesz utworzyć
-skrót na pulpicie i przejść do wyboru skojarzeń.
+## Historia zmian
 
-Jeśli poprzednia instalacja jest w `%LOCALAPPDATA%\poligon przeglądarka grafiki V2`,
-zamknij inne okna i wybierz **Ustawienia → Instalacja i aktualizacje → Przenieś instalację**.
-Program instaluje bieżącą wersję z poprzednim INI. Po weryfikacji nowej kopii
-zapamięta jej lokalizację w `%LOCALAPPDATA%\Poligon\GrafikaV2\installation.txt`.
-Stara kopia pozostaje na dysku. Wybierz aktualizację skrótu, aby uruchamiał
-nową wersję. Zdjęcia i plik `biblioteka.json` pozostają na miejscu.
+Poniższe zestawienie obejmuje również etapy rozwoju, które nie miały osobnej paczki na GitHubie.
 
-Aktualizator 2.2.x pomija nowe biblioteki dekoderów. Po uruchomieniu takiej
-aktualizacji 2.3.0 poprosi o ponowne pobranie pełnego ZIP-a tej samej wersji
-i sprawdzi jego sumę. Przy instalacji ręcznej rozpakuj cały ZIP.
+| Wersja | Najważniejsze zmiany |
+| --- | --- |
+| **2.7.0** | Podgląd ZIP, RAR, 7Z i PDF przez Ctrl+O. Konfigurowalna lista plików, zaznaczanie ramką, licznik i rozmiar zaznaczenia. Informacje o programie i licencjach. |
+| **2.6.0** | Edycja EXIF i mapa offline. Poprawione kadrowanie oraz pasek narzędzi edytora. |
+| **2.5.0** | Histogram, próbnik kolorów, filtry, tekst, znaki wodne, ramki i bezstratny obrót zgodnych plików JPEG. |
+| **2.4.3** | Automatyczne odświeżanie katalogu z zachowaniem zaznaczenia i przewinięcia. |
+| **2.4.2** | Historia katalogów, przyciski wstecz i dalej, powrót do ostatniego zdjęcia. |
+| **2.4.1** | Mniejsze zużycie RAM i wybór pracy z bazą miniatur lub bez niej. |
+| **2.4.0** | Dyskowa pamięć podręczna miniaturek w SQLite. |
+| **2.3.2** | Grupy formatów, ikony plików i naprawa rejestracji skojarzeń. |
+| **2.3.1** | Rejestracja formatów i wybór aplikacji domyślnej w Windows. |
+| **2.3.0** | Nowe formaty obrazów, informacje o dekoderach, instalacja w profilu i migracja. |
+| **2.2.2** | Poprawki przeciągania zdjęć i menu przypisywania do biblioteki. |
+| **2.2.1** | Postęp, anulowanie i cofanie transferów, import ustawień z V1, TIFF i animowane GIF-y. |
+| **2.2.0** | Edytowalne pliki językowe po polsku, angielsku, ukraińsku i japońsku. |
+| **2.1.2** | Rozszerzany podgląd danych AI z PNG oraz zapis widoczności paneli EXIF i AI. |
+| **2.1.1** | Poprawki aktualizacji starszych wersji i czytelniejsze komunikaty o błędach. |
+| **2.1.0** | Aktualizacje z GitHuba, porównywanie i wyszukiwanie podobnych zdjęć, kopie biblioteki i odczyt danych AI. |
+| **2.0.0** | Pierwsze stabilne wydanie V2 na .NET 10. Galeria, pełny ekran, edytor, wyszukiwanie, biblioteka i operacje grupowe. |
 
-W razie nieoczekiwanego błędu sprawdź `%LOCALAPPDATA%\Poligon\GrafikaV2\Log`.
-Przed udostępnieniem dziennika usuń prywatne ścieżki i nazwy zdjęć.
+## Instrukcja obsługi
 
-<p>"Poligon to wydzielony teren do ćwiczeń wojskowych, testów i eksperymentów, ale słowo to ma też znaczenie geometryczne (wielokąt) oraz używane jest potocznie w innych kontekstach, np. jako obszar do prób czy badawczy, a także jako nazwa czasopisma czy skały wspinaczkowej. W terminologii wojskowej oznacza obszar do szkolenia strzeleckiego, taktycznego i innych, w tym np. użycia broni jądrowej."</p>
-<p>To jest mój własny poligon, tu testuję rozwiązania i ćwiczę moje umiejętności.</p>
-
-## Przejście z V1
-
-W **Ustawienia → Instalacja i aktualizacje → Poligon V1** znajdziesz dwie niezależne operacje.
-
-- **Importuj z V1** tworzy kopię aktualnego INI V2, łączy obserwowane katalogi
-  i rozszerzenia oraz przenosi motyw, widoczność pasków i liczników, kolor
-  podświetlenia i sortowanie. Zachowuje bibliotekę i pozostałe ustawienia V2.
-- **Usuń V1** po potwierdzeniu przenosi rozpoznane pliki instalacji V1 i jej
-  skróty z pulpitu bieżącego użytkownika do Kosza. Usuwa rejestrację V1
-  i jej wpisy „Otwórz za pomocą”. Jeśli V1 jest nadal programem domyślnym,
-  najpierw zmień wskazane skojarzenia w ustawieniach Windows.
-
-Jeśli chcesz zachować preferencje V1, najpierw wykonaj import. Przed usunięciem
-program zapisuje kopię INI V1 i wpisów rejestru w katalogu `V1-backup`
-w profilu V2. Zdjęcia i inne nierozpoznane pliki pozostają na miejscu.
-
-## Sprawdzanie aktualizacji
-
-Po otwarciu głównego okna program domyślnie pyta GitHub o najnowsze stabilne
-wydanie. Przy nowszej wersji obok koła zębatego pojawia się bursztynowa kropka.
-Nie otwiera się żadne okno. W **Ustawienia → Instalacja i aktualizacje** można
-wyłączyć sprawdzanie przy starcie, użyć **Sprawdź teraz** i przeczytać opis wydania.
-Reset wyglądu i filtrów zachowuje tę preferencję.
-
-1. **Pobierz i sprawdź** pobiera ZIP i porównuje jego SHA-256 z plikiem sumy i danymi
-   z API GitHuba. Oba źródła pochodzą z tego samego wydania. Paczka pozostaje
-   w pamięci do zamknięcia programu.
-2. Zapisz zmiany. **Uruchom nową wersję** po potwierdzeniu rozpakowuje program w
-   `%LOCALAPPDATA%\Poligon\GrafikaV2\Pakiety`, otwiera go i zamyka bieżącą kopię.
-3. Instalację w profilu potwierdź osobno. Możesz też pozostać przy kopii z katalogu
-   pakietu. Dotychczasowy katalog przenośny pozostaje bez zmian.
-
-Po aktualizacji instalator pokazuje ścieżkę kopii poprzedniej wersji.
-Aby wrócić, zamknij wszystkie okna programu, uruchom EXE z tej kopii i w ustawieniach
-wybierz **Aktualizuj z katalogu** (w 2.0.0 **Aktualizuj**). Zachowasz bieżące
-ustawienia z profilu. Kopia programu nie jest kopią biblioteki zdjęć.
-
-## do tej pory zrobione	
-	* widok galerii
-	* widok pełnoekranowy - oprócz przeglądu pełnoekranowego, powiększanie i pomniejszanie przeglądanego obrazu
-	* panel ustawień i powitalny (pomocy)
-	* zapis/odczyt ustawień do pliku ini - plik ustawień domyślnych
-	* interakcje między widokami - kopiowanie, przenoszenie, drag&drop,usuwanie do kosza i permanentne
+- [Lista i zaznaczanie](#lista-plików-i-zaznaczanie-miniatur) · [Archiwa i PDF](#archiwa-i-dokumenty-pdf) · [Pełny ekran](#podgląd-pełnoekranowy)
+- [Edycja zdjęć](#edytor-obrazów) · [EXIF i dane AI](#właściwości-zdjęć-exif-i-dane-ai) · [Porównywanie](#porównywanie-dwóch-zdjęć)
+- [Biblioteka](#biblioteka-zdjęć) · [Kopie biblioteki](#kopia-biblioteki-nie-zawiera-zdjęć) · [Wyszukiwanie](#wyszukiwanie-i-filtrowanie)
+- [Język aplikacji](#język-aplikacji) · [Aktualizacje](#sprawdzanie-aktualizacji) · [Testy](#testy-automatyczne)
 
 ## Lista plików i zaznaczanie miniatur
 
@@ -163,6 +71,31 @@ Na liście kliknij ponownie nazwę po krótkiej przerwie lub naciśnij **F2**, a
 W galerii przeciągnij od pustego miejsca, aby zaznaczyć zdjęcia ramką. Przy górnej
 i dolnej krawędzi galeria przewija się automatycznie. **Ctrl** dodaje do zaznaczenia,
 **Esc** je przywraca. Stopka pokazuje liczbę wybranych plików i ich łączny rozmiar.
+
+## Archiwa i dokumenty PDF
+
+Kliknij ikonę otwartego folderu obok widoków galerii albo naciśnij **Ctrl+O**.
+Wybierz ZIP, RAR, 7Z lub PDF. Możesz też przekazać ścieżkę pliku jako argument programu.
+Osobne okno zachowuje zaznaczenie w galerii. Po lewej stronie wybierasz zdjęcie
+z archiwum, również z podkatalogu, albo stronę PDF. Przycisk listy ukrywa ten panel.
+
+| Skrót | Działanie |
+|---|---|
+| ← / → lub PgUp / PgDn | Poprzednie lub następne zdjęcie albo strona |
+| Home / End | Pierwsza lub ostatnia pozycja |
+| Ctrl + rolka, + / − | Zmiana powiększenia |
+| 0 | Dopasowanie do okna |
+| Esc | Zamknięcie podglądu |
+
+Program odczytuje wybrany obraz w pamięci, bez zapisywania plików z archiwum.
+Pokazuje pierwszą klatkę animacji i pierwszą stronę TIFF. Nie obsługuje podawania
+haseł ani łączenia wieloczęściowych archiwów. Limit wynosi 50 000 wpisów lub stron
+i 128 MiB na rozpakowany obraz. W archiwach ciągłych odczyt późniejszego pliku może
+wymagać rozpakowania poprzednich danych. W tym trybie limit wynosi 512 MiB na odczyt.
+
+PDF korzysta z dołączonej biblioteki PDFium, a archiwa z SharpCompress. Nie trzeba instalować
+zewnętrznego czytnika PDF ani programu do rozpakowywania. Starszy aktualizator może poprosić
+o ponowne pobranie pełnego pakietu, aby uzupełnić biblioteki.
 
 ## Ustawienia przeglądania
 
@@ -201,7 +134,7 @@ bez zmian. Widoczność w galerii jest niezależna od skojarzeń w Windows.
   wykluczenia, wygląd, widok i sortowanie. Zachowuje listę przeglądanych
   katalogów, rozmiar i położenie okna oraz informacje o instalacji.
 
-## Automatyczne odświeżanie katalogu – 2.4.3
+## Automatyczne odświeżanie katalogu
 
 Po dodaniu, nadpisaniu, zmianie nazwy lub usunięciu obrazu w innym programie
 przeglądarka aktualizuje listę otwartego katalogu i licznik plików w drzewie.
@@ -217,7 +150,7 @@ Obserwowany jest tylko bieżący katalog, bez podkatalogów, wyników
 wyszukiwania i wirtualnych albumów. Jeśli nośnik nie przekazuje powiadomień
 lub plik pozostaje zablokowany, po zakończeniu zapisu ponownie otwórz katalog.
 
-## Historia katalogów i powrót do zdjęcia – 2.4.2
+## Historia katalogów i powrót do zdjęcia
 
 Strzałki na początku paska narzędzi oraz **Alt+←** i **Alt+→** prowadzą
 do poprzedniego i następnego katalogu. Po cofnięciu i otwarciu innego
@@ -236,7 +169,7 @@ Przy zamykaniu okna ścieżki i pozycje maksymalnie 200 katalogów trafiają
 do pliku `%LOCALAPPDATA%\Poligon\GrafikaV2\gallery-positions.json`.
 Aby usunąć zapamiętane pozycje, zamknij program i usuń ten plik.
 
-## Pamięć podręczna miniaturek – 2.4.1
+## Pamięć podręczna miniaturek
 
 W **Ustawienia → Pamięć podręczna miniaturek** wybierz tryb i kliknij **Zastosuj**.
 
@@ -262,6 +195,183 @@ rozmiaru i czasu modyfikacji może wymagać ręcznego wyczyszczenia pamięci.
   usunięciu zdjęć. Aby zaprzestać zapisu i usunąć dotychczasowe wpisy,
   wybierz **Bez bazy**, kliknij **Zastosuj**, następnie **Wyczyść pamięć**.
   Czyszczenie pozostawia pustą bazę. Zdjęcia, oceny, tagi i albumy są bezpieczne.
+
+## Podgląd pełnoekranowy
+
+Dwuklik zdjęcia lub Enter na wybranej miniaturze otwiera podgląd.
+Podgląd korzysta z kolejności i filtrów galerii. Po osiągnięciu 75% wczytanej
+listy zleca pobranie kolejnych 100 zdjęć. Na granicy stron wystarczy nacisnąć
+strzałkę raz. Po zamknięciu podglądu galeria zaznacza ostatnio oglądane zdjęcie.
+
+| Sterowanie | Działanie |
+|---|---|
+| ← / → | Poprzednie lub następne zdjęcie |
+| Kółko myszy | Domyślnie zmiana skali, opcjonalnie zmiana zdjęcia |
+| Ctrl + kółko myszy | Zmiana skali wokół kursora |
+| + / − | Zmiana skali względem środka widoku |
+| Przeciąganie lewym przyciskiem | Przesuwanie powiększonego zdjęcia |
+| 0 / 1 | Dopasowanie do ekranu / jeden piksel zdjęcia na piksel ekranu |
+| Dwuklik w podglądzie | Przełączenie dopasowania i skali 1:1 |
+| M | Przejście na następny monitor |
+| Delete | Przeniesienie wyświetlanego zdjęcia do Kosza |
+| Esc | Zamknięcie podglądu |
+| Enter | Powrót do galerii lub otwarcie okna głównego po uruchomieniu pliku z Eksploratora |
+
+Pasek sterowania jest początkowo ukryty. Aby go pokazać, przesuń wskaźnik
+do górnej krawędzi ekranu. Po odsunięciu wskaźnika w dół pasek znika.
+W **Ustawienia → Wygląd** możesz zmienić dopasowanie zdjęcia od 50% do 100%
+rozmiaru dostępnego na ekranie. Domyślne 95% pozostawia niewielki margines.
+Ustawienie nie zmienia skali 1:1.
+
+## Pokaz slajdów
+
+W galerii lub na liście plików zaznacz zdjęcie i naciśnij **F5**. Bez zaznaczenia
+pokaz zacznie się od pierwszego zdjęcia. W podglądzie pełnoekranowym użyj
+**spacji**, **F5** lub przycisku **▶ / Ⅱ** na pasku przy górnej krawędzi.
+Te same przyciski wstrzymują i wznawiają pokaz. **Esc** zamyka podgląd.
+Ręczne przejście do innego zdjęcia lub próba usunięcia pliku wstrzymuje pokaz.
+
+W **Ustawienia → Wygląd → Pokaz slajdów** ustaw czas od 1 do 60 sekund
+(domyślnie 5 sekund) i opcjonalnie włącz powtarzanie od początku.
+Czas liczy się od wczytania zdjęcia. Pokaz zachowuje filtry i kolejność galerii,
+doładowuje kolejne strony i pomija nieczytelne obrazy. Domyślnie kończy się
+na ostatnim czytelnym zdjęciu, pozostawiając podgląd otwarty.
+
+## Porównywanie dwóch zdjęć
+
+W głównej galerii przytrzymaj **Ctrl** i zaznacz dwie miniatury. Wybierz
+**Porównaj zdjęcia…** z menu kontekstowego, kliknij ikonę porównania na pasku
+lub naciśnij **Ctrl+P** na liście miniatur. Zdjęcia otworzą się obok siebie
+w kolejności galerii. Możesz również wybrać zdjęcia z różnych katalogów
+w albumie lub wynikach wyszukiwania.
+
+Rolka powiększa obraz wokół kursora, a przeciąganie lewym przyciskiem myszy
+przesuwa widok. W oknie porównania rolka zawsze służy do zmiany skali.
+Domyślnie oba panele pokazują odpowiadający sobie fragment zdjęcia.
+Wyłącz **Synchronizuj widoki**, aby ustawić je niezależnie. Po ponownym
+włączeniu oba panele przyjmą ustawienia ostatnio używanego widoku.
+
+| Klawisz | Działanie |
+|---|---|
+| 0 | Dopasuj oba zdjęcia do ich paneli |
+| 1 | Wyświetl jeden piksel zdjęcia na piksel monitora |
+| X | Zamień strony bez ponownego odczytu plików |
+| Esc | Wróć do galerii z zachowanym zaznaczeniem |
+
+Pod zdjęciami widać nazwy plików, wymiary i skalę. Najedź na nazwę, aby
+sprawdzić ścieżkę. Podgląd uwzględnia ustawienie orientacji EXIF i nie
+modyfikuje plików.
+
+## Edytor obrazów
+
+Zaznacz zdjęcie w galerii i otwórz edytor. Przeciągnij myszą po zdjęciu
+i wybierz **Przytnij do zaznaczenia**. Przy zmianie rozmiaru wystarczy
+wpisać jeden wymiar, jeśli zaznaczono **Zachowaj proporcje**.
+Limit rozmiaru docelowego wynosi 32 768 px na bok i 64 mln pikseli łącznie.
+
+- **Kadrowanie** pozwala zaznaczyć dowolny obszar albo wybrać 1:1, 4:3,
+  16:9 lub własną parę liczb całkowitych, np. 2:3 dla pionowego zdjęcia.
+  Wybrana proporcja musi mieścić się w zaznaczeniu w pełnych pikselach.
+- **Histogram RGB i próbnik** pokazuje rozkład składowych podglądu
+  z pominięciem całkowicie przezroczystych pikseli. Kliknij zdjęcie prawym
+  przyciskiem, aby pobrać kolor, a potem wartość HEX lub RGB, aby ją skopiować.
+  Próbnik ustawia też kolor tekstu i kształtów.
+- **Korekcja kolorów** umożliwia zmianę nasycenia oraz składowych RGB.
+  Ustaw nasycenie na −100, aby usunąć kolor.
+- **Filtry** obejmują wyostrzanie, rozmywanie i medianową redukcję szumu.
+  Ustaw siłę efektu i kliknij nazwę filtra.
+- **Tekst, znaki wodne i kształty** korzystają z zaznaczenia na zdjęciu.
+  Wpisz tekst lub wybierz plik PNG albo JPEG jako logo. Bez zaznaczenia
+  napis lub logo trafia do prawego dolnego rogu. Dla prostokąta i elipsy
+  zaznaczenie jest wymagane. Krycie reguluje suwak. Po zatwierdzeniu
+  element staje się częścią obrazu. Możesz go cofnąć przez Ctrl+Z.
+
+Przy samym obrocie zgodnego JPEG edytor stosuje [bezstratną transformację GDI+](https://learn.microsoft.com/en-us/windows/win32/gdiplus/-gdiplus-transforming-a-jpeg-image-without-loss-of-information-use).
+Oba wymiary muszą być podzielne przez 16. Edytor zachowuje do tego celu
+oryginalny strumień JPEG do 32 MiB, dla 8-bitowych obrazów w skali szarości
+lub z trzema składowymi i bez lustrzanej orientacji EXIF. Po zapisaniu
+sprawdź komunikat **Bezstratny obrót JPEG**. Przy innych operacjach
+lub braku obsługi transformacji zapis JPEG wykorzystuje zwykłą kompresję.
+
+**Sepia** nadaje zdjęciu odcienie brązu i zachowuje przezroczystość.
+Korekty jasności, kontrastu i kolorów widać od razu na podglądzie. **Zastosuj**, następna
+operacja lub zapis przenoszą korektę na obraz w pełnej rozdzielczości.
+**Ctrl+Z** cofa zmianę, **Ctrl+Y** ją ponawia. Historia mieści do 24
+cofnięć i skraca się przy dużych obrazach.
+
+**Ctrl+S** zapisuje po potwierdzeniu, a **Ctrl+Shift+S** pozwala wybrać
+nowy plik JPEG lub PNG. Po zapisie kopii dalsza praca dotyczy tej kopii.
+PNG zachowuje przezroczystość. Przy odczycie JPEG i PNG edytor uwzględnia
+orientację EXIF. Aby zapisać bez danych EXIF, w tym współrzędnych GPS,
+odznacz **Zachowaj EXIF**. Edytor nie przenosi osobnych bloków XMP ani IPTC.
+
+## Właściwości zdjęć, EXIF i dane AI
+
+W galerii zaznacz zdjęcie i kliknij **Właściwości zdjęcia · EXIF i AI** pod miniaturami.
+Przełącznik **ⓘ** obok lupy ukrywa i przywraca ten przycisk wraz z panelem.
+Na pełnym ekranie użyj przycisku **EXIF i AI** lub klawisza **I**. Panel pokazuje
+nazwę pliku, format, wymiary zapisane w pliku i rozmiar. Przełączenie zdjęcia
+odświeża zawartość panelu. Kolejne kliknięcie ukrywa panel.
+
+### Dane AI w plikach PNG
+
+Rozwiń **Dane AI**. Przy wyborze **Prompt** obok tekstu głównego pojawia się
+rozpoznany prompt negatywny. Wybierz **Prompt negatywny** z listy, aby
+przeczytać go na całej szerokości. Przeciągnij uchwyt nad listą w górę lub
+w dół albo użyj przycisku **↕**, aby zmienić wysokość podglądu.
+**Kopiuj** pobiera całą treść wybranego pola,
+również gdy podgląd jest skrócony. EXIF nie jest wymagany.
+
+Program rozpoznaje tekst `parameters` z AUTOMATIC1111 i JSON `prompt` oraz
+`workflow` z ComfyUI. Wyświetla dostępne prompty, model, ziarno (Seed),
+liczbę kroków, sampler i CFG. W ComfyUI podsumowanie korzysta z pierwszego
+KSampler lub KSamplerAdvanced i rozpoznanych połączeń w `prompt`,
+również przez pośrednie węzły tekstowe i ControlNet.
+Cały zapis `workflow` można przeczytać jako JSON. Program nie uruchamia
+węzłów i nie zmienia zdjęcia.
+
+Limit bloków tekstowych PNG wynosi łącznie 4 MiB, a rozpakowanych danych AI
+2 MiB. Błąd odczytu jest sygnalizowany osobno. Brak danych AI oznacza, że
+plik nie zawiera rozpoznanych wpisów, i nie przesądza o pochodzeniu obrazu.
+
+### EXIF
+
+Znacznik **EXIF** na miniaturze oznacza rozpoznany blok metadanych w JPEG, PNG
+lub WebP. Dostępne pola obejmują
+orientację, datę wykonania, producenta i model, ISO, przysłonę, ogniskową,
+czas ekspozycji i GPS.
+
+### Edycja EXIF i mapa
+
+W panelu właściwości w galerii lub na pełnym ekranie wybierz **Edytuj EXIF**.
+Dla JPEG i PNG możesz dodać lub zmienić autora, opis, prawa autorskie,
+datę wykonania i współrzędne GPS, także w zdjęciu bez wcześniejszego EXIF.
+Datę wpisz np. jako `2025-08-16 14:30:00`. Tekst jest zapisywany w UTF-8.
+Starsze czytniki obsługujące tylko ASCII mogą inaczej wyświetlać polskie znaki.
+WebP pozostaje w trybie odczytu.
+
+- **Pokaż na mapie** wyświetla marker na lokalnej mapie przeglądowej.
+  Suwak przybliża okolicę punktu. W trybie edycji kliknięcie wskazuje nowe
+  miejsce. Dokładne współrzędne wpisz w stopniach dziesiętnych, z przecinkiem
+  lub kropką. Dla południa i zachodu użyj wartości ujemnych.
+- Tylko przycisk **OpenStreetMap ↗** przekazuje współrzędne zewnętrznemu
+  serwisowi i otwiera szczegółową mapę w przeglądarce.
+- **Zapisz kopię…** wymaga nowej nazwy i tego samego rozszerzenia.
+  **Zapisz w oryginale** wymaga potwierdzenia. Program sprawdza, czy plik
+  nie zmienił się na dysku, i podmienia blok EXIF bez ponownej kompresji
+  obrazu. Bloki tekstowe PNG z danymi AI pozostają bez zmian.
+- **Wyczyść GPS** usuwa lokalizację EXIF po zapisaniu formularza. Inne
+  źródła lokalizacji, np. XMP, mogą nadal zawierać współrzędne. Edycja
+  pojedynczych pól nie jest funkcją anonimizacji całego pliku.
+
+Mapa korzysta z danych [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/)
+w domenie publicznej. Kontury [lądów](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_land.geojson)
+i [granic](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_admin_0_boundary_lines_land.geojson)
+w skali 1:110 mln są wbudowane w program.
+
+W **Ustawienia → Wygląd** można wyłączyć domyślne obracanie i odbijanie
+miniatur i zdjęć na pełnym ekranie według EXIF. Przeglądanie nie zmienia plików.
+Edytor nadal uwzględnia orientację podczas otwierania i normalizuje ją przy zapisie.
 
 ## Biblioteka zdjęć
 
@@ -387,252 +497,6 @@ kompresji lub jasności. Mocne kadrowanie lub zmiana perspektywy mogą obniżyć
 wynik. Algorytm nie rozpoznaje osób ani obiektów. Nawet 100% nie gwarantuje
 identycznej zawartości plików. Do takiej kontroli służy **Tylko duplikaty**.
 
-## Właściwości zdjęć, EXIF i dane AI
-
-W galerii zaznacz zdjęcie i kliknij **Właściwości zdjęcia · EXIF i AI** pod miniaturami.
-Przełącznik **ⓘ** obok lupy ukrywa i przywraca ten przycisk wraz z panelem.
-Na pełnym ekranie użyj przycisku **EXIF i AI** lub klawisza **I**. Panel pokazuje
-nazwę pliku, format, wymiary zapisane w pliku i rozmiar. Przełączenie zdjęcia
-odświeża zawartość panelu. Kolejne kliknięcie ukrywa panel.
-
-### Dane AI w plikach PNG
-
-Rozwiń **Dane AI**. Przy wyborze **Prompt** obok tekstu głównego pojawia się
-rozpoznany prompt negatywny. Wybierz **Prompt negatywny** z listy, aby
-przeczytać go na całej szerokości. Przeciągnij uchwyt nad listą w górę lub
-w dół albo użyj przycisku **↕**, aby zmienić wysokość podglądu.
-**Kopiuj** pobiera całą treść wybranego pola,
-również gdy podgląd jest skrócony. EXIF nie jest wymagany.
-
-Program rozpoznaje tekst `parameters` z AUTOMATIC1111 i JSON `prompt` oraz
-`workflow` z ComfyUI. Wyświetla dostępne prompty, model, ziarno (Seed),
-liczbę kroków, sampler i CFG. W ComfyUI podsumowanie korzysta z pierwszego
-KSampler lub KSamplerAdvanced i rozpoznanych połączeń w `prompt`,
-również przez pośrednie węzły tekstowe i ControlNet.
-Cały zapis `workflow` można przeczytać jako JSON. Program nie uruchamia
-węzłów i nie zmienia zdjęcia.
-
-Limit bloków tekstowych PNG wynosi łącznie 4 MiB, a rozpakowanych danych AI
-2 MiB. Błąd odczytu jest sygnalizowany osobno. Brak danych AI oznacza, że
-plik nie zawiera rozpoznanych wpisów, i nie przesądza o pochodzeniu obrazu.
-
-### EXIF
-
-Znacznik **EXIF** na miniaturze oznacza rozpoznany blok metadanych w JPEG, PNG
-lub WebP. Dostępne pola obejmują
-orientację, datę wykonania, producenta i model, ISO, przysłonę, ogniskową,
-czas ekspozycji i GPS.
-
-### Edycja EXIF i mapa w wersji 2.6.0
-
-W panelu właściwości w galerii lub na pełnym ekranie wybierz **Edytuj EXIF**.
-Dla JPEG i PNG możesz dodać lub zmienić autora, opis, prawa autorskie,
-datę wykonania i współrzędne GPS, także w zdjęciu bez wcześniejszego EXIF.
-Datę wpisz np. jako `2025-08-16 14:30:00`. Tekst jest zapisywany w UTF-8.
-Starsze czytniki obsługujące tylko ASCII mogą inaczej wyświetlać polskie znaki.
-WebP pozostaje w trybie odczytu.
-
-- **Pokaż na mapie** wyświetla marker na lokalnej mapie przeglądowej.
-  Suwak przybliża okolicę punktu. W trybie edycji kliknięcie wskazuje nowe
-  miejsce. Dokładne współrzędne wpisz w stopniach dziesiętnych, z przecinkiem
-  lub kropką. Dla południa i zachodu użyj wartości ujemnych.
-- Tylko przycisk **OpenStreetMap ↗** przekazuje współrzędne zewnętrznemu
-  serwisowi i otwiera szczegółową mapę w przeglądarce.
-- **Zapisz kopię…** wymaga nowej nazwy i tego samego rozszerzenia.
-  **Zapisz w oryginale** wymaga potwierdzenia. Program sprawdza, czy plik
-  nie zmienił się na dysku, i podmienia blok EXIF bez ponownej kompresji
-  obrazu. Bloki tekstowe PNG z danymi AI pozostają bez zmian.
-- **Wyczyść GPS** usuwa lokalizację EXIF po zapisaniu formularza. Inne
-  źródła lokalizacji, np. XMP, mogą nadal zawierać współrzędne. Edycja
-  pojedynczych pól nie jest funkcją anonimizacji całego pliku.
-
-Mapa korzysta z danych [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/)
-w domenie publicznej. Kontury [lądów](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_land.geojson)
-i [granic](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_admin_0_boundary_lines_land.geojson)
-w skali 1:110 mln są wbudowane w program.
-
-W **Ustawienia → Wygląd** można wyłączyć domyślne obracanie i odbijanie
-miniatur i zdjęć na pełnym ekranie według EXIF. Przeglądanie nie zmienia plików.
-Edytor nadal uwzględnia orientację podczas otwierania i normalizuje ją przy zapisie.
-
-## Pokaz slajdów
-
-W galerii lub na liście plików zaznacz zdjęcie i naciśnij **F5**. Bez zaznaczenia
-pokaz zacznie się od pierwszego zdjęcia. W podglądzie pełnoekranowym użyj
-**spacji**, **F5** lub przycisku **▶ / Ⅱ** na pasku przy górnej krawędzi.
-Te same przyciski wstrzymują i wznawiają pokaz. **Esc** zamyka podgląd.
-Ręczne przejście do innego zdjęcia lub próba usunięcia pliku wstrzymuje pokaz.
-
-W **Ustawienia → Wygląd → Pokaz slajdów** ustaw czas od 1 do 60 sekund
-(domyślnie 5 sekund) i opcjonalnie włącz powtarzanie od początku.
-Czas liczy się od wczytania zdjęcia. Pokaz zachowuje filtry i kolejność galerii,
-doładowuje kolejne strony i pomija nieczytelne obrazy. Domyślnie kończy się
-na ostatnim czytelnym zdjęciu, pozostawiając podgląd otwarty.
-
-### Pokaz slajdów – do zrobienia w przyszłości
-
-Po przetestowaniu całego programu w praktyce wrócimy do poniższych pomysłów.
-Lista pozostaje otwarta.
-
-- [ ] Losowa kolejność bez powtórzeń.
-- [ ] Przejścia między zdjęciami, w tym łagodne przenikanie.
-- [ ] Pokaz tylko zaznaczonych zdjęć.
-- [ ] Opcjonalne wyświetlanie nazwy pliku i daty wykonania zdjęcia.
-- [ ] Regulacja czasu wyświetlania bez wychodzenia z pełnego ekranu.
-
-## Podgląd pełnoekranowy
-
-Dwuklik zdjęcia lub Enter na wybranej miniaturze otwiera podgląd.
-Podgląd korzysta z kolejności i filtrów galerii. Po osiągnięciu 75% wczytanej
-listy zleca pobranie kolejnych 100 zdjęć. Na granicy stron wystarczy nacisnąć
-strzałkę raz. Po zamknięciu podglądu galeria zaznacza ostatnio oglądane zdjęcie.
-
-| Sterowanie | Działanie |
-|---|---|
-| ← / → | Poprzednie lub następne zdjęcie |
-| Kółko myszy | Domyślnie zmiana skali, opcjonalnie zmiana zdjęcia |
-| Ctrl + kółko myszy | Zmiana skali wokół kursora |
-| + / − | Zmiana skali względem środka widoku |
-| Przeciąganie lewym przyciskiem | Przesuwanie powiększonego zdjęcia |
-| 0 / 1 | Dopasowanie do ekranu / jeden piksel zdjęcia na piksel ekranu |
-| Dwuklik w podglądzie | Przełączenie dopasowania i skali 1:1 |
-| M | Przejście na następny monitor |
-| Delete | Przeniesienie wyświetlanego zdjęcia do Kosza |
-| Esc | Zamknięcie podglądu |
-| Enter | Powrót do galerii lub otwarcie okna głównego po uruchomieniu pliku z Eksploratora |
-
-Pasek sterowania jest początkowo ukryty. Aby go pokazać, przesuń wskaźnik
-do górnej krawędzi ekranu. Po odsunięciu wskaźnika w dół pasek znika.
-W **Ustawienia → Wygląd** możesz zmienić dopasowanie zdjęcia od 50% do 100%
-rozmiaru dostępnego na ekranie. Domyślne 95% pozostawia niewielki margines.
-Ustawienie nie zmienia skali 1:1.
-
-## Formaty i dekodery w 2.3.0
-
-W **Ustawienia → Formaty i dekodery** zaznacz rozszerzenia widoczne w galerii
-i kliknij **Zastosuj filtry**. Panel pokazuje mechanizmy odczytu, obsługę
-animacji i zapisu. Dostępność dekodera nie gwarantuje odczytu wszystkich wariantów pliku.
-
-- Pełny ekran odtwarza GIF, WebP i APNG (również z rozszerzeniem PNG).
-  Miniatury są statyczne. Dla ochrony pamięci duże animacje WebP i APNG
-  mogą być pokazane jako pojedynczy obraz. Przy wielostronicowym TIFF użyj
-  przycisków po obu stronach licznika stron na górnym pasku.
-- Dołączony [Magick.NET Q8 x64](https://www.nuget.org/packages/Magick.NET-Q8-x64/15.1.2)
-  uzupełnia dekodery Windows. Obsługa obejmuje JFIF/JPE, WebP, HEIC/HEIF,
-  AVIF, ICO/CUR, TGA, PSD (kompozycja), DDS, JXL, HDR, EXR, PCX, PPM, PGM,
-  PBM i QOI. SVG obsługuje podzbiór statycznych kształtów bez zewnętrznych zasobów.
-  Podgląd i konwersja tych formatów używają 8 bitów na kanał. Kopię zapisz
-  w JPG lub PNG. Nie nadpisuj oryginału, aby zachować warstwy, animację lub HDR.
-- Dla CR2, CR3, NEF, ARW, DNG, ORF, RAF i RW2 obsługa zależy od aparatu.
-  Jeśli podgląd zawodzi, spróbuj [Raw Image Extension](https://apps.microsoft.com/detail/9nctdw2w1bh8).
-  Dla zdjęć HEIC/HEIF sprawdź [HEIF Image Extension](https://apps.microsoft.com/detail/9pmmsr1cgpwg)
-  i w razie potrzeby [HEVC Video Extensions](https://apps.microsoft.com/detail/9nmzlz57r3t7)
-  (możliwa opłata). Kliknij link do Microsoft Store, wybierz instalację i uruchom
-  przeglądarkę ponownie. Program sam nie instaluje rozszerzeń.
-
-## Skojarzenia plików w Windows
-
-W ustawieniach można zaznaczyć pojedyncze rozszerzenia, całą grupę lub wszystkie formaty. Licznik przy nazwie grupy pokazuje liczbę zaznaczonych rozszerzeń i ich łączną liczbę.
-
-**Napraw skojarzenia** odtwarza wpisy Poligonu i ikony dla wcześniej zarejestrowanych formatów. Najpierw zapisz lub wycofaj zmiany zaznaczeń. Naprawa zachowuje wybór aplikacji domyślnych w Windows. Sam wpis w kopii zapasowej nie przywraca wyłączonego formatu.
-
-Program tworzy ikony z własnego logo i oznaczenia rozszerzenia w katalogu profilu użytkownika. Pliki ICO i CUR zachowują własny podgląd. Przy starszym wspólnym skojarzeniu Windows może nadal pokazywać ogólną ikonę programu.
-
-Rejestracja wskazuje wykrytą instalację, a w trybie przenośnym bieżący EXE.
-W wersji 2.4.2 w **Ustawienia → Skojarzenia plików** zaznacz rozszerzenia
-i kliknij **Zarejestruj wybrane formaty**. Rejestracja dotyczy Twojego konta
-i menu „Otwórz za pomocą”. Nie wymaga uprawnień administratora.
-
-Kliknij **Wybierz…** przy rozszerzeniu albo użyj przycisku nad tabelą,
-który podpowiada pierwszy zarejestrowany format otwierany przez inny program.
-W systemowym oknie wskaż **Poligon Grafika V2** i zatwierdź wybór.
-Każdy format wymaga osobnego potwierdzenia. Anulowanie pozostawia bieżący wybór.
-Licznik pokazuje, ile zarejestrowanych formatów Windows otwiera już w Poligonie.
-
-Bezpośredni wybór korzysta z nieudokumentowanego interfejsu Windows.
-Jeśli jest niedostępny, program otworzy **Ustawienia Windows**. Na karcie
-**Poligon Grafika V2** kliknij rozszerzenie, a następnie wybierz program.
-Jeśli widzisz listę aplikacji, wyszukaj Poligon.
-Po powrocie lista odświeży się automatycznie. Ręczne **Odśwież** odrzuca
-niezapisane zaznaczenia.
-
-Zielony znacznik oznacza, że Windows otwiera plik w Poligonie. Pomarańczowy
-wskazuje dostępność Poligonu do wyboru, a szary brak rejestracji.
-
-Przed włączeniem formatu program zapisuje poprzedni identyfikator ProgID w
-`HKCU\Software\Poligon\GrafikaV2\AssociationBackup\<rozszerzenie>`.
-Pusta wartość oznacza brak wpisu. Aby wrócić do wcześniejszego programu,
-sprawdź podpowiedź po najechaniu na wiersz, wybierz go w Windows, odznacz format w Poligonie
-i zastosuj zmiany. Program nie nadpisuje chronionego klucza UserChoice.
-
-## Edytor obrazów – 2.5.0
-
-Zaznacz zdjęcie w galerii i otwórz edytor. Przeciągnij myszą po zdjęciu
-i wybierz **Przytnij do zaznaczenia**. Przy zmianie rozmiaru wystarczy
-wpisać jeden wymiar, jeśli zaznaczono **Zachowaj proporcje**.
-Limit rozmiaru docelowego wynosi 32 768 px na bok i 64 mln pikseli łącznie.
-
-- **Kadrowanie** pozwala zaznaczyć dowolny obszar albo wybrać 1:1, 4:3,
-  16:9 lub własną parę liczb całkowitych, np. 2:3 dla pionowego zdjęcia.
-  Wybrana proporcja musi mieścić się w zaznaczeniu w pełnych pikselach.
-- **Histogram RGB i próbnik** pokazuje rozkład składowych podglądu
-  z pominięciem całkowicie przezroczystych pikseli. Kliknij zdjęcie prawym
-  przyciskiem, aby pobrać kolor, a potem wartość HEX lub RGB, aby ją skopiować.
-  Próbnik ustawia też kolor tekstu i kształtów.
-- **Korekcja kolorów** umożliwia zmianę nasycenia oraz składowych RGB.
-  Ustaw nasycenie na −100, aby usunąć kolor.
-- **Filtry** obejmują wyostrzanie, rozmywanie i medianową redukcję szumu.
-  Ustaw siłę efektu i kliknij nazwę filtra.
-- **Tekst, znaki wodne i kształty** korzystają z zaznaczenia na zdjęciu.
-  Wpisz tekst lub wybierz plik PNG albo JPEG jako logo. Bez zaznaczenia
-  napis lub logo trafia do prawego dolnego rogu. Dla prostokąta i elipsy
-  zaznaczenie jest wymagane. Krycie reguluje suwak. Po zatwierdzeniu
-  element staje się częścią obrazu. Możesz go cofnąć przez Ctrl+Z.
-
-Przy samym obrocie zgodnego JPEG edytor stosuje [bezstratną transformację GDI+](https://learn.microsoft.com/en-us/windows/win32/gdiplus/-gdiplus-transforming-a-jpeg-image-without-loss-of-information-use).
-Oba wymiary muszą być podzielne przez 16. Edytor zachowuje do tego celu
-oryginalny strumień JPEG do 32 MiB, dla 8-bitowych obrazów w skali szarości
-lub z trzema składowymi i bez lustrzanej orientacji EXIF. Po zapisaniu
-sprawdź komunikat **Bezstratny obrót JPEG**. Przy innych operacjach
-lub braku obsługi transformacji zapis JPEG wykorzystuje zwykłą kompresję.
-
-**Sepia** nadaje zdjęciu odcienie brązu i zachowuje przezroczystość.
-Korekty jasności, kontrastu i kolorów widać od razu na podglądzie. **Zastosuj**, następna
-operacja lub zapis przenoszą korektę na obraz w pełnej rozdzielczości.
-**Ctrl+Z** cofa zmianę, **Ctrl+Y** ją ponawia. Historia mieści do 24
-cofnięć i skraca się przy dużych obrazach.
-
-**Ctrl+S** zapisuje po potwierdzeniu, a **Ctrl+Shift+S** pozwala wybrać
-nowy plik JPEG lub PNG. Po zapisie kopii dalsza praca dotyczy tej kopii.
-PNG zachowuje przezroczystość. Przy odczycie JPEG i PNG edytor uwzględnia
-orientację EXIF. Aby zapisać bez danych EXIF, w tym współrzędnych GPS,
-odznacz **Zachowaj EXIF**. Edytor nie przenosi osobnych bloków XMP ani IPTC.
-
-## Porównywanie dwóch zdjęć
-
-W głównej galerii przytrzymaj **Ctrl** i zaznacz dwie miniatury. Wybierz
-**Porównaj zdjęcia…** z menu kontekstowego, kliknij ikonę porównania na pasku
-lub naciśnij **Ctrl+P** na liście miniatur. Zdjęcia otworzą się obok siebie
-w kolejności galerii. Możesz również wybrać zdjęcia z różnych katalogów
-w albumie lub wynikach wyszukiwania.
-
-Rolka powiększa obraz wokół kursora, a przeciąganie lewym przyciskiem myszy
-przesuwa widok. W oknie porównania rolka zawsze służy do zmiany skali.
-Domyślnie oba panele pokazują odpowiadający sobie fragment zdjęcia.
-Wyłącz **Synchronizuj widoki**, aby ustawić je niezależnie. Po ponownym
-włączeniu oba panele przyjmą ustawienia ostatnio używanego widoku.
-
-| Klawisz | Działanie |
-|---|---|
-| 0 | Dopasuj oba zdjęcia do ich paneli |
-| 1 | Wyświetl jeden piksel zdjęcia na piksel monitora |
-| X | Zamień strony bez ponownego odczytu plików |
-| Esc | Wróć do galerii z zachowanym zaznaczeniem |
-
-Pod zdjęciami widać nazwy plików, wymiary i skalę. Najedź na nazwę, aby
-sprawdzić ścieżkę. Podgląd uwzględnia ustawienie orientacji EXIF i nie
-modyfikuje plików.
-
 ## Kopiowanie i przenoszenie
 
 W **Ustawienia → Kopiowanie i przenoszenie** możesz wyłączyć okno postępu
@@ -679,6 +543,193 @@ pozostają na dysku. Wynik każdego pliku jest widoczny w kolumnie **Stan**.
 Okno operacji grupowych korzysta z belki w motywie aplikacji. Dwukrotne
 kliknięcie belki maksymalizuje okno lub przywraca jego rozmiar. Zamknięcie
 podczas pracy najpierw zleca anulowanie operacji.
+
+## Formaty i dekodery
+
+W **Ustawienia → Formaty i dekodery** zaznacz rozszerzenia widoczne w galerii
+i kliknij **Zastosuj filtry**. Panel pokazuje mechanizmy odczytu, obsługę
+animacji i zapisu. Dostępność dekodera nie gwarantuje odczytu wszystkich wariantów pliku.
+
+- Pełny ekran odtwarza GIF, WebP i APNG (również z rozszerzeniem PNG).
+  Miniatury są statyczne. Dla ochrony pamięci duże animacje WebP i APNG
+  mogą być pokazane jako pojedynczy obraz. Przy wielostronicowym TIFF użyj
+  przycisków po obu stronach licznika stron na górnym pasku.
+- Dołączony [Magick.NET Q8 x64](https://www.nuget.org/packages/Magick.NET-Q8-x64/15.1.2)
+  uzupełnia dekodery Windows. Obsługa obejmuje JFIF/JPE, WebP, HEIC/HEIF,
+  AVIF, ICO/CUR, TGA, PSD (kompozycja), DDS, JXL, HDR, EXR, PCX, PPM, PGM,
+  PBM i QOI. SVG obsługuje podzbiór statycznych kształtów bez zewnętrznych zasobów.
+  Podgląd i konwersja tych formatów używają 8 bitów na kanał. Kopię zapisz
+  w JPG lub PNG. Nie nadpisuj oryginału, aby zachować warstwy, animację lub HDR.
+- Dla CR2, CR3, NEF, ARW, DNG, ORF, RAF i RW2 obsługa zależy od aparatu.
+  Jeśli podgląd zawodzi, spróbuj [Raw Image Extension](https://apps.microsoft.com/detail/9nctdw2w1bh8).
+  Dla zdjęć HEIC/HEIF sprawdź [HEIF Image Extension](https://apps.microsoft.com/detail/9pmmsr1cgpwg)
+  i w razie potrzeby [HEVC Video Extensions](https://apps.microsoft.com/detail/9nmzlz57r3t7)
+  (możliwa opłata). Kliknij link do Microsoft Store, wybierz instalację i uruchom
+  przeglądarkę ponownie. Program sam nie instaluje rozszerzeń.
+
+## Skojarzenia plików w Windows
+
+W ustawieniach można zaznaczyć pojedyncze rozszerzenia, całą grupę lub wszystkie formaty. Licznik przy nazwie grupy pokazuje liczbę zaznaczonych rozszerzeń i ich łączną liczbę.
+
+**Napraw skojarzenia** odtwarza wpisy Poligonu i ikony dla wcześniej zarejestrowanych formatów. Najpierw zapisz lub wycofaj zmiany zaznaczeń. Naprawa zachowuje wybór aplikacji domyślnych w Windows. Sam wpis w kopii zapasowej nie przywraca wyłączonego formatu.
+
+Program tworzy ikony z własnego logo i oznaczenia rozszerzenia w katalogu profilu użytkownika. Pliki ICO i CUR zachowują własny podgląd. Przy starszym wspólnym skojarzeniu Windows może nadal pokazywać ogólną ikonę programu.
+
+Rejestracja wskazuje wykrytą instalację, a w trybie przenośnym bieżący EXE.
+W **Ustawienia → Skojarzenia plików** zaznacz rozszerzenia
+i kliknij **Zarejestruj wybrane formaty**. Rejestracja dotyczy Twojego konta
+i menu „Otwórz za pomocą”. Nie wymaga uprawnień administratora.
+
+Kliknij **Wybierz…** przy rozszerzeniu albo użyj przycisku nad tabelą,
+który podpowiada pierwszy zarejestrowany format otwierany przez inny program.
+W systemowym oknie wskaż **Poligon Grafika V2** i zatwierdź wybór.
+Każdy format wymaga osobnego potwierdzenia. Anulowanie pozostawia bieżący wybór.
+Licznik pokazuje, ile zarejestrowanych formatów Windows otwiera już w Poligonie.
+
+Bezpośredni wybór korzysta z nieudokumentowanego interfejsu Windows.
+Jeśli jest niedostępny, program otworzy **Ustawienia Windows**. Na karcie
+**Poligon Grafika V2** kliknij rozszerzenie, a następnie wybierz program.
+Jeśli widzisz listę aplikacji, wyszukaj Poligon.
+Po powrocie lista odświeży się automatycznie. Ręczne **Odśwież** odrzuca
+niezapisane zaznaczenia.
+
+Zielony znacznik oznacza, że Windows otwiera plik w Poligonie. Pomarańczowy
+wskazuje dostępność Poligonu do wyboru, a szary brak rejestracji.
+
+Przed włączeniem formatu program zapisuje poprzedni identyfikator ProgID w
+`HKCU\Software\Poligon\GrafikaV2\AssociationBackup\<rozszerzenie>`.
+Pusta wartość oznacza brak wpisu. Aby wrócić do wcześniejszego programu,
+sprawdź podpowiedź po najechaniu na wiersz, wybierz go w Windows, odznacz format w Poligonie
+i zastosuj zmiany. Program nie nadpisuje chronionego klucza UserChoice.
+
+## Język aplikacji
+
+Wybierz **Ustawienia → Język aplikacji**. Zmiana działa od razu. Program
+zapisuje wybór jako `LanguageCode` w sekcji `[General]` pliku INI.
+Bez zapisanego wyboru sprawdza język interfejsu Windows, a gdy go nie
+rozpoznaje, wybiera angielski.
+
+Wszystkie cztery słowniki zawierają ten sam zestaw wpisów. **Ukraiński i japoński
+to automatycznie wygenerowane tłumaczenia testowe.** Mogą zawierać błędy.
+
+Potrzebujesz innego języka? [Napisz w GitHub Issues](https://github.com/lokijfk/poligon-pezegl-darka-grafiki/issues/new)
+i podaj jego nazwę. Dodam zgłoszone języki w kolejnych wydaniach.
+Te tłumaczenia również będą tworzone automatycznie.
+
+**Brakujące, puste lub nieprawidłowo sformatowane
+wpisy są uzupełniane po angielsku.** W ustawieniach widać autora, procent
+przetłumaczonych wpisów oraz listę braków i problemów do skopiowania.
+
+### Jak dodać własny język
+
+1. Kliknij **Otwórz katalog języków**. W folderze
+   `%LOCALAPPDATA%\Poligon\GrafikaV2\Languages` pojawi się `Template.txt`.
+   Utwórz kopię, np. `fr-FR.txt`. Nazwa `Template.txt` jest zarezerwowana.
+2. Otwórz kopię w Notatniku. Uzupełnij nagłówek i wpisuj tekst po pierwszym
+   znaku `=`. Pozostaw nazwy sekcji oraz kluczy bez zmian.
+
+   ```ini
+   [Language]
+   Name=Français
+   Code=fr-FR
+   Author=Camille
+
+   [UI]
+   Settings=Paramètres
+   Close=Fermer
+   Language=Langue de l’application
+   ```
+
+3. Zapisz plik w kodowaniu **UTF-8**. Wybierz **Odśwież języki** i wybierz
+   język z listy. Po kolejnych zmianach wystarczy ponownie odświeżyć listę.
+
+Wiersze zaczynające się od `#` lub `;` to komentarze. Szablon podaje angielski
+tekst nad każdym kluczem. Zachowaj parametry takie jak `{0}` i `{1:P0}`,
+również gdy zmieniasz kolejność wyrazów. Zapis `\n` oznacza nowy wiersz,
+a `\s` spację. Gdy klucz występuje dwa razy, program wybiera pierwszy poprawny
+wpis. Limit pliku to 2 MiB.
+
+Oficjalne słowniki są w katalogu `Languages` obok EXE. Własne pliki z tym
+samym kodem języka zastępują pojedyncze wpisy oficjalne. Aktualizacje nie
+nadpisują katalogu użytkownika. Przy pierwszym przejściu z wersji 2.1.2
+rozpakuj ręcznie **cały ZIP**. Starszy aktualizator pomija folder języków.
+
+## Instalacja i migracja
+
+Przy pierwszym otwarciu okna głównego bez wykrytej instalacji pojawi się
+jednorazowa podpowiedź. Możesz ją zamknąć krzyżykiem i nadal korzystać
+z wersji przenośnej. Instalacja pozostaje dostępna w ustawieniach.
+
+Domyślny katalog to `%LOCALAPPDATA%\Poligon\Przeglądarka grafiki V2`.
+Po wybraniu innego katalogu nadrzędnego program pokaże pełną ścieżkę przed
+zapisem. Używa własnego nowego podkatalogu. Po instalacji możesz utworzyć
+skrót na pulpicie i przejść do wyboru skojarzeń.
+
+Jeśli poprzednia instalacja jest w `%LOCALAPPDATA%\poligon przeglądarka grafiki V2`,
+zamknij inne okna i wybierz **Ustawienia → Instalacja i aktualizacje → Przenieś instalację**.
+Program instaluje bieżącą wersję z poprzednim INI. Po weryfikacji nowej kopii
+zapamięta jej lokalizację w `%LOCALAPPDATA%\Poligon\GrafikaV2\installation.txt`.
+Stara kopia pozostaje na dysku. Wybierz aktualizację skrótu, aby uruchamiał
+nową wersję. Zdjęcia i plik `biblioteka.json` pozostają na miejscu.
+
+## Przejście z V1
+
+W **Ustawienia → Instalacja i aktualizacje → Poligon V1** znajdziesz dwie niezależne operacje.
+
+- **Importuj z V1** tworzy kopię aktualnego INI V2, łączy obserwowane katalogi
+  i rozszerzenia oraz przenosi motyw, widoczność pasków i liczników, kolor
+  podświetlenia i sortowanie. Zachowuje bibliotekę i pozostałe ustawienia V2.
+- **Usuń V1** po potwierdzeniu przenosi rozpoznane pliki instalacji V1 i jej
+  skróty z pulpitu bieżącego użytkownika do Kosza. Usuwa rejestrację V1
+  i jej wpisy „Otwórz za pomocą”. Jeśli V1 jest nadal programem domyślnym,
+  najpierw zmień wskazane skojarzenia w ustawieniach Windows.
+
+Jeśli chcesz zachować preferencje V1, najpierw wykonaj import. Przed usunięciem
+program zapisuje kopię INI V1 i wpisów rejestru w katalogu `V1-backup`
+w profilu V2. Zdjęcia i inne nierozpoznane pliki pozostają na miejscu.
+
+## Sprawdzanie aktualizacji
+
+Po otwarciu głównego okna program domyślnie pyta GitHub o najnowsze stabilne
+wydanie. Przy nowszej wersji obok koła zębatego pojawia się bursztynowa kropka.
+Nie otwiera się żadne okno. W **Ustawienia → Instalacja i aktualizacje** można
+wyłączyć sprawdzanie przy starcie, użyć **Sprawdź teraz** i przeczytać opis wydania.
+Reset wyglądu i filtrów zachowuje tę preferencję.
+
+1. **Pobierz i sprawdź** pobiera ZIP i porównuje jego SHA-256 z plikiem sumy i danymi
+   z API GitHuba. Oba źródła pochodzą z tego samego wydania. Paczka pozostaje
+   w pamięci do zamknięcia programu.
+2. Zapisz zmiany. **Uruchom nową wersję** po potwierdzeniu rozpakowuje program w
+   `%LOCALAPPDATA%\Poligon\GrafikaV2\Pakiety`, otwiera go i zamyka bieżącą kopię.
+3. Instalację w profilu potwierdź osobno. Możesz też pozostać przy kopii z katalogu
+   pakietu. Dotychczasowy katalog przenośny pozostaje bez zmian.
+
+Po aktualizacji instalator pokazuje ścieżkę kopii poprzedniej wersji.
+Aby wrócić, zamknij wszystkie okna programu, uruchom EXE z tej kopii i w ustawieniach
+wybierz **Aktualizuj z katalogu** (w 2.0.0 **Aktualizuj**). Zachowasz bieżące
+ustawienia z profilu. Kopia programu nie jest kopią biblioteki zdjęć.
+
+W razie nieoczekiwanego błędu sprawdź `%LOCALAPPDATA%\Poligon\GrafikaV2\Log`.
+Przed udostępnieniem dziennika usuń prywatne ścieżki i nazwy zdjęć.
+
+## Plany na przyszłość
+
+### Motywy – do zrobienia w przyszłości
+
+- [ ] Sprawdzić, które kolory motywów można bezpiecznie zmieniać, i umożliwić
+  ręczny wybór kolorów tła, tekstu, paneli i akcentów tam, gdzie pozwalają
+  na to kontrolki. Uwzględnić podgląd zmian i przywracanie domyślnej palety.
+
+### Pokaz slajdów – do zrobienia w przyszłości
+
+Po przetestowaniu całego programu w praktyce wrócimy do poniższych pomysłów.
+Lista pozostaje otwarta.
+
+- [ ] Losowa kolejność bez powtórzeń.
+- [ ] Przejścia między zdjęciami, w tym łagodne przenikanie.
+- [ ] Pokaz tylko zaznaczonych zdjęć.
+- [ ] Opcjonalne wyświetlanie nazwy pliku i daty wykonania zdjęcia.
+- [ ] Regulacja czasu wyświetlania bez wychodzenia z pełnego ekranu.
 
 ## Budowanie wydania
 

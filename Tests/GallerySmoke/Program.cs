@@ -73,7 +73,9 @@ internal static class Program
                 try
                 {
                     var vm = (MainWindowViewModel)app.MainWindow.DataContext;
-                    if (Environment.GetEnvironmentVariable("POLIGON_TEST_PICKER") == "1")
+                    if (Environment.GetEnvironmentVariable("POLIGON_TEST_PDF") == "1")
+                        await CheckPdf(app.MainWindow);
+                    else if (Environment.GetEnvironmentVariable("POLIGON_TEST_PICKER") == "1")
                         await AssociationPickerSmoke.RunAsync(vm);
                     else if (benchmark)
                     {
@@ -103,6 +105,85 @@ internal static class Program
             Environment.CurrentDirectory = previous;
             root.Delete(true);
         }
+    }
+
+    static async Task CheckPdf(Window owner)
+    {
+        string path = Path.Combine(Environment.CurrentDirectory, "dwie strony.pdf");
+        var pdf = new System.Text.StringBuilder("%PDF-1.4\n");
+        var offsets = new List<int>();
+        void Object(string value)
+        {
+            offsets.Add(pdf.Length);
+            pdf.Append($"{offsets.Count} 0 obj\n<< {value} >>\nendobj\n");
+        }
+        Object("/Type /Catalog /Pages 2 0 R");
+        Object("/Type /Pages /Kids [3 0 R 4 0 R] /Count 2");
+        Object("/Type /Page /Parent 2 0 R /Resources << >> /MediaBox [0 0 200 300]");
+        Object("/Type /Page /Parent 2 0 R /Resources << >> /MediaBox [0 0 300 200]");
+        int xref = pdf.Length;
+        pdf.Append("xref\n0 5\n0000000000 65535 f \n");
+        foreach (int offset in offsets) pdf.Append($"{offset:D10} 00000 n \n");
+        pdf.Append($"trailer\n<< /Size 5 /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
+        File.WriteAllText(path, pdf.ToString(), System.Text.Encoding.ASCII);
+        var viewer = new DocumentWindow(path) { Owner = owner };
+        var model = (DocumentViewModel)viewer.DataContext;
+        viewer.Show();
+        try
+        {
+            await WaitFor(() => model.Image != null || model.Status.Length > 0);
+            Check(model.Items.Length == 2 && model.Image != null && model.Image.PixelWidth < model.Image.PixelHeight,
+                "PDF otwiera pierwszą pionową stronę");
+            model.NextCommand.Execute(null);
+            await WaitFor(() => !model.Busy);
+            Check(model.Image != null && model.Image.PixelWidth > model.Image.PixelHeight && model.Counter == "2 / 2",
+                "PDF przechodzi do strony poziomej");
+            model.PreviousCommand.Execute(null);
+            await WaitFor(() => !model.Busy);
+            Check(model.Image != null && model.Index == 0, "powrót na początek PDF");
+        }
+        finally { viewer.Close(); }
+        File.Move(path, Path.Combine(Environment.CurrentDirectory, "closed.pdf"));
+    }
+
+    static async Task CheckDocumentViewer(Window owner, string picture)
+    {
+        var open = (System.Windows.Controls.Button)owner.FindName("OpenDocument");
+        Check(open.Command == ApplicationCommands.Open && open.IsEnabled &&
+              owner.InputBindings.OfType<KeyBinding>().Any(b => b.Key == Key.O && b.Modifiers == ModifierKeys.Control &&
+              b.Command == ApplicationCommands.Open), "przycisk i Ctrl+O otwierają archiwum lub PDF");
+        var path = Path.Combine(Environment.CurrentDirectory, "test-archive.zip");
+        using (var zip = System.IO.Compression.ZipFile.Open(path, System.IO.Compression.ZipArchiveMode.Create))
+        {
+            foreach (string key in new[] { "01.png", "02.png", "sub/03.png" })
+            {
+                using var output = zip.CreateEntry(key).Open();
+                if (key != "02.png") output.Write(File.ReadAllBytes(picture));
+            }
+        }
+        var viewer = new DocumentWindow(path) { Owner = owner };
+        var model = (DocumentViewModel)viewer.DataContext;
+        viewer.Show();
+        try
+        {
+            await WaitFor(() => model.Image != null || model.Status.Length > 0);
+            Check(model.Image?.PixelWidth == 2 && model.Counter == "1 / 3" && !model.PreviousCommand.CanExecute(null),
+                "okno archiwum pokazuje pierwszy obraz i licznik");
+            model.NextCommand.Execute(null);
+            await WaitFor(() => !model.Busy);
+            Check(model.Status.Length > 0 && model.Image == null, "uszkodzony wpis nie zatrzymuje nawigacji");
+            model.NextCommand.Execute(null);
+            await WaitFor(() => !model.Busy);
+            Check(model.Image != null && !model.NextCommand.CanExecute(null) && model.Items[2] == "sub/03.png",
+                "nawigacja do podkatalogu i koniec archiwum");
+            model.Index = 0;
+            model.Index = 1;
+            model.Index = 2;
+            await WaitFor(() => !model.Busy);
+            Check(model.Image != null && model.Index == 2 && model.Status.Length == 0, "szybkie zmiany stron pomijają nieaktualny wynik");
+        }
+        finally { viewer.Close(); }
+        File.Delete(path);
     }
 
     static async Task CheckEditorTools()
@@ -374,6 +455,8 @@ internal static class Program
             "dozwolone operacje przeciągania");
         var clipboard = new poligon_pezeglądarka_grafiki.Services.ImageClipboard();
         string source = Directory.GetFiles(small.Path, "*.png").Single();
+        await CheckDocumentViewer(window, source);
+        await CheckPdf(window);
         await CheckEditorTools();
         var editor = new EditWindowViewModel(source);
         var editorWindow = new EditWindow { DataContext = editor };
@@ -685,7 +768,30 @@ internal static class Program
         await WaitFor(() => settings.IsLoaded);
         var sections = ((System.Windows.Controls.StackPanel)settings.FindName("Sections"))
             .Children.OfType<System.Windows.Controls.Expander>().ToArray();
-        Check(sections.Length == 9 && sections.All(s => !s.IsExpanded), "ustawienia startują zwinięte");
+        Check(sections.Length == 10 && sections.All(s => !s.IsExpanded), "ustawienia startują zwinięte");
+        var about = (System.Windows.Controls.Expander)settings.FindName("AboutPanel");
+        about.IsExpanded = true;
+        window.UpdateLayout();
+        var packages = (System.Windows.Controls.ItemsControl)settings.FindName("PackageList");
+        var engines = (System.Windows.Controls.ItemsControl)settings.FindName("EngineList");
+        await WaitFor(() => packages.IsVisible && packages.Items.Count > 0);
+        using (var manifest = System.Text.Json.JsonDocument.Parse(File.ReadAllBytes(
+            Path.Combine(AppContext.BaseDirectory, BrokerFile.GetProjectName + ".deps.json"))))
+        {
+            var dependencies = manifest.RootElement.GetProperty("libraries").EnumerateObject()
+                .Where(x => x.Value.GetProperty("type").GetString() == "package").Select(x => x.Name).Order();
+            Check(packages.Items.Cast<LicenseEntry>().Select(p => p.Name + "/" + p.Version)
+                .Order().SequenceEqual(dependencies), "nazwy i wersje pakietów zgodne z manifestem aplikacji");
+        }
+        Check(engines.Items.Count >= 5 && packages.Items.Cast<LicenseEntry>().Concat(engines.Items.Cast<LicenseEntry>())
+            .All(p => p.Author.Length > 0 && p.License.Length > 0 && p.Version.Length > 0),
+            "autorzy, wersje i licencje pakietów oraz silników");
+        var notices = (System.Windows.Controls.ComboBox)settings.FindName("NoticePicker");
+        await WaitFor(() => notices.Items.Count > 0);
+        Check(notices.Items.OfType<LicenseNotice>().Any(n => n.Component.Contains("libpng") && n.Text.Length > 100)
+            && notices.Items.OfType<LicenseNotice>().Any(n => n.Component.Contains("pdfium.txt") && n.Text.Length > 100),
+            "lokalne licencje składników Magick.NET i PDFium");
+        about.IsExpanded = false;
         var off = (System.Windows.Controls.RadioButton)settings.FindName("WithoutCache");
         var on = (System.Windows.Controls.RadioButton)settings.FindName("WithCache");
         Check(on.IsChecked == true && off.IsChecked == false, "start z bazą miniatur");
@@ -705,7 +811,8 @@ internal static class Program
         vm.Preferences.ShowTransferProgress = true;
         vm.Preferences.TransferThreshold = 2;
         var picker = (System.Windows.Controls.ComboBox)settings.FindName("LanguagePicker");
-        sections.Last().IsExpanded = true;
+        var languageSection = (System.Windows.Controls.Expander)settings.FindName("LanguageSection");
+        languageSection.IsExpanded = true;
         foreach (var (code, language, filters) in new[]
         {
             ("en-US", "Application language", "Photo and folder filters"),
@@ -715,11 +822,13 @@ internal static class Program
         })
         {
             picker.SelectedItem = vm.Preferences.Languages.Single(pack => pack.Code == code);
-            await WaitFor(() => Equals(sections.Last().Header, language));
+            await WaitFor(() => Equals(languageSection.Header, language));
+            Check(Equals(about.Header, poligon_pezeglądarka_grafiki.Services.Localization.Get("UI.AboutLicenses")),
+                "język informacji o licencjach " + code);
             Check(Equals(sections.First().Header, filters) && new BrokerIni().LanguageCode == code,
                 $"język {code} bez restartu, tłumaczenie filtrów i zapis w INI");
         }
-        sections.Last().IsExpanded = false;
+        languageSection.IsExpanded = false;
         var badge = (FrameworkElement)window.FindName("UpdateBadge");
         Check(!vm.Preferences.CheckOnStartup && vm.Preferences.UpdateStatus == "" &&
             badge.Visibility == Visibility.Collapsed && !vm.Preferences.DownloadUpdateCommand.CanExecute(null) &&

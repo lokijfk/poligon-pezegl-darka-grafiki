@@ -76,7 +76,9 @@ public partial class App : Application
         }
         if (standalone) WindowViewModel.ApplyTheme(BrokerIni.GetBroker().SwitchToggleButton);
         Window window = standalone
-            ? new ViewWindow { DataContext = new ViewWindowViewModel(e.Args[0]) }
+            ? DocumentSource.Supports(e.Args[0])
+                ? new DocumentWindow(Path.GetFullPath(e.Args[0]))
+                : new ViewWindow { DataContext = new ViewWindowViewModel(e.Args[0]) }
             : new MainWindow { DataContext = new MainWindowViewModel() };
         window.Show();
         if (window.DataContext is not MainWindowViewModel vm) return;

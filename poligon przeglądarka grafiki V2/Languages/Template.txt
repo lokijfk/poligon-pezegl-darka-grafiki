@@ -629,6 +629,21 @@ WscriptShellIsMissing=
 YouAreUpToDate=
 
 [UI]
+AboutLicenses=
+AboutCodex=
+AboutPackages=
+AboutComponent=
+AboutAuthors=
+AboutLicense=
+AboutEngines=
+AboutNotices=
+DocOpen=
+DocHelp=
+DocPrevious=
+DocNext=
+DocEmpty=
+DocError=
+DocEntryError=
 # Edit EXIF
 ExEdit=
 # Author

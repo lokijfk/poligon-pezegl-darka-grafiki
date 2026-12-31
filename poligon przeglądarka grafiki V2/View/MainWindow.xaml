@@ -45,6 +45,7 @@
     </Window.Resources>
 
     <Window.InputBindings>
+        <KeyBinding Gesture="Ctrl+O" Command="ApplicationCommands.Open"/>
         <KeyBinding Key="Left" Modifiers="Alt" Command="{Binding FolderBackCommand}"/>
         <KeyBinding Key="Right" Modifiers="Alt" Command="{Binding FolderForwardCommand}"/>
         <!-- wklejanie działa globalnie to można też i inne przyciski zrobić globalnie 
@@ -109,6 +110,9 @@
                                     <materialDesign:PackIcon Kind="ArrowRight"/>
                                 </Button>
                                 <Separator/>
+                                <Button x:Name="OpenDocument" Command="ApplicationCommands.Open" ToolTip="{loc:Text UI.DocOpen}">
+                                    <materialDesign:PackIcon Kind="FolderOpen"/>
+                                </Button>
                                 <Button  Name="ViewGrid1" ToolTip="{loc:Text UI.ThumbnailView}" Command="{Binding Path=SelectionChangedCommand}" CommandParameter="Gallery">
                                     <!--materialDesign:PackIcon Kind="DatabasePlus" /-->
                                     <materialDesign:PackIcon Kind="ViewGrid" />

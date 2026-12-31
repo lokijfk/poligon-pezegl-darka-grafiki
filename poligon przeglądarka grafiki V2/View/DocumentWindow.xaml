@@ -1,0 +1,70 @@
+<Window x:Class="poligon_pezeglądarka_grafiki.View.DocumentWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:poligon_pezeglądarka_grafiki.Services"
+        xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes"
+        Title="{Binding Title}" WindowStyle="None" Style="{StaticResource MaterialDesignWindow}"
+        WindowStartupLocation="CenterScreen" Width="1100" Height="750" MinWidth="580" MinHeight="360"
+        Background="{DynamicResource MaterialDesign.Brush.Background}"
+        TextElement.Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
+        PreviewKeyDown="KeyPressed">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="40" ResizeBorderThickness="{x:Static SystemParameters.WindowResizeBorderThickness}"
+                      GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="Visible"/>
+        <Style TargetType="Button" BasedOn="{StaticResource MaterialDesignFlatButton}">
+            <Setter Property="Padding" Value="10,3"/>
+        </Style>
+    </Window.Resources>
+    <Border BorderBrush="{DynamicResource MaterialDesign.Brush.GridSplitter.Background}" BorderThickness="2" CornerRadius="5">
+        <DockPanel>
+            <DockPanel DockPanel.Dock="Top" Height="40" Margin="12,0,4,0">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" WindowChrome.IsHitTestVisibleInChrome="True">
+                    <Button Style="{StaticResource MaterialDesignTitleBarButtonStyle}" Width="42" Height="32"
+                            ToolTip="{loc:Text UI.MinimizeEditor}" Click="Minimize"><md:PackIcon Kind="WindowMinimize"/></Button>
+                    <Button Style="{StaticResource MaterialDesignTitleBarButtonStyle}" Width="42" Height="32"
+                            ToolTip="{loc:Text UI.MaximizeOrRestore}" Click="ToggleSize"><md:PackIcon Kind="WindowMaximize" x:Name="SizeIcon"/></Button>
+                    <Button Style="{StaticResource MaterialDesignTitleBarButtonStyle}" Width="42" Height="32"
+                            ToolTip="{loc:Text UI.Close}" Click="Exit"><md:PackIcon Kind="Close"/></Button>
+                </StackPanel>
+                <TextBlock Text="{Binding Title}" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="16" TextTrimming="CharacterEllipsis"/>
+            </DockPanel>
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="8,3">
+                <ToggleButton IsChecked="True" x:Name="ShowItems" ToolTip="{loc:Text UI.ListView}" Width="36">
+                    <md:PackIcon Kind="ViewList"/>
+                </ToggleButton>
+                <Button Command="{Binding PreviousCommand}" ToolTip="{loc:Text UI.DocPrevious}"><md:PackIcon Kind="ChevronLeft"/></Button>
+                <TextBlock VerticalAlignment="Center" Text="{Binding Counter}" FontWeight="SemiBold"/>
+                <Button Command="{Binding NextCommand}" ToolTip="{loc:Text UI.DocNext}"><md:PackIcon Kind="ChevronRight"/></Button>
+                <Button Click="ZoomOut" ToolTip="{loc:Text UI.ZoomOut}"><md:PackIcon Kind="Minus"/></Button>
+                <Button Click="Fit" Content="{loc:Text UI.Fit}"/>
+                <Button Click="ZoomIn" ToolTip="{loc:Text UI.ZoomIn}"><md:PackIcon Kind="Plus"/></Button>
+                <TextBlock VerticalAlignment="Center" x:Name="ScaleLabel" Margin="8,0"/>
+            </StackPanel>
+            <ProgressBar DockPanel.Dock="Top" Height="3" IsIndeterminate="{Binding Busy}"
+                         Visibility="{Binding Busy, Converter={StaticResource Visible}}"/>
+            <ListBox DockPanel.Dock="Left" Width="215" x:Name="Contents" ItemsSource="{Binding Items}"
+                     Visibility="{Binding IsChecked, ElementName=ShowItems, Converter={StaticResource Visible}}"
+                     SelectedIndex="{Binding Index, Mode=TwoWay}" SelectionChanged="RevealSelection"
+                     VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis" ToolTip="{Binding}"
+                                   Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"/>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <Grid Background="#15171A">
+                <ScrollViewer x:Name="Viewport" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                              SizeChanged="ResizePreview" PreviewMouseWheel="Wheel">
+                    <Image x:Name="Preview" Source="{Binding Image}" Stretch="Uniform" Margin="10"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </ScrollViewer>
+                <TextBlock Text="{Binding Status}" Foreground="#FFFF9999" Margin="18" TextWrapping="Wrap"
+                           VerticalAlignment="Center" HorizontalAlignment="Center" IsHitTestVisible="False"/>
+            </Grid>
+        </DockPanel>
+    </Border>
+</Window>
