@@ -403,8 +403,35 @@ plik nie zawiera rozpoznanych wpisów, i nie przesądza o pochodzeniu obrazu.
 Znacznik **EXIF** na miniaturze oznacza rozpoznany blok metadanych w JPEG, PNG
 lub WebP. Dostępne pola obejmują
 orientację, datę wykonania, producenta i model, ISO, przysłonę, ogniskową,
-czas ekspozycji i GPS. Dopiero kliknięcie **Pokaż na mapie** otwiera
-OpenStreetMap w przeglądarce i przekazuje współrzędne.
+czas ekspozycji i GPS.
+
+### Edycja EXIF i mapa w wersji 2.6.0
+
+W panelu właściwości w galerii lub na pełnym ekranie wybierz **Edytuj EXIF**.
+Dla JPEG i PNG możesz dodać lub zmienić autora, opis, prawa autorskie,
+datę wykonania i współrzędne GPS, także w zdjęciu bez wcześniejszego EXIF.
+Datę wpisz np. jako `2025-08-16 14:30:00`. Tekst jest zapisywany w UTF-8.
+Starsze czytniki obsługujące tylko ASCII mogą inaczej wyświetlać polskie znaki.
+WebP pozostaje w trybie odczytu.
+
+- **Pokaż na mapie** wyświetla marker na lokalnej mapie przeglądowej.
+  Suwak przybliża okolicę punktu. W trybie edycji kliknięcie wskazuje nowe
+  miejsce. Dokładne współrzędne wpisz w stopniach dziesiętnych, z przecinkiem
+  lub kropką. Dla południa i zachodu użyj wartości ujemnych.
+- Tylko przycisk **OpenStreetMap ↗** przekazuje współrzędne zewnętrznemu
+  serwisowi i otwiera szczegółową mapę w przeglądarce.
+- **Zapisz kopię…** wymaga nowej nazwy i tego samego rozszerzenia.
+  **Zapisz w oryginale** wymaga potwierdzenia. Program sprawdza, czy plik
+  nie zmienił się na dysku, i podmienia blok EXIF bez ponownej kompresji
+  obrazu. Bloki tekstowe PNG z danymi AI pozostają bez zmian.
+- **Wyczyść GPS** usuwa lokalizację EXIF po zapisaniu formularza. Inne
+  źródła lokalizacji, np. XMP, mogą nadal zawierać współrzędne. Edycja
+  pojedynczych pól nie jest funkcją anonimizacji całego pliku.
+
+Mapa korzysta z danych [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/)
+w domenie publicznej. Kontury [lądów](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_land.geojson)
+i [granic](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_admin_0_boundary_lines_land.geojson)
+w skali 1:110 mln są wbudowane w program.
 
 W **Ustawienia → Wygląd** można wyłączyć domyślne obracanie i odbijanie
 miniatur i zdjęć na pełnym ekranie według EXIF. Przeglądanie nie zmienia plików.

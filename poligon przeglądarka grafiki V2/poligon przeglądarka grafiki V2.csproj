@@ -8,11 +8,13 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <ApplicationIcon>img\73042biohazard_109537(1).ico</ApplicationIcon>
-    <Version>2.5.0</Version>
+    <Version>2.6.0</Version>
     <Deterministic>true</Deterministic>
   </PropertyGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Img\World.path" LogicalName="Poligon.World.path" />
+    <EmbeddedResource Include="Img\Borders.path" LogicalName="Poligon.Borders.path" />
     <None Remove="Config\default.ini" />
     <None Remove="Img\00041-3739771558.jpg" />
     <None Remove="Img\g1.png" />

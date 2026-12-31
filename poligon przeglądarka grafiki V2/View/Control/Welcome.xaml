@@ -54,6 +54,7 @@
             <TextBlock Text="{loc:Text Welcome.InLibraryBackupAndRepairChoose}"/>
             <TextBlock Style="{StaticResource Topic}" Text="{loc:Text UI.AiDataInPngFiles}"/>
             <TextBlock Text="{loc:Text Welcome.OpenPhotoPropertiesInTheGallery}"/>
+            <TextBlock TextWrapping="Wrap" Text="{loc:Text UI.ExWelcome}"/>
             <TextBlock Style="{StaticResource Topic}" Text="{loc:Text UI.FullScreenAndSlideshow}"/>
             <TextBlock Text="{loc:Text Welcome.EnterOpenPhotoF5StartSlideshow}"/>
             <TextBlock Text="{loc:Text Welcome.ChangePhotoIPropertiesExifAnd}"/>

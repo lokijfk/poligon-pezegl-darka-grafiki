@@ -25,6 +25,25 @@ public sealed class EditorToolsTests : TemporaryFolder
     }
 
     [TestMethod]
+    public void CropFollowsDominantAxisAndStopsAtImageEdges()
+    {
+        var path = At("crop.png");
+        SafeFiles.Save(Picture(160, 120), path);
+        var vm = new EditWindowViewModel(path) { CropMode = 3 };
+        Size view = new(80, 60);
+        Assert.AreEqual(new Int32Rect(0, 0, 160, 90), vm.PreviewSelection(new(0, 0), new(80, 1), view));
+        Assert.IsTrue(vm.Selection.IsEmpty);
+        vm.Select(new(80, 60), new(-20, 60), view);
+        Assert.AreEqual(new Int32Rect(0, 30, 160, 90), vm.Selection);
+        vm.CropMode = 1;
+        vm.Select(new(20, 10), new(20, 100), view);
+        Assert.AreEqual(new Int32Rect(40, 20, 100, 100), vm.Selection);
+        vm.CropMode = 0;
+        vm.Select(new(80, 60), new(-10, -10), view);
+        Assert.AreEqual(new Int32Rect(0, 0, 160, 120), vm.Selection);
+    }
+
+    [TestMethod]
     public void ColorSampleHistogramAndHistory()
     {
         var path = At("test.png");

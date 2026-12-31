@@ -1,7 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using poligon_pezeglądarka_grafiki.Model;
-using System.Diagnostics;
+using System.Windows;
 using System.IO;
 using System.Windows.Media.Imaging;
 
@@ -16,11 +16,15 @@ internal sealed partial class PhotoDetailsViewModel : ObservableObject
     public string StatusText => Info?.Status ?? Txt.Get("UI.Properties");
     public string FileText => Info?.File ?? Txt.Get("UI.ChoosePhoto");
     private int revision;
+    private string? current;
+    private bool CanEdit => current != null && Path.GetExtension(current).ToLowerInvariant() is ".jpg" or ".jpeg" or ".jpe" or ".jfif" or ".png" or ".apng";
 
     /// <summary>Pomija przelotne zaznaczenia i odrzuca spóźnione odpowiedzi.</summary>
     internal async Task SelectAsync(string? path)
     {
         int request = ++revision;
+        current = null;
+        EditExifCommand.NotifyCanExecuteChanged();
         Info = string.IsNullOrEmpty(path) ? null : new(Path.GetFileName(path), Txt.Get("Message.Reading"), "", null);
         OpenMapCommand.NotifyCanExecuteChanged();
         if (string.IsNullOrEmpty(path)) return;
@@ -35,6 +39,8 @@ internal sealed partial class PhotoDetailsViewModel : ObservableObject
         }
         if (request != revision) return;
         Info = result;
+        current = path;
+        EditExifCommand.NotifyCanExecuteChanged();
         OpenMapCommand.NotifyCanExecuteChanged();
     }
 
@@ -76,15 +82,28 @@ internal sealed partial class PhotoDetailsViewModel : ObservableObject
 
     private bool HasMap => Info?.Map != null;
 
-    /// <summary>Wysyła współrzędne do przeglądarki wyłącznie na żądanie użytkownika.</summary>
+    [RelayCommand(CanExecute = nameof(CanEdit))]
+    private Task EditExifAsync() => ShowMetadataAsync();
+
     [RelayCommand(CanExecute = nameof(HasMap))]
-    private void OpenMap()
+    private Task OpenMapAsync() => ShowMetadataAsync();
+
+    private async Task ShowMetadataAsync()
     {
-        if (Info?.Map is not string url) return;
-        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
-        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        if (current is not string path) return;
+        int request = revision;
+        var owner = Application.Current.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive) ?? Application.Current.MainWindow;
+        try
         {
-            new Services.DialogService().Show(new(Txt.Get("Message.CouldNotOpenMap"), ex.Message, error: true));
+            var source = await Task.Run(() => new ExifDocument(path));
+            if (request != revision || !owner.IsVisible) return;
+            var model = new ExifEditorViewModel(source);
+            var window = new View.ExifWindow(model) { Owner = owner };
+            if (window.ShowDialog() == true && model.Replaced && revision == request) await SelectAsync(path);
+        }
+        catch (Exception ex)
+        {
+            new Services.DialogService().Show(new(Txt.Get("UI.ExEdit"), ex.Message, error: true));
         }
     }
 }

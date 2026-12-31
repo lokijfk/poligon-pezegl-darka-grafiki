@@ -195,8 +195,12 @@ public sealed partial class EditWindowViewModel : ObservableObject
     /// <summary>Odwzorowuje prostokąt z podglądu na piksele aktualnego obrazu.</summary>
     internal void Select(Point from, Point to, Size size)
     {
-        if (Loaded) Selection = Constrain(ImageEdits.Selection(from, to, size, Current), from, to);
+        if (Loaded) Selection = PreviewSelection(from, to, size);
     }
+
+    /// <summary>Wyznacza podgląd bez odświeżania poleceń przy każdym ruchu myszy.</summary>
+    internal Int32Rect PreviewSelection(Point from, Point to, Size size) =>
+        Loaded ? Constrain(ImageEdits.Selection(from, to, size, Current), from, to) : Int32Rect.Empty;
 
     [RelayCommand(CanExecute = nameof(CanCrop))]
     private void Crop()

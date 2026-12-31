@@ -69,7 +69,7 @@ public sealed partial class EditWindowViewModel
     /// <summary>Utrzymuje punkt rozpoczęcia przeciągania także przy kadrowaniu od prawej lub od dołu.</summary>
     private Int32Rect Constrain(Int32Rect area, Point start, Point end)
     {
-        if (CropMode <= 0 || area.Width == 0 || area.Height == 0) return area;
+        if (CropMode <= 0 || (area.Width == 0 && area.Height == 0)) return area;
         (int x, int y) = CropMode switch { 1 => (1, 1), 2 => (4, 3), 3 => (16, 9), _ => (0, 0) };
         if (x == 0 && (!int.TryParse(RatioX, out x) || !int.TryParse(RatioY, out y) || x <= 0 || y <= 0))
         {
@@ -80,11 +80,17 @@ public sealed partial class EditWindowViewModel
         while (b != 0) (a, b) = (b, a % b);
         x /= a;
         y /= a;
-        int scale = Math.Min(area.Width / x, area.Height / y);
+        // Dłuższy ruch wyznacza rozmiar, a granice obrazu ograniczają obie osie.
+        int sx = end.X < start.X ? area.X + area.Width : area.X;
+        int sy = end.Y < start.Y ? area.Y + area.Height : area.Y;
+        bool left = area.Width == 0 ? sx > SourceWidth / 2 : end.X < start.X;
+        bool up = area.Height == 0 ? sy > SourceHeight / 2 : end.Y < start.Y;
+        int limit = Math.Min((left ? sx : SourceWidth - sx) / x, (up ? sy : SourceHeight - sy) / y);
+        double requested = Math.Max((double)area.Width / x, (double)area.Height / y);
+        int scale = Math.Min(limit, (int)Math.Round(requested, MidpointRounding.AwayFromZero));
         if (scale == 0) return Int32Rect.Empty;
         int w = scale * x, h = scale * y;
-        return new(area.X + (end.X < start.X ? area.Width - w : 0),
-            area.Y + (end.Y < start.Y ? area.Height - h : 0), w, h);
+        return new(left ? sx - w : sx, up ? sy - h : sy, w, h);
     }
 
     [RelayCommand]

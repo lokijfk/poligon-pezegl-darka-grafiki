@@ -84,9 +84,9 @@ W ustawieniach można wybrać pracę z bazą na dysku lub tylko w RAM.
 - 22. Wyostrzanie, rozmywanie, redukcja szumów, kadrowanie 1:1, 4:3, 16:9 i własne proporcje.
 - 23. Tekst, znaki wodne z plików PNG/JPEG, prostokąt i elipsa z regulacją krycia. Bezstratne obracanie zgodnych JPEG przez GDI+.
 
-## 2.6 – Metadane
+## 2.6.0 – Metadane
 
-24. Edycja EXIF i lokalizacja na mapie.
+24. Edycja daty, autora, opisu, praw autorskich i GPS w JPEG oraz PNG. Zapis kopii albo potwierdzona aktualizacja oryginału bez ponownej kompresji. Mapa offline z opcjonalnym przejściem do OpenStreetMap.
 
 ## 2.7 – Archiwa i dokumenty
 

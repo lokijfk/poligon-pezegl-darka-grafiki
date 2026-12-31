@@ -69,8 +69,18 @@
                     </UniformGrid>
                 </StackPanel>
             </Expander>
+            <Button DockPanel.Dock="Right" Command="{Binding EditExifCommand}" Content="{loc:Text UI.ExEdit}"
+                    Margin="8,0,0,0" VerticalAlignment="Center">
+                <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource MaterialDesignFlatButton}">
+                        <Style.Triggers>
+                            <Trigger Property="IsEnabled" Value="False"><Setter Property="Visibility" Value="Collapsed"/></Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+            </Button>
             <Button DockPanel.Dock="Right" Command="{Binding OpenMapCommand}" Content="{loc:Text UI.ShowOnMap}"
-                    Margin="12,0,0,0" VerticalAlignment="Center" ToolTip="{loc:Text UI.OpenCoordinatesInOpenstreetmap}">
+                    Margin="8,0,0,0" VerticalAlignment="Center" ToolTip="{loc:Text UI.ExMapHint}">
                 <Button.Style>
                     <Style TargetType="Button" BasedOn="{StaticResource MaterialDesignRaisedButton}">
                         <Style.Triggers>

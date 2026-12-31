@@ -1,7 +1,8 @@
 ﻿using poligon_pezeglądarka_grafiki.ViewModel;
 using System.ComponentModel;
 using System.Windows;
-using System.Windows.Controls;
+using System.Windows.Interop;
+using MaterialDesignThemes.Wpf;
 using System.Windows.Input;
 
 namespace poligon_pezeglądarka_grafiki.View;
@@ -23,7 +24,25 @@ public partial class EditWindow : Window
         };
     }
 
-    /// <summary>Rozpoczyna zaznaczanie również w kierunku od prawej do lewej.</summary>
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        ((HwndSource)PresentationSource.FromVisual(this)).AddHook(MainWindow.HookProc);
+    }
+
+    protected override void OnStateChanged(EventArgs e)
+    {
+        base.OnStateChanged(e);
+        if (SizeIcon != null) SizeIcon.Kind = WindowState == WindowState.Maximized
+            ? PackIconKind.WindowRestore : PackIconKind.WindowMaximize;
+    }
+
+    private void MinimizeEditor(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+    private void ToggleSize(object sender, RoutedEventArgs e) =>
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+    private void CloseEditor(object sender, RoutedEventArgs e) => Close();
+
+    /// <summary>Pobiera kolor spod prawego przycisku myszy.</summary>
     private void SampleColor(object sender, MouseButtonEventArgs e)
     {
         if (DataContext is EditWindowViewModel model)
@@ -38,18 +57,32 @@ public partial class EditWindow : Window
         MoveCrop(sender, e);
     }
 
-    /// <summary>Przekazuje aktualne granice do modelu.</summary>
+    /// <summary>Rysuje tylko podgląd, również po wyjechaniu poza obraz.</summary>
     private void MoveCrop(object sender, MouseEventArgs e)
     {
-        if (CropLayer.IsMouseCaptured && DataContext is EditWindowViewModel model)
-            model.Select(start, e.GetPosition(CropLayer), CropLayer.RenderSize);
+        if (!CropLayer.IsMouseCaptured || DataContext is not EditWindowViewModel model) return;
+        var end = e.GetPosition(CropLayer);
+        if (model.CropMode == 0)
+            CropLayer.ShowFrame(Rect.Intersect(new Rect(start, end), new Rect(CropLayer.RenderSize)));
+        else
+            DrawSelection(model, model.PreviewSelection(start, end, CropLayer.RenderSize));
     }
 
     /// <summary>Kończy zaznaczanie także poza zdjęciem.</summary>
     private void EndCrop(object sender, MouseButtonEventArgs e)
     {
-        MoveCrop(sender, e);
-        CropLayer.ReleaseMouseCapture();
+        if (!CropLayer.IsMouseCaptured) return;
+        try
+        {
+            if (DataContext is EditWindowViewModel model)
+                model.Select(start, e.GetPosition(CropLayer), CropLayer.RenderSize);
+        }
+        finally { CropLayer.ReleaseMouseCapture(); }
+    }
+
+    private void RestoreCrop(object sender, MouseEventArgs e)
+    {
+        if (DataContext is EditWindowViewModel model) DrawSelection(model, model.Selection);
     }
 
     /// <summary>Dopasowuje obrys do pełnych pikseli oryginału.</summary>
@@ -57,16 +90,19 @@ public partial class EditWindow : Window
     {
         if (e.PropertyName is not (nameof(EditWindowViewModel.Selection) or nameof(EditWindowViewModel.Image))
             || sender is not EditWindowViewModel model) return;
-        var rect = model.Selection;
-        CropBox.Visibility = rect.Width > 0 && rect.Height > 0 ? Visibility.Visible : Visibility.Hidden;
-        if (CropBox.Visibility != Visibility.Visible || model.Image == null) return;
+        DrawSelection(model, model.Selection);
+    }
+
+    private void DrawSelection(EditWindowViewModel model, Int32Rect rect)
+    {
+        if (rect.IsEmpty || model.Image == null)
+        {
+            CropLayer.ShowFrame(Rect.Empty);
+            return;
+        }
         double x = (double)model.Image.PixelWidth / model.SourceWidth;
         double y = (double)model.Image.PixelHeight / model.SourceHeight;
-        Canvas.SetLeft(CropBox, rect.X * x);
-        Canvas.SetTop(CropBox, rect.Y * y);
-        CropBox.Width = rect.Width * x;
-        CropBox.Height = rect.Height * y;
-        CropBox.StrokeThickness = model.Image.PixelWidth / 600.0;
+        CropLayer.ShowFrame(new Rect(rect.X * x, rect.Y * y, rect.Width * x, rect.Height * y));
     }
 
     /// <summary>Chroni niezapisane zmiany również po anulowaniu zapisu.</summary>

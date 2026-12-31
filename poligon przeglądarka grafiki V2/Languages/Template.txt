@@ -629,6 +629,50 @@ WscriptShellIsMissing=
 YouAreUpToDate=
 
 [UI]
+# Edit EXIF
+ExEdit=
+# Author
+ExAuthor=
+# Copyright
+ExRights=
+# Photo description
+ExDescription=
+# Date taken (YYYY-MM-DD HH:MM:SS)
+ExDate=
+# Save a copy…
+ExCopy=
+# Update original
+ExReplace=
+# Replace EXIF in “{0}”? The editor cannot undo this change.
+ExConfirm=
+# JPEG and PNG are saved without recompression. Clearing EXIF coordinates does not remove locations in other sources such as XMP.
+ExAbout=
+# Map zoom
+ExZoom=
+# Offline overview. Click to set a point or enter exact coordinates.
+ExMapHint=
+# Latitude (−90…90)
+ExLat=
+# Longitude (−180…180)
+ExLon=
+# Clear GPS
+ExClear=
+# Opening OpenStreetMap in your browser shares the coordinates with the service.
+ExPrivacy=
+# Shorten the text to 1023 UTF-8 bytes.
+ExTooLong=
+# Enter a valid date and time, e.g. 2025-08-16 14:30:00.
+ExBadDate=
+# Enter both coordinates within range or clear both.
+ExBadGps=
+# The file has changed. Reopen the EXIF editor.
+ExChanged=
+# Choose a new name with the original extension.
+ExNewName=
+# No changes made.
+ExUnchanged=
+# In photo properties choose Edit EXIF to change the description, date or GPS. Show on map works offline.
+ExWelcome=
 # RGB histogram and picker
 EdHistogram=
 # Right-click the image to sample a color. Click a value to copy it.
@@ -1118,6 +1162,10 @@ ManageAlbums=
 # Manual
 Manual=
 # Maximize or restore
+EdTools=
+EdFlipH=
+EdFlipV=
+MinimizeEditor=
 MaximizeOrRestore=
 # Minimum
 Minimum=

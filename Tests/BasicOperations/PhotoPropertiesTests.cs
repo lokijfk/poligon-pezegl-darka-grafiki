@@ -93,6 +93,72 @@ public sealed class PhotoPropertiesTests : TemporaryFolder
     }
 
     [TestMethod]
+    public void ExifEditKeepsCameraOrientationAndImageData()
+    {
+        string path = Sample(6, true);
+        var source = File.ReadAllBytes(path);
+        var document = new ExifDocument(path);
+        Assert.AreEqual(new GeoPoint(-12.5, -42.25), document.Fields.Location);
+        var fields = new ExifFields("Łukasz", "Gdańsk – morze", "© Autor", "2025:03:10 12:34:56", new GeoPoint(54.35, 18.6466));
+        string copy = At("copy.jpg");
+        document.Save(copy, fields);
+        CollectionAssert.AreEqual(source, File.ReadAllBytes(path));
+        var saved = new ExifDocument(copy);
+        Assert.AreEqual(fields.Author, saved.Fields.Author);
+        Assert.AreEqual(fields.Description, saved.Fields.Description);
+        Assert.AreEqual(fields.Taken, saved.Fields.Taken);
+        Assert.AreEqual(6, ExifBlock.Read(copy)!.Orientation);
+        var details = PhotoDetailsViewModel.Read(copy);
+        StringAssert.Contains(details.Fields, "ISO 400");
+        StringAssert.Contains(details.Fields, "Poligon V2");
+        StringAssert.Contains(details.Map!, "mlat=54.350000&mlon=18.646600");
+        var edited = File.ReadAllBytes(copy);
+        byte[] sos = [255, 218];
+        CollectionAssert.AreEqual(source[source.AsSpan().IndexOf(sos)..], edited[edited.AsSpan().IndexOf(sos)..]);
+        saved.Save(copy, saved.Fields with { Location = null });
+        Assert.IsNull(PhotoDetailsViewModel.Read(copy).Map);
+        Assert.AreEqual(6, ExifBlock.Read(copy)!.Orientation);
+        Assert.ThrowsExactly<IOException>(() => saved.Save(copy, fields));
+    }
+
+    [TestMethod]
+    public void ExifEditValidatesDateAndLocation()
+    {
+        var vm = new ExifEditorViewModel(new ExifDocument(Sample(1)));
+        vm.Latitude = "-90,0";
+        vm.Longitude = "180";
+        Assert.AreEqual(new GeoPoint(-90, 180), vm.Validate().Location);
+        foreach (var invalid in new[] { "90.1", "NaN", "", "abc" })
+        {
+            vm.Latitude = invalid;
+            Assert.ThrowsExactly<InvalidDataException>(() => vm.Validate());
+        }
+        vm.ClearGpsCommand.Execute(null);
+        vm.Taken = "2024-02-29 12:00:00";
+        Assert.AreEqual("2024:02:29 12:00:00", vm.Validate().Taken);
+        vm.Taken = "2025-02-29 12:00:00";
+        Assert.ThrowsExactly<InvalidDataException>(() => vm.Validate());
+    }
+
+    [TestMethod]
+    public void ExifEditAddsPngMetadataAndRejectsDamage()
+    {
+        string file = At("sample.png");
+        SafeFiles.Save(BitmapSource.Create(1, 1, 96, 96, PixelFormats.Bgra32, null, new byte[4], 4), file);
+        var png = File.ReadAllBytes(file);
+        var doc = new ExifDocument(file);
+        doc.Save(file, new("日本語", Location: new GeoPoint(0, 0)));
+        var edited = File.ReadAllBytes(file);
+        CollectionAssert.AreEqual(png[33..], edited[^(png.Length - 33)..]);
+        Assert.AreEqual("日本語", new ExifDocument(file).Fields.Author);
+        Assert.AreEqual(new GeoPoint(0, 0), new ExifDocument(file).Fields.Location);
+        edited[50] ^= 1;
+        File.WriteAllBytes(file, edited);
+        Assert.ThrowsExactly<InvalidDataException>(() => new ExifDocument(file));
+        CollectionAssert.AreEqual(edited, File.ReadAllBytes(file));
+    }
+
+    [TestMethod]
     public void CameraExposureAndSouthernWesternCoordinates()
     {
         var details = PhotoDetailsViewModel.Read(Sample(6, true));

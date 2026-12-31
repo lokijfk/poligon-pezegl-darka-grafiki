@@ -116,6 +116,23 @@ internal static class Program
         window.Show();
         window.UpdateLayout();
         var ratios = (System.Windows.Controls.ComboBox)window.FindName("Ratios");
+        Check(window.WindowStyle == WindowStyle.None && System.Windows.Shell.WindowChrome.GetWindowChrome(window) != null
+            && window.FindName("SizeIcon") != null, "belka edytora zgodna z motywem aplikacji");
+        window.WindowState = WindowState.Normal;
+        window.UpdateLayout();
+        var layer = (FrameworkElement)window.FindName("CropLayer");
+        Check(layer.ActualWidth == 160 && layer.ActualHeight == 120, "współrzędne kadru po przywróceniu okna");
+        var toggle = (System.Windows.Controls.CheckBox)window.FindName("ToolsToggle");
+        var panel = (FrameworkElement)window.FindName("ToolsPanel");
+        Check(!panel.IsVisible && ratios.IsVisible, "pasek kadrowania dostępny bez panelu");
+        toggle.IsChecked = true;
+        window.UpdateLayout();
+        Check(panel.IsVisible && layer.IsVisible, "otwieranie narzędzi obok podglądu");
+        toggle.IsChecked = false;
+        window.UpdateLayout();
+        Check(!panel.IsVisible, "zamykanie panelu narzędzi");
+        window.WindowState = WindowState.Maximized;
+        window.UpdateLayout();
         ratios.SelectedIndex = 3;
         vm.Select(new(0, 0), new(160, 120), new(160, 120));
         Check(vm.Selection.Height == 90 && vm.Selection.Width == 160, "proporcje 16:9 w oknie edytora");
@@ -691,6 +708,26 @@ internal static class Program
         var aiPreview = (FrameworkElement)details.FindName("AiPreview");
         await WaitFor(() => negativePanel.IsVisible && aiPreview.ActualHeight > 0);
         Check(details.Model.Info?.Ai?.Negative?.Text == "mgła", "prompt negatywny obok głównego");
+        Check(details.Model.EditExifCommand.CanExecute(null), "edycja EXIF dostępna dla PNG bez metadanych");
+        var document = new ExifDocument(details.PhotoPath!);
+        var gpsModel = new ExifEditorViewModel(document);
+        var gpsWindow = new ExifWindow(gpsModel) { Owner = window };
+        gpsWindow.Show();
+        try
+        {
+            gpsModel.Pick(new GeoPoint(52.23, 21.01));
+            gpsWindow.UpdateLayout();
+            await gpsWindow.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            Check(gpsWindow.FindName("World") is WorldMap { ActualWidth: > 0, Location: GeoPoint } &&
+                gpsModel.BrowserCommand.CanExecute(null), "lokalna mapa i punkt GPS");
+            string copy = Path.Combine(Path.GetDirectoryName(((App)Application.Current).LibraryPath)!, "exif-ai.png");
+            document.Save(copy, gpsModel.Validate());
+            var combined = PhotoDetailsViewModel.Read(copy);
+            Check(combined.Ai?.Negative?.Text == "mgła" && combined.Map!.Contains("52.230000"), "zapis GPS zachowuje prompt AI");
+            gpsModel.ClearGpsCommand.Execute(null);
+            Check(!gpsModel.BrowserCommand.CanExecute(null), "wyczyszczenie GPS wyłącza przekazanie położenia");
+        }
+        finally { gpsWindow.Close(); }
         var grip = (System.Windows.Controls.Primitives.Thumb)details.FindName("AiGrip");
         grip.RaiseEvent(new System.Windows.Controls.Primitives.DragDeltaEventArgs(0, -50)
             { RoutedEvent = System.Windows.Controls.Primitives.Thumb.DragDeltaEvent });

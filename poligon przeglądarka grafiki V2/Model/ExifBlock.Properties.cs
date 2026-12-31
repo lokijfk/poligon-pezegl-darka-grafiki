@@ -86,10 +86,12 @@ internal sealed partial class ExifBlock
             if (Fraction(exif, 0x829A) is double time && time > 0)
                 rows.Add(time < 0.1 ? $"1/{1 / time:0.##} s" : $"{time:0.####} s");
         }
-        int gps = checked((int)Value(first, 0x8825));
-        if (gps == 0 || Coordinate(gps, 2, "N", "S", 90) is not double lat ||
-            Coordinate(gps, 4, "E", "W", 180) is not double lon) return null;
-        rows.Add(FormattableString.Invariant($"GPS: {lat:F6}, {lon:F6}"));
-        return FormattableString.Invariant($"https://www.openstreetmap.org/?mlat={lat:F6}&mlon={lon:F6}#map=16/{lat:F6}/{lon:F6}");
+        var fields = Metadata();
+        if (fields.Author.Length > 0) rows.Add(Txt.Get("UI.ExAuthor") + " · " + fields.Author);
+        if (fields.Description.Length > 0) rows.Add(fields.Description);
+        if (fields.Rights.Length > 0) rows.Add("© " + fields.Rights);
+        if (fields.Location is not { } point) return null;
+        rows.Add(FormattableString.Invariant($"GPS: {point.Lat:F6}, {point.Lon:F6}"));
+        return point.Url;
     }
 }
