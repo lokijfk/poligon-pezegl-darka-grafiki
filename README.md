@@ -62,10 +62,10 @@ rozpakuj ręcznie **cały ZIP**. Starszy aktualizator pomija folder języków.
   ręczny wybór kolorów tła, tekstu, paneli i akcentów tam, gdzie pozwalają
   na to kontrolki. Uwzględnić podgląd zmian i przywracanie domyślnej palety.
 
-## Wydanie 2.2.1 dla Windows x64
+## Wydanie 2.2.2 dla Windows x64
 
 1. Zainstaluj [Microsoft .NET Desktop Runtime 10 dla Windows x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0).
-2. Pobierz [Poligon-V2.2.1-win-x64.zip](https://github.com/lokijfk/poligon-pezegl-darka-grafiki/releases/download/v2.2.1/Poligon-V2.2.1-win-x64.zip).
+2. Pobierz [Poligon-V2.2.2-win-x64.zip](https://github.com/lokijfk/poligon-pezegl-darka-grafiki/releases/download/v2.2.2/Poligon-V2.2.2-win-x64.zip).
 3. Rozpakuj całe archiwum do osobnego folderu i uruchom `poligon przeglądarka grafiki V2.exe`.
 
 Możesz korzystać z rozpakowanej aplikacji albo wybrać **Ustawienia → Instalacja
