@@ -319,7 +319,10 @@ YouAreUpToDate=Używasz aktualnej wersji.
 
 [UI]
 ThumbCache=Pamięć podręczna miniaturek
-CacheEnabled=Zapisuj miniatury na dysku
+CacheModeDisk=Z bazą na dysku
+CacheDiskDetails=Szybsze kolejne otwieranie katalogów. Pierwsze wczytanie może potrwać dłużej.
+CacheModeMemory=Bez bazy
+CacheMemoryDetails=Miniatury pozostają tylko w RAM. Ponowne otwieranie katalogów może być wolniejsze.
 CacheEvict=Po osiągnięciu limitu usuwaj najstarsze miniatury
 CacheMissing=Usuwaj miniatury brakujących plików lokalnych
 CacheLimit=Limit (MiB)

@@ -319,7 +319,10 @@ YouAreUpToDate=最新バージョンです。
 
 [UI]
 ThumbCache=サムネイルキャッシュ
-CacheEnabled=サムネイルをディスクに保存
+CacheModeDisk=ディスクキャッシュを使用
+CacheDiskDetails=次回からフォルダーを高速に開けます。初回は時間がかかる場合があります。
+CacheModeMemory=ディスクキャッシュを使用しない
+CacheMemoryDetails=サムネイルをメモリ内だけに保持します。次回の読み込みに時間がかかる場合があります。
 CacheEvict=上限に達したら古い順に削除
 CacheMissing=存在しないローカルファイルのサムネイルを削除
 CacheLimit=上限 (MiB)

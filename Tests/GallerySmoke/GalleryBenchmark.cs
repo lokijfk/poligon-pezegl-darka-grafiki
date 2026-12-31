@@ -131,7 +131,7 @@ internal static class GalleryBenchmark
         int retained = vm.Photos.Count(Ready);
         Console.WriteLine($"Miniatury w pamięci: {retained}");
         if (vm.Lock != Marker.End || vm.Photos.DistinctBy(p => p.Path).Count() != Count ||
-            retained > 200 || Ready(vm.Photos[0]))
+            retained > ThumbnailCache.Capacity || Ready(vm.Photos[0]))
             throw new Exception("Błąd weryfikacji miniatur");
         foreach (int i in new[] { Count - 1, 0, Count / 2 })
         {

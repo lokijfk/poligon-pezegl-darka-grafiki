@@ -319,7 +319,10 @@ YouAreUpToDate=You are up to date.
 
 [UI]
 ThumbCache=Thumbnail cache
-CacheEnabled=Save thumbnails on disk
+CacheModeDisk=With disk cache
+CacheDiskDetails=Reopen folders faster. The first load may take longer.
+CacheModeMemory=Without disk cache
+CacheMemoryDetails=Keep thumbnails in RAM only. Reopening folders may be slower.
 CacheEvict=Remove oldest thumbnails when full
 CacheMissing=Remove thumbnails of missing local files
 CacheLimit=Limit (MiB)

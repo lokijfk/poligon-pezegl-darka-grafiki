@@ -62,6 +62,22 @@ W każdym przebiegu pozostało 200 miniatur w RAM. Dla porównania osobny test
 Pomiary są pojedyncze, bez opróżniania pamięci plików Windows. W innej próbie
 tworzenie bazy trwało 23,469 s. Nie zakładamy przyspieszenia pierwszego odczytu.
 
+### Pomiary 2.4.1 – pamięć galerii
+
+Porównanie z 2.4.0 na tych samych 10 000 plików w sześciu oddzielnych procesach Release.
+Każda wersja utworzyła własną bazę. Obie odczytały 10 000 z 10 000 miniatur po restarcie.
+
+| Tryb | Szczyt RAM 2.4.0 | Szczyt RAM 2.4.1 | Czas 2.4.0 | Czas 2.4.1 |
+|---|---:|---:|---:|---:|
+| Bez bazy | 336 MiB | 323 MiB | 26,487 s | 17,979 s |
+| Tworzenie bazy | 357 MiB | 334 MiB | 22,175 s | 23,874 s |
+| Gotowa baza | 363 MiB | 349 MiB | 7,528 s | 8,714 s |
+
+W RAM pozostało 128 zamiast 200 miniatur. Pomiary czasu dotyczą pojedynczych
+przebiegów bez czyszczenia systemowej pamięci plików. Przy gotowej bazie mediana
+czasu kolejnej setki wzrosła z 76 do 78 ms. Pierwsze 100 zajęło 339 i 530 ms.
+W ustawieniach można wybrać pracę z bazą na dysku lub tylko w RAM.
+
 ## 2.5 – Edytor
 
 - 21a. Histogram i korekcja kolorów, próbnik RGB/HEX z kopiowaniem.

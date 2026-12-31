@@ -183,9 +183,15 @@ bez zmian. Widoczność w galerii jest niezależna od skojarzeń w Windows.
   wykluczenia, wygląd, widok i sortowanie. Zachowuje listę przeglądanych
   katalogów, rozmiar i położenie okna oraz informacje o instalacji.
 
-## Pamięć podręczna miniaturek – 2.4.0
+## Pamięć podręczna miniaturek – 2.4.1
 
-W **Ustawienia → Pamięć podręczna miniaturek** wybierz zasady i kliknij **Zastosuj**.
+W **Ustawienia → Pamięć podręczna miniaturek** wybierz tryb i kliknij **Zastosuj**.
+
+- **Z bazą na dysku** przyspiesza ponowne otwieranie katalogów po restarcie.
+- **Bez bazy** tworzy miniatury ze zdjęć w miarę potrzeb. Nie korzysta z bazy przy przeglądaniu i nie zapisuje nowych podglądów na dysku.
+
+Oba tryby korzystają z bufora RAM. Jego docelowy limit to 128 miniatur lub 28 MiB.
+Widoczne miniatury i sąsiednie wiersze mają pierwszeństwo, więc duże okno może przekroczyć limit.
 Domyślnie program zachowuje miniatury na dysku do 90 dni od użycia, z limitem
 2048 MiB. Pierwsze otwarcie może potrwać dłużej, ponieważ program przygotowuje
 bazę. Przy kolejnych otwarciach sprawdza ścieżkę, rozmiar, czas modyfikacji
@@ -201,7 +207,7 @@ rozmiaru i czasu modyfikacji może wymagać ręcznego wyczyszczenia pamięci.
   prowadzi do `%LOCALAPPDATA%\Poligon\GrafikaV2\ThumbnailCache`.
 - Baza SQLite zawiera pełne ścieżki i podglądy, które mogą pozostać po
   usunięciu zdjęć. Aby zaprzestać zapisu i usunąć dotychczasowe wpisy,
-  wyłącz opcję, kliknij **Zastosuj**, następnie **Wyczyść pamięć**.
+  wybierz **Bez bazy**, kliknij **Zastosuj**, następnie **Wyczyść pamięć**.
   Czyszczenie pozostawia pustą bazę. Zdjęcia, oceny, tagi i albumy są bezpieczne.
 
 ## Biblioteka zdjęć

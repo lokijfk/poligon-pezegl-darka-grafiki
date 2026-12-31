@@ -80,7 +80,14 @@
                 <TextBlock Text="{Binding Preferences.FilterStatus}" TextWrapping="Wrap" Margin="16,0,0,6" FontWeight="SemiBold"/>
                 <Expander x:Name="CachePanel" Header="{loc:Text UI.ThumbCache}">
                     <StackPanel DataContext="{Binding Preferences}" Margin="8">
-                        <CheckBox Content="{loc:Text UI.CacheEnabled}" IsChecked="{Binding CacheEnabled}"/>
+                        <RadioButton x:Name="WithCache" GroupName="ThumbnailMode" IsChecked="{Binding CacheEnabled, Mode=TwoWay}" Margin="0,4">
+                            <TextBlock Text="{loc:Text UI.CacheModeDisk}" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                        </RadioButton>
+                        <TextBlock Text="{loc:Text UI.CacheDiskDetails}" Margin="26,0,0,8" TextWrapping="Wrap"/>
+                        <RadioButton x:Name="WithoutCache" GroupName="ThumbnailMode" IsChecked="{Binding WithoutCache, Mode=TwoWay}" Margin="0,4">
+                            <TextBlock Text="{loc:Text UI.CacheModeMemory}" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                        </RadioButton>
+                        <TextBlock Text="{loc:Text UI.CacheMemoryDetails}" Margin="26,0,0,8" TextWrapping="Wrap"/>
                         <StackPanel IsEnabled="{Binding CacheEnabled}">
                             <CheckBox Content="{loc:Text UI.CacheEvict}" IsChecked="{Binding CacheEvict}"/>
                             <CheckBox Content="{loc:Text UI.CacheMissing}" IsChecked="{Binding CacheMissing}"/>

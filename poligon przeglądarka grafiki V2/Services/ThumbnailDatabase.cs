@@ -62,13 +62,13 @@ internal sealed class ThumbnailDatabase : IDisposable
     internal sealed class Query : IDisposable
     {
         private IntPtr handle;
-        internal Query(IntPtr db, string sql, string? path, byte[]? pixels)
+        internal Query(IntPtr db, string sql, string? path, ThumbnailBuffer? pixels)
         {
             try
             {
                 Check(sqlite3_prepare16_v2(db, sql, -1, out handle, IntPtr.Zero));
                 if (path != null) Check(sqlite3_bind_text16(handle, 1, path, -1, new IntPtr(-1)));
-                if (pixels != null) Check(sqlite3_bind_blob(handle, 2, pixels, pixels.Length, new IntPtr(-1)));
+                if (pixels != null) Check(sqlite3_bind_blob(handle, 2, pixels.Data, pixels.Length, new IntPtr(-1)));
             }
             catch { Dispose(); throw; }
         }
@@ -82,15 +82,13 @@ internal sealed class ThumbnailDatabase : IDisposable
 
         internal long Number(int i) => sqlite3_column_int64(handle, i);
         internal string Text(int i) => Marshal.PtrToStringUni(sqlite3_column_text16(handle, i)) ?? "";
-        internal byte[] Bytes(int i)
+        internal void ReadBytes(int i, ThumbnailBuffer buffer)
         {
             int length = sqlite3_column_bytes(handle, i);
             if (length is <= 0 or > 4194304) throw new InvalidDataException();
-            var bytes = new byte[length];
             var source = sqlite3_column_blob(handle, i);
             if (source == IntPtr.Zero) throw new InvalidDataException();
-            Marshal.Copy(source, bytes, 0, length);
-            return bytes;
+            buffer.Read(source, length);
         }
 
         public void Dispose()
@@ -101,7 +99,7 @@ internal sealed class ThumbnailDatabase : IDisposable
     }
 
     internal Query Read(string sql, string? path = null) => new(db, sql, path, null);
-    internal long Execute(string sql, string? path = null, byte[]? pixels = null)
+    internal long Execute(string sql, string? path = null, ThumbnailBuffer? pixels = null)
     {
         using var query = new Query(db, sql, path, pixels);
         return query.Next() ? query.Number(0) : 0;

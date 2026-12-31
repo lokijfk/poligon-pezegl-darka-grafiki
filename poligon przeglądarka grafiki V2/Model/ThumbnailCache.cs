@@ -9,9 +9,9 @@ namespace poligon_pezeglądarka_grafiki.Model;
 internal sealed class ThumbnailCache(ImageSource placeholder)
 {
     /// <summary>Docelowy limit liczby miniatur.</summary>
-    private const int Capacity = 200;
+    internal const int Capacity = 128;
     /// <summary>Docelowy limit pamięci w bajtach.</summary>
-    private const long ByteLimit = 48L * 1024 * 1024;
+    private const long ByteLimit = 28L * 1024 * 1024;
     /// <summary>Zdjęcia uporządkowane od najdawniej używanych.</summary>
     private readonly LinkedList<Photo> recent = new();
     /// <summary>Indeks węzłów umożliwiający zmianę kolejności bez przeszukiwania listy.</summary>

@@ -117,7 +117,7 @@ internal sealed class DiskThumbnails(string folder) : IDisposable
     /// <summary>Odczyt nie wymaga ponownego analizowania EXIF ani dekodowania pełnego zdjęcia.</summary>
     internal (BitmapSource Image, bool HasExif)? Find(Key key)
     {
-        byte[]? data = null;
+        using var data = new ThumbnailBuffer();
         bool exif = false;
         if (!Enabled || !Access(db =>
         {
@@ -130,14 +130,14 @@ internal sealed class DiskThumbnails(string folder) : IDisposable
                 used = query.Number(1);
                 if (used < DateTime.UtcNow.AddDays(-policy.Days).Ticks) return;
                 exif = query.Number(2) != 0;
-                data = query.Bytes(3);
+                query.ReadBytes(3, data);
             }
             if (used < DateTime.UtcNow.AddMinutes(-1).Ticks)
                 db.Execute($"UPDATE thumbs SET used={DateTime.UtcNow.Ticks} WHERE rowid={row} AND used={used}");
-        }) || data == null) return null;
+        }) || data.Length == 0) return null;
         try
         {
-            using var input = new MemoryStream(data);
+            using var input = new MemoryStream(data.Data, 0, data.Length, writable: false);
             using var reader = new BinaryReader(input);
             int w = reader.ReadInt32(), h = reader.ReadInt32();
             double dx = reader.ReadDouble(), dy = reader.ReadDouble();
@@ -149,9 +149,8 @@ internal sealed class DiskThumbnails(string folder) : IDisposable
             compressed.ReadExactly(pixels);
             if (compressed.ReadByte() != -1) return null;
             Predict(pixels, w * 4, true);
-            var image = new WriteableBitmap(w, h, dx, dy, PixelFormats.Bgra32, null);
             System.Runtime.InteropServices.MemoryMarshal.TryGetArray((ReadOnlyMemory<byte>)buffer.Memory, out var array);
-            image.WritePixels(new System.Windows.Int32Rect(0, 0, w, h), array.Array!, w * 4, array.Offset);
+            var image = BitmapSource.Create(w, h, dx, dy, PixelFormats.Bgra32, null, array.Array!, w * 4);
             image.Freeze();
             Interlocked.Increment(ref hits);
             return (image, exif);
@@ -196,14 +195,15 @@ internal sealed class DiskThumbnails(string folder) : IDisposable
             new FormatConvertedBitmap(image, PixelFormats.Bgra32, null, 0).CopyPixels(array.Array!, w * 4, array.Offset);
             var pixels = buffer.Memory.Span[..length];
             Predict(pixels, w * 4, false);
-            using var output = new MemoryStream();
+            using var bytes = new ThumbnailBuffer();
+            using var output = bytes.Start(length);
             using var writer = new BinaryWriter(output);
             writer.Write(w);
             writer.Write(h);
             writer.Write(image.DpiX);
             writer.Write(image.DpiY);
             using (var compressed = new ZLibStream(output, CompressionLevel.Fastest, true)) compressed.Write(pixels);
-            var bytes = output.ToArray();
+            bytes.Finish(output);
             Access(db =>
             {
                 if (Generation != key.Generation || !Trim(db, bytes.Length + 32768)) return;

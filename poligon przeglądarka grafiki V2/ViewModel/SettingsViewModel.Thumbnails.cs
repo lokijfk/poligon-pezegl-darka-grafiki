@@ -10,7 +10,13 @@ public sealed partial class SettingsViewModel
 {
     public int[] CacheLimits { get; } = [256, 512, 1024, 2048, 4096, 8192];
     public int[] CachePeriods { get; } = [7, 30, 90, 180, 365];
-    [ObservableProperty] private bool cacheEnabled;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(WithoutCache))]
+    private bool cacheEnabled;
+    public bool WithoutCache
+    {
+        get => !CacheEnabled;
+        set { if (value) CacheEnabled = false; }
+    }
     [ObservableProperty] private bool cacheEvict;
     [ObservableProperty] private bool cacheMissing;
     [ObservableProperty] private int cacheLimit;

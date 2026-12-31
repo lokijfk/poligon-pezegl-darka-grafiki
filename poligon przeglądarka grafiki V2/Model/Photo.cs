@@ -72,7 +72,7 @@ public partial class Photo : ObservableObject, IDisposable
         //_streamSource = new FileStream(path, FileMode.Open, FileAccess.Read);
         //_source = new Uri(path);       
         Name = System.IO.Path.GetFileName(path);
-        Image = PhotoHelper.CreateEmtpyBitmapSource();
+        Image = Placeholder;
         Extension = System.IO.Path.GetExtension(path);
     }
     
@@ -95,6 +95,16 @@ public partial class Photo : ObservableObject, IDisposable
     private int loadVersion;
     /// <summary>Pamięć miniatur przypisana do sesji zdjęcia.</summary>
     internal ThumbnailCache? Cache { get; set; }
+
+    /// <summary>Jedna przezroczysta bitmapa dla wszystkich oczekujących zdjęć, również na innych wątkach.</summary>
+    private static readonly BitmapSource Placeholder = CreatePlaceholder();
+
+    private static BitmapSource CreatePlaceholder()
+    {
+        var image = PhotoHelper.CreateEmtpyBitmapSource();
+        image.Freeze();
+        return image;
+    }
     /// <summary>Informuje, że miniaturę usunięto z pamięci i można ją odtworzyć.</summary>
     internal bool WasEvicted { get; set; }
     /// <summary>Stosunek szerokości do wysokości zachowany po zwolnieniu miniatury.</summary>

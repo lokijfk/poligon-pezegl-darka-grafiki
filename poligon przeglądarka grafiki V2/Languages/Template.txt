@@ -631,8 +631,14 @@ YouAreUpToDate=
 [UI]
 # Thumbnail cache
 ThumbCache=
-# Save thumbnails on disk
-CacheEnabled=
+# With disk cache
+CacheModeDisk=
+# Reopen folders faster. The first load may take longer.
+CacheDiskDetails=
+# Without disk cache
+CacheModeMemory=
+# Keep thumbnails in RAM only. Reopening folders may be slower.
+CacheMemoryDetails=
 # Remove oldest thumbnails when full
 CacheEvict=
 # Remove thumbnails of missing local files

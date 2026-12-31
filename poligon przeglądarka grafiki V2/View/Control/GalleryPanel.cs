@@ -15,6 +15,7 @@ public sealed class GalleryPanel : VirtualizingPanel, IScrollInfo
 {
     /// <summary>Prostokąty wszystkich wczytanych zdjęć w układzie panelu.</summary>
     private Rect[] bounds = [];
+    private int layoutCount;
     /// <summary>Indeks pierwszego utworzonego kontenera.</summary>
     private int first;
     /// <summary>Wysokość używana do wyliczenia układu.</summary>
@@ -27,7 +28,10 @@ public sealed class GalleryPanel : VirtualizingPanel, IScrollInfo
     {
         double x = 0, y = 0;
         double row = height + captionHeight + 8;
-        bounds = new Rect[items.Count];
+        // Zachowaj bufor geometrii między kolejnymi partiami zdjęć.
+        if (bounds.Length < items.Count || bounds.Length > Math.Max(512, items.Count * 4))
+            bounds = new Rect[Math.Max(items.Count, bounds.Length < items.Count ? bounds.Length * 2 : 0)];
+        layoutCount = items.Count;
         for (int i = 0; i < items.Count; i++)
         {
             double aspect = ((Photo)items[i]).ThumbnailAspect;
@@ -50,7 +54,7 @@ public sealed class GalleryPanel : VirtualizingPanel, IScrollInfo
         if (owner?.DataContext is not MainWindowViewModel vm ||
             !double.IsFinite(size.Width) || !double.IsFinite(size.Height)) return new Size();
         double nextCaptionHeight = !vm.Writings ? 0 : vm.Preferences.SingleLineCaptions ? 28 : 80;
-        bool layout = bounds.Length != owner.Items.Count || ViewportWidth != size.Width ||
+        bool layout = layoutCount != owner.Items.Count || ViewportWidth != size.Width ||
             height != vm.ThumbnailHeight || captionHeight != nextCaptionHeight || owner.Items.Count <= 100;
         ViewportWidth = size.Width;
         ViewportHeight = size.Height;
@@ -61,9 +65,9 @@ public sealed class GalleryPanel : VirtualizingPanel, IScrollInfo
         ScrollOwner?.InvalidateScrollInfo();
 
         int start = 0;
-        while (start < bounds.Length && bounds[start].Bottom < VerticalOffset - height - 88) start++;
+        while (start < layoutCount && bounds[start].Bottom < VerticalOffset - height - 88) start++;
         int end = start;
-        while (end < bounds.Length && bounds[end].Top <= VerticalOffset + ViewportHeight + height + 88) end++;
+        while (end < layoutCount && bounds[end].Top <= VerticalOffset + ViewportHeight + height + 88) end++;
         vm.Thumbnails?.SetViewport(Enumerable.Range(start, end - start).Select(i => (Photo)owner.Items[i]));
         Realize(start, end);
         return size;
@@ -106,7 +110,7 @@ public sealed class GalleryPanel : VirtualizingPanel, IScrollInfo
     /// <summary>Rozmieszcza utworzone kontenery z uwzględnieniem przewinięcia.</summary>
     protected override Size ArrangeOverride(Size size)
     {
-        for (int i = 0; i < InternalChildren.Count && first + i < bounds.Length; i++)
+        for (int i = 0; i < InternalChildren.Count && first + i < layoutCount; i++)
         {
             Rect rect = bounds[first + i];
             rect.Offset(0, -VerticalOffset);
@@ -126,14 +130,14 @@ public sealed class GalleryPanel : VirtualizingPanel, IScrollInfo
             int index = args.Action == NotifyCollectionChangedAction.Move ? args.OldPosition.Index : args.Position.Index;
             RemoveInternalChildRange(index, args.ItemUICount);
         }
-        bounds = [];
+        layoutCount = 0;
         InvalidateMeasure();
     }
 
     /// <summary>Przewija panel do elementu o podanym indeksie.</summary>
     protected override void BringIndexIntoView(int index)
     {
-        if (index < 0 || index >= bounds.Length) return;
+        if (index < 0 || index >= layoutCount) return;
         var rect = bounds[index];
         if (rect.Top < VerticalOffset) SetVerticalOffset(rect.Top);
         else if (rect.Bottom > VerticalOffset + ViewportHeight) SetVerticalOffset(rect.Bottom - ViewportHeight);

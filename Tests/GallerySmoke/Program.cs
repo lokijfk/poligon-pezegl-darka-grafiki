@@ -471,10 +471,19 @@ internal static class Program
         var sections = ((System.Windows.Controls.StackPanel)settings.FindName("Sections"))
             .Children.OfType<System.Windows.Controls.Expander>().ToArray();
         Check(sections.Length == 9 && sections.All(s => !s.IsExpanded), "ustawienia startują zwinięte");
+        var off = (System.Windows.Controls.RadioButton)settings.FindName("WithoutCache");
+        var on = (System.Windows.Controls.RadioButton)settings.FindName("WithCache");
+        Check(on.IsChecked == true && off.IsChecked == false, "start z bazą miniatur");
+        off.IsChecked = true;
+        await vm.Preferences.ApplyCacheCommand.ExecuteAsync(null);
+        Check(on.IsChecked == false && !new BrokerIni().ThumbnailPolicy.Enabled && ThumbnailService.Disk?.Enabled == false,
+            "wybór pracy bez bazy i zapis do INI");
+        on.IsChecked = true;
         vm.Preferences.CacheLimit = 512;
         vm.Preferences.CacheDays = 30;
         await vm.Preferences.ApplyCacheCommand.ExecuteAsync(null);
-        Check(new BrokerIni().ThumbnailPolicy is { LimitMiB: 512, Days: 30 }, "zapis ustawień bazy miniatur");
+        Check(new BrokerIni().ThumbnailPolicy is { Enabled: true, LimitMiB: 512, Days: 30 } &&
+            off.IsChecked == false && ThumbnailService.Disk?.Enabled == true, "ponowne włączenie bazy i zapis do INI");
         vm.Preferences.ShowTransferProgress = false;
         vm.Preferences.TransferThreshold = 25;
         Check(new BrokerIni() is { ShowTransferProgress: false, TransferThreshold: 25 }, "zapis ustawień postępu w INI");
@@ -972,12 +981,12 @@ internal static class Program
             vm.Photos[^1].Name == "999.png", "sortowanie całego folderu");
 
         static bool HasThumbnail(Photo p) => p.Image is BitmapSource { PixelHeight: 200, IsFrozen: true };
-        Check(vm.Photos.Count(HasThumbnail) <= 200, "limit pamięci miniatur");
+        Check(vm.Photos.Count(HasThumbnail) <= ThumbnailCache.Capacity, "limit pamięci miniatur");
         var evicted = vm.Photos.Take(100).First(p => !HasThumbnail(p));
         double extent = viewer.ExtentHeight;
         list.ScrollIntoView(evicted);
         await WaitFor(() => HasThumbnail(evicted));
-        Check(viewer.ExtentHeight == extent && vm.Photos.Count(HasThumbnail) <= 200,
+        Check(viewer.ExtentHeight == extent && vm.Photos.Count(HasThumbnail) <= ThumbnailCache.Capacity,
             "odtworzenie miniatury bez zmiany układu");
 
         list.SelectedIndex = 42;
