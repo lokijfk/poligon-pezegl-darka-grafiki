@@ -24,6 +24,13 @@ public partial class EditWindow : Window
     }
 
     /// <summary>Rozpoczyna zaznaczanie również w kierunku od prawej do lewej.</summary>
+    private void SampleColor(object sender, MouseButtonEventArgs e)
+    {
+        if (DataContext is EditWindowViewModel model)
+            model.Sample(e.GetPosition(CropLayer), CropLayer.RenderSize);
+        e.Handled = true;
+    }
+
     private void StartCrop(object sender, MouseButtonEventArgs e)
     {
         start = e.GetPosition(CropLayer);
@@ -66,6 +73,6 @@ public partial class EditWindow : Window
     protected override void OnClosing(CancelEventArgs e)
     {
         base.OnClosing(e);
-        if (!e.Cancel && DataContext is EditWindowViewModel model) e.Cancel = !model.RequestClose();
+        if (!e.Cancel && DataContext is EditWindowViewModel model) e.Cancel = !model.Available || !model.RequestClose();
     }
 }

@@ -13,7 +13,7 @@ namespace poligon_pezeglądarka_grafiki.ViewModel;
 public sealed partial class EditWindowViewModel : ObservableObject
 {
     /// <summary>Identyfikator odróżnia zapisany stan od nowej gałęzi historii po cofnięciu.</summary>
-    private sealed record Version(int Id, BitmapSource Pixels, string Description)
+    private sealed record Version(int Id, BitmapSource Pixels, string Description, int? Turns = null)
     {
         internal long Cost => (long)Pixels.PixelWidth * Pixels.PixelHeight * ((Pixels.Format.BitsPerPixel + 7) / 8);
     }
@@ -56,7 +56,7 @@ public sealed partial class EditWindowViewModel : ObservableObject
     /// <summary>Czy odczytano blok EXIF.</summary>
     public bool HasExif => exif != null;
     /// <summary>Czy suwaki zmieniają podgląd.</summary>
-    public bool Pending => Brightness != 0 || Contrast != 0;
+    public bool Pending => (Brightness | Contrast | Saturation | Red | Green | Blue) != 0;
     /// <summary>Czy zamknięcie wymaga potwierdzenia.</summary>
     public bool Dirty => Loaded && (Pending || history[index].Id != savedId);
     /// <summary>Rozmiar bieżącej wersji w pikselach.</summary>
@@ -64,8 +64,8 @@ public sealed partial class EditWindowViewModel : ObservableObject
     /// <summary>Wymiary zaznaczonego kadru lub instrukcja zaznaczania.</summary>
     public string CropLabel => CanCrop ? Txt.Get("Message.Crop01Px", Selection.Width, Selection.Height) : Txt.Get("Message.DragOnThePhotoToSelect");
     private bool CanCrop => Loaded && Selection.Width > 0 && Selection.Height > 0;
-    private bool CanUndo => Pending || index > 0;
-    private bool CanRedo => !Pending && index + 1 < history.Count;
+    private bool CanUndo => Available && (Pending || index > 0);
+    private bool CanRedo => Available && !Pending && index + 1 < history.Count;
 
     /// <summary>Wczytuje plik bez blokady i uwzględnia orientację zapisaną przez aparat.</summary>
     public EditWindowViewModel(string path) : this(path, new DialogService()) { }
@@ -92,7 +92,10 @@ public sealed partial class EditWindowViewModel : ObservableObject
             var input = ImageReader.Read(stream, path, out _);
             var oriented = ImageEdits.Orient(input, exif?.Orientation ?? 1);
             oriented.Freeze();
-            history.Add(new(0, oriented, Txt.Get("Message.Original")));
+            if (kind == ".jpg" && oriented.PixelWidth % 16 == 0 && oriented.PixelHeight % 16 == 0 &&
+                (exif?.Orientation ?? 1) is 0 or 1 or 3 or 6 or 8)
+                jpeg = RotationSource.Capture(path);
+            history.Add(new(0, oriented, Txt.Get("Message.Original"), jpeg == null ? null : 0));
             PreserveExif = HasExif;
             Display();
         }
@@ -105,6 +108,7 @@ public sealed partial class EditWindowViewModel : ObservableObject
         OnPropertyChanged(nameof(WindowTitle));
         OnPropertyChanged(nameof(Dirty));
         OnPropertyChanged(nameof(Pending));
+        OnPropertyChanged(nameof(RotationHint));
         UndoCommand.NotifyCanExecuteChanged();
         RedoCommand.NotifyCanExecuteChanged();
         ApplyToneCommand.NotifyCanExecuteChanged();
@@ -115,7 +119,7 @@ public sealed partial class EditWindowViewModel : ObservableObject
     private void Display()
     {
         syncing = true;
-        Brightness = Contrast = 0;
+        Brightness = Contrast = Saturation = Red = Green = Blue = 0;
         TargetWidth = Current.PixelWidth.ToString();
         TargetHeight = Current.PixelHeight.ToString();
         syncing = false;
@@ -127,7 +131,7 @@ public sealed partial class EditWindowViewModel : ObservableObject
     }
 
     /// <summary>Oddziela piksele od łańcucha przekształceń WPF, aby można było zwolnić starsze wersje.</summary>
-    private void Commit(BitmapSource bitmap, string description)
+    private void Commit(BitmapSource bitmap, string description, int? turns = null)
     {
         int stride = checked((bitmap.PixelWidth * bitmap.Format.BitsPerPixel + 7) / 8);
         var data = new byte[checked(stride * bitmap.PixelHeight)];
@@ -136,7 +140,7 @@ public sealed partial class EditWindowViewModel : ObservableObject
             bitmap.Format, bitmap.Palette, data, stride);
         snapshot.Freeze();
         history.RemoveRange(index + 1, history.Count - index - 1);
-        history.Add(new(++nextId, snapshot, description));
+        history.Add(new(++nextId, snapshot, description, turns));
         while (history.Count > 2 && (history.Count > 25 ||
                history.Sum(item => item.Cost) - history[^1].Cost > HistoryBudget))
             history.RemoveAt(0);
@@ -146,13 +150,13 @@ public sealed partial class EditWindowViewModel : ObservableObject
     }
 
     /// <summary>Przed kolejną operacją zatwierdza ewentualną korektę w pełnej rozdzielczości.</summary>
-    private void Edit(string name, Func<BitmapSource, BitmapSource> change)
+    private void Edit(string name, Func<BitmapSource, BitmapSource> change, int? turns = null)
     {
         if (!Loaded) return;
         try
         {
             CommitTone();
-            Commit(change(Current), name);
+            Commit(change(Current), name, (history[index].Turns + turns + 4) % 4);
         }
         catch (Exception ex) { Status = ex.Message; }
     }
@@ -174,8 +178,8 @@ public sealed partial class EditWindowViewModel : ObservableObject
         Display();
     }
 
-    [RelayCommand] private void RotateLeft() => Edit(Txt.Get("Message.RotateLeft"), image => ImageEdits.Orient(image, 8));
-    [RelayCommand] private void RotateRight() => Edit(Txt.Get("Message.RotateRight"), image => ImageEdits.Orient(image, 6));
+    [RelayCommand] private void RotateLeft() => Edit(Txt.Get("Message.RotateLeft"), image => ImageEdits.Orient(image, 8), -1);
+    [RelayCommand] private void RotateRight() => Edit(Txt.Get("Message.RotateRight"), image => ImageEdits.Orient(image, 6), 1);
     [RelayCommand] private void FlipHorizontal() => Edit(Txt.Get("Message.FlipHorizontally"), image => ImageEdits.Orient(image, 2));
     [RelayCommand] private void FlipVertical() => Edit(Txt.Get("Message.FlipVertically"), image => ImageEdits.Orient(image, 4));
     [RelayCommand] private void ToGrayScale() => Edit(Txt.Get("UI.Grayscale"), ImageEdits.Grayscale);
@@ -191,7 +195,7 @@ public sealed partial class EditWindowViewModel : ObservableObject
     /// <summary>Odwzorowuje prostokąt z podglądu na piksele aktualnego obrazu.</summary>
     internal void Select(Point from, Point to, Size size)
     {
-        if (Loaded) Selection = ImageEdits.Selection(from, to, size, Current);
+        if (Loaded) Selection = Constrain(ImageEdits.Selection(from, to, size, Current), from, to);
     }
 
     [RelayCommand(CanExecute = nameof(CanCrop))]
@@ -239,7 +243,7 @@ public sealed partial class EditWindowViewModel : ObservableObject
         previewBase ??= factor == 1 ? Current : ImageEdits.Scale(Current,
             Math.Max(1, (int)Math.Round(Current.PixelWidth * factor)),
             Math.Max(1, (int)Math.Round(Current.PixelHeight * factor)));
-        Image = Pending ? ImageEdits.Adjust(previewBase, Brightness, Contrast) : Current;
+        Image = Pending ? AdjustColors(previewBase) : Current;
         Status = Pending ? Txt.Get("Message.AdjustmentPreviewSavingOrAnotherOperation") : "";
         NotifyState();
     }
@@ -247,7 +251,7 @@ public sealed partial class EditWindowViewModel : ObservableObject
     /// <summary>Przenosi ustawienia suwaków na pełny obraz.</summary>
     private void CommitTone()
     {
-        if (Pending) Commit(ImageEdits.Adjust(Current, Brightness, Contrast), Txt.Get("Message.BrightnessAndContrast"));
+        if (Pending) Commit(AdjustColors(Current), Txt.Get("UI.Adjustments"));
     }
 
     [RelayCommand(CanExecute = nameof(Pending))]
@@ -261,7 +265,7 @@ public sealed partial class EditWindowViewModel : ObservableObject
     private void ResetTone()
     {
         syncing = true;
-        Brightness = Contrast = 0;
+        Brightness = Contrast = Saturation = Red = Green = Blue = 0;
         syncing = false;
         Image = Current;
         Status = "";
@@ -275,12 +279,16 @@ public sealed partial class EditWindowViewModel : ObservableObject
         if (!CanOverwrite && Path.GetFullPath(filename).Equals(Path.GetFullPath(path), StringComparison.OrdinalIgnoreCase))
             throw new NotSupportedException(Txt.Get("Message.ChooseSaveAsAndSelectJpg"));
         CommitTone();
-        SafeFiles.Save(Current, filename, PreserveExif ? exif : null);
+        bool lossless = jpeg != null && history[index].Turns is int turns &&
+            Path.GetExtension(filename).ToLowerInvariant() is ".jpg" or ".jpeg" &&
+            jpeg.Save(filename, (turns + (exif?.Orientation switch { 6 => 1, 3 => 2, 8 => 3, _ => 0 })) % 4,
+                PreserveExif ? exif : null);
+        if (!lossless) SafeFiles.Save(Current, filename, PreserveExif ? exif : null);
         allowOverwrite = true;
         path = filename;
         savedId = history[index].Id;
         IsSaved = true;
-        Status = Txt.Get("Message.Saved0", Path.GetFileName(filename));
+        Status = Txt.Get("Message.Saved0", Path.GetFileName(filename)) + (lossless ? " · " + Txt.Get("UI.EdLossless") : "");
         NotifyState();
     }
 
@@ -311,6 +319,7 @@ public sealed partial class EditWindowViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(Loaded))]
     private void Save()
     {
+        if (!Available) return;
         if (!CanOverwrite) { SaveAs(); return; }
         if (dialogs.Show(new(Txt.Get("Message.ReplaceImage"), Txt.Get("Message.ThePreviousFileWillBeOverwritten", path),
             Txt.Get("Message.Replace"), destructive: true)) == DialogChoice.Accept)
@@ -320,6 +329,7 @@ public sealed partial class EditWindowViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(Loaded))]
     private void SaveAs()
     {
+        if (!Available) return;
         var dialog = new SaveFileDialog
         {
             InitialDirectory = Path.GetDirectoryName(path),

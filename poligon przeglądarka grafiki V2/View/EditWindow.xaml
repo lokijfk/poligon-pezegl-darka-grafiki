@@ -23,7 +23,7 @@
             <Setter Property="Margin" Value="2"/>
         </Style>
     </Window.Resources>
-    <DockPanel>
+    <DockPanel IsEnabled="{Binding Available}">
         <DockPanel DockPanel.Dock="Top" Margin="12,8">
             <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
                 <Button Content="{loc:Text UI.SaveAs}" Command="{Binding SaveAsCommand}" ToolTip="{loc:Text UI.CtrlShiftS}"/>
@@ -37,9 +37,40 @@
             </StackPanel>
         </DockPanel>
         <TextBlock DockPanel.Dock="Bottom" Margin="18,8" Text="{Binding Status}" TextWrapping="Wrap" MinHeight="20"/>
-        <ScrollViewer DockPanel.Dock="Right" Width="292" VerticalScrollBarVisibility="Auto" IsEnabled="{Binding Loaded}">
+        <ScrollViewer DockPanel.Dock="Right" Width="328" VerticalScrollBarVisibility="Auto" IsEnabled="{Binding Loaded}">
             <StackPanel Margin="18,0,18,24">
+                <Expander Header="{loc:Text UI.EdHistogram}" IsExpanded="True" Margin="0,8,0,0">
+                    <StackPanel>
+                        <Image Source="{Binding Histogram}" Height="72" Stretch="Fill" Margin="0,4"/>
+                        <TextBlock Text="{loc:Text UI.EdSampleHint}" TextWrapping="Wrap" Opacity=".8"/>
+                        <DockPanel>
+                            <Border Width="22" Height="22" Background="{Binding SampleBrush}" CornerRadius="4" BorderBrush="Gray" BorderThickness="1"/>
+                            <Button Content="{Binding Hex}" Command="{Binding CopyColorCommand}" CommandParameter="HEX" ToolTip="{loc:Text UI.EdCopyColor}"/>
+                            <Button Content="{Binding Rgb}" Command="{Binding CopyColorCommand}" CommandParameter="RGB" ToolTip="{loc:Text UI.EdCopyColor}"/>
+                        </DockPanel>
+                    </StackPanel>
+                </Expander>
                 <TextBlock Text="{loc:Text UI.Crop}" Style="{StaticResource Heading}"/>
+                <ComboBox x:Name="Ratios" SelectedIndex="{Binding CropMode}" Margin="0,0,0,6">
+                    <ComboBoxItem Content="{loc:Text UI.EdFree}"/>
+                    <ComboBoxItem Content="1:1"/>
+                    <ComboBoxItem Content="4:3"/>
+                    <ComboBoxItem Content="16:9"/>
+                    <ComboBoxItem Content="{loc:Text UI.EdCustom}"/>
+                </ComboBox>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding CropMode}" Value="4"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <TextBox Width="72" MaxLength="5" Text="{Binding RatioX, UpdateSourceTrigger=PropertyChanged}" ToolTip="{loc:Text UI.Width}"/>
+                    <TextBlock Text=" : " VerticalAlignment="Center"/>
+                    <TextBox Width="72" MaxLength="5" Text="{Binding RatioY, UpdateSourceTrigger=PropertyChanged}" ToolTip="{loc:Text UI.Height}"/>
+                </StackPanel>
                 <TextBlock Text="{Binding CropLabel}"/>
                 <Button Content="{loc:Text UI.CropToSelection}" Command="{Binding CropCommand}"/>
                 <TextBlock Text="{loc:Text UI.SizeInPixels}" Style="{StaticResource Heading}"/>
@@ -61,6 +92,30 @@
                 <Slider Minimum="-100" Maximum="100" Value="{Binding Brightness}" IsSnapToTickEnabled="True" Margin="0,6"/>
                 <TextBlock><Run Text="{loc:Text UI.Contrast}"/><Run Text="   "/><Run Text="{Binding Contrast, Mode=OneWay}"/></TextBlock>
                 <Slider Minimum="-100" Maximum="100" Value="{Binding Contrast}" IsSnapToTickEnabled="True" Margin="0,6"/>
+                <Expander Header="{loc:Text UI.EdColor}">
+                    <StackPanel Margin="0,6">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding Saturation}" />
+                        <TextBlock Text="{loc:Text UI.EdSaturation}"/>
+                    </DockPanel>
+                    <Slider Minimum="-100" Maximum="100" Value="{Binding Saturation}" IsSnapToTickEnabled="True" Margin="0,3,0,9"/>
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding Red}" />
+                        <TextBlock Text="{loc:Text UI.EdRed}"/>
+                    </DockPanel>
+                    <Slider Minimum="-100" Maximum="100" Value="{Binding Red}" IsSnapToTickEnabled="True" Margin="0,3,0,9"/>
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding Green}" />
+                        <TextBlock Text="{loc:Text UI.EdGreen}"/>
+                    </DockPanel>
+                    <Slider Minimum="-100" Maximum="100" Value="{Binding Green}" IsSnapToTickEnabled="True" Margin="0,3,0,9"/>
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding Blue}" />
+                        <TextBlock Text="{loc:Text UI.EdBlue}"/>
+                    </DockPanel>
+                    <Slider Minimum="-100" Maximum="100" Value="{Binding Blue}" IsSnapToTickEnabled="True" Margin="0,3,0,9"/>
+                    </StackPanel>
+                </Expander>
                 <UniformGrid Columns="2">
                     <Button Content="{loc:Text UI.Reset}" Command="{Binding ResetToneCommand}"/>
                     <Button Content="{loc:Text UI.Apply}" Command="{Binding ApplyToneCommand}"/>
@@ -75,6 +130,36 @@
                 </UniformGrid>
                 <Button Content="{loc:Text UI.Grayscale}" Command="{Binding ToGrayScaleCommand}"/>
                 <Button Content="{loc:Text UI.Sepia}" Command="{Binding SepiaCommand}"/>
+                <TextBlock Text="{Binding RotationHint}" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                <Separator/>
+                <Expander Header="{loc:Text UI.EdFilters}" Margin="0,8">
+                    <StackPanel>
+                        <TextBlock><Run Text="{loc:Text UI.EdStrength}"/>  <Run Text="{Binding FilterPower, Mode=OneWay}"/>%</TextBlock>
+                        <Slider Minimum="1" Maximum="100" Value="{Binding FilterPower}" IsSnapToTickEnabled="True"/>
+                        <Button Content="{loc:Text UI.EdSharpen}" Command="{Binding FilterCommand}" CommandParameter="EdSharpen"/>
+                        <Button Content="{loc:Text UI.EdBlur}" Command="{Binding FilterCommand}" CommandParameter="EdBlur"/>
+                        <Button Content="{loc:Text UI.EdNoise}" Command="{Binding FilterCommand}" CommandParameter="EdNoise"/>
+                    </StackPanel>
+                </Expander>
+                <Expander Header="{loc:Text UI.EdMarks}">
+                    <StackPanel>
+                        <TextBlock Text="{loc:Text UI.EdPlace}" TextWrapping="Wrap" Margin="0,6"/>
+                        <TextBlock Text="{loc:Text UI.EdEnterText}"/>
+                        <TextBox Text="{Binding MarkText, UpdateSourceTrigger=PropertyChanged}" MaxLength="300" TextWrapping="Wrap"/>
+                        <DockPanel Margin="0,6">
+                            <TextBlock Text="HEX   " VerticalAlignment="Center"/>
+                            <TextBox Text="{Binding MarkColor, UpdateSourceTrigger=PropertyChanged}" MaxLength="7"/>
+                        </DockPanel>
+                        <TextBlock><Run Text="{loc:Text UI.EdOpacity}"/>  <Run Text="{Binding MarkOpacity, Mode=OneWay}"/>%</TextBlock>
+                        <Slider Minimum="1" Maximum="100" Value="{Binding MarkOpacity}" IsSnapToTickEnabled="True"/>
+                        <Button Content="{loc:Text UI.EdText}" Command="{Binding AddMarkCommand}" CommandParameter="EdText"/>
+                        <Button Content="{loc:Text UI.EdLogo}" Command="{Binding AddMarkCommand}" CommandParameter="EdLogo"/>
+                        <WrapPanel>
+                            <Button Content="{loc:Text UI.EdFrame}" Command="{Binding AddMarkCommand}" CommandParameter="EdFrame"/>
+                            <Button Content="{loc:Text UI.EdEllipse}" Command="{Binding AddMarkCommand}" CommandParameter="EdEllipse"/>
+                        </WrapPanel>
+                    </StackPanel>
+                </Expander>
                 <Separator/>
                 <CheckBox Content="{loc:Text UI.KeepExif}" Margin="0,14,0,6" IsEnabled="{Binding HasExif}" IsChecked="{Binding PreserveExif}"/>
                 <TextBlock Text="{loc:Text UI.ExifMayIncludeThePhotoLocation}" TextWrapping="Wrap" Opacity="0.75"/>
@@ -85,7 +170,7 @@
                 <Grid Width="{Binding Image.PixelWidth}" Height="{Binding Image.PixelHeight}">
                     <Image Source="{Binding Image, Mode=OneWay}" Stretch="Fill"/>
                     <Canvas x:Name="CropLayer" Background="Transparent" Cursor="Cross"
-                            MouseLeftButtonDown="StartCrop" MouseMove="MoveCrop" MouseLeftButtonUp="EndCrop">
+                            MouseLeftButtonDown="StartCrop" MouseMove="MoveCrop" MouseLeftButtonUp="EndCrop" MouseRightButtonDown="SampleColor">
                         <Rectangle x:Name="CropBox" Fill="#403DACFF" Stroke="White" IsHitTestVisible="False"/>
                     </Canvas>
                 </Grid>

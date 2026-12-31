@@ -629,6 +629,58 @@ WscriptShellIsMissing=
 YouAreUpToDate=
 
 [UI]
+# RGB histogram and picker
+EdHistogram=
+# Right-click the image to sample a color. Click a value to copy it.
+EdSampleHint=
+# Copy color
+EdCopyColor=
+# Free crop
+EdFree=
+# Custom ratio
+EdCustom=
+# Enter two positive integers.
+EdBadRatio=
+# Color correction
+EdColor=
+# Saturation
+EdSaturation=
+# Red
+EdRed=
+# Green
+EdGreen=
+# Blue
+EdBlue=
+# Lossless JPEG rotation
+EdLossless=
+# Filters
+EdFilters=
+# Strength
+EdStrength=
+# Sharpen
+EdSharpen=
+# Blur
+EdBlur=
+# Reduce noise
+EdNoise=
+# Text, watermarks and shapes
+EdMarks=
+# Select an area on the photo. Without a selection, text or a logo goes in the bottom right corner.
+EdPlace=
+# Enter text
+EdEnterText=
+# Opacity
+EdOpacity=
+# Enter a color as #RRGGBB.
+EdInvalidColor=
+# Add text
+EdText=
+# Add logo from file…
+EdLogo=
+# Rectangle
+EdFrame=
+# Ellipse
+EdEllipse=
 # Previous folder (Alt+←)
 FolderBack=
 # Next folder (Alt+→)

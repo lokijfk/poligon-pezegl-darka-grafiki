@@ -78,11 +78,11 @@ przebiegów bez czyszczenia systemowej pamięci plików. Przy gotowej bazie medi
 czasu kolejnej setki wzrosła z 76 do 78 ms. Pierwsze 100 zajęło 339 i 530 ms.
 W ustawieniach można wybrać pracę z bazą na dysku lub tylko w RAM.
 
-## 2.5 – Edytor
+## 2.5.0 – Edytor
 
 - 21a. Histogram i korekcja kolorów, próbnik RGB/HEX z kopiowaniem.
 - 22. Wyostrzanie, rozmywanie, redukcja szumów, kadrowanie 1:1, 4:3, 16:9 i własne proporcje.
-- 23. Znaki wodne, tekst, elementy graficzne. Bezstratne obracanie JPEG tam, gdzie to możliwe.
+- 23. Tekst, znaki wodne z plików PNG/JPEG, prostokąt i elipsa z regulacją krycia. Bezstratne obracanie zgodnych JPEG przez GDI+.
 
 ## 2.6 – Metadane
 

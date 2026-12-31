@@ -105,6 +105,42 @@ internal static class Program
         }
     }
 
+    static async Task CheckEditorTools()
+    {
+        string file = Path.Combine(Path.GetDirectoryName(((App)Application.Current).LibraryPath)!, "edytor.png");
+        byte[] blank = new byte[160 * 120 * 4];
+        var bitmap = BitmapSource.Create(160, 120, 144, 144, PixelFormats.Bgra32, null, blank, 640);
+        SafeFiles.Save(bitmap, file);
+        var vm = new EditWindowViewModel(file) { MarkText = "Żółć 日本語", MarkColor = "#FF7000", MarkOpacity = 60 };
+        var window = new EditWindow { DataContext = vm };
+        window.Show();
+        window.UpdateLayout();
+        var ratios = (System.Windows.Controls.ComboBox)window.FindName("Ratios");
+        ratios.SelectedIndex = 3;
+        vm.Select(new(0, 0), new(160, 120), new(160, 120));
+        Check(vm.Selection.Height == 90 && vm.Selection.Width == 160, "proporcje 16:9 w oknie edytora");
+        ratios.SelectedIndex = 0;
+        foreach (var mark in new[] { "EdText", "EdFrame", "EdEllipse" })
+        {
+            vm.Select(new(20, 20), new(140, 100), new(160, 120));
+            vm.AddMarkCommand.Execute(mark);
+            byte[] result = new byte[blank.Length];
+            vm.Image!.CopyPixels(result, 640, 0);
+            Check(vm.Dirty && result[3] == 0 && result.Where((b, i) => i % 4 == 3).Max() is > 0 and < 255,
+                $"krycie, przezroczystość i zaznaczenie — {mark}");
+            vm.UndoCommand.Execute(null);
+            Check(!vm.Dirty, $"cofnięcie — {mark}");
+        }
+        var logo = BitmapSource.Create(1, 1, 96, 96, PixelFormats.Bgra32, null, new byte[] { 0, 0, 255, 255 }, 4);
+        var marked = EditorTools.Overlay(bitmap, new Int32Rect(20, 20, 50, 50), "EdLogo", "", Colors.White, 100, logo);
+        marked.CopyPixels(blank, 640, 0);
+        Check(blank[(30 * 160 + 30) * 4 + 2] == 255 && blank[3] == 0 && marked.DpiX == 144, "logo w zaznaczonym miejscu i zachowanie DPI");
+        await vm.FilterCommand.ExecuteAsync("EdBlur");
+        Check(vm.Dirty && vm.Available && vm.Histogram != null, "filtr w tle i histogram");
+        vm.UndoCommand.Execute(null);
+        window.Close();
+    }
+
     static async Task CheckFolderWatcher(MainWindowViewModel vm, System.Windows.Controls.ListBox list, TreeModel folder)
     {
         var source = vm.Photos[140];
@@ -321,6 +357,7 @@ internal static class Program
             "dozwolone operacje przeciągania");
         var clipboard = new poligon_pezeglądarka_grafiki.Services.ImageClipboard();
         string source = Directory.GetFiles(small.Path, "*.png").Single();
+        await CheckEditorTools();
         var editor = new EditWindowViewModel(source);
         var editorWindow = new EditWindow { DataContext = editor };
         editorWindow.Show();

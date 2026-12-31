@@ -61,6 +61,7 @@
             <TextBlock Text="{loc:Text Welcome.MoveThePointerToTheTop}"/>
             <TextBlock Style="{StaticResource Topic}" Text="{loc:Text UI.Editor}"/>
             <TextBlock Text="{loc:Text Welcome.CtrlZUndoCtrlYRedo}"/>
+            <TextBlock Text="{loc:Text UI.EdSampleHint}" TextWrapping="Wrap"/>
             <TextBlock Style="{StaticResource Topic}" Text="{loc:Text UI.About}"/>
             <TextBlock Text="{loc:Text Welcome.SupportForPngJpegBmpGif}"/>
 

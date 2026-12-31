@@ -520,15 +520,39 @@ Pusta wartość oznacza brak wpisu. Aby wrócić do wcześniejszego programu,
 sprawdź podpowiedź po najechaniu na wiersz, wybierz go w Windows, odznacz format w Poligonie
 i zastosuj zmiany. Program nie nadpisuje chronionego klucza UserChoice.
 
-## Edytor obrazów
+## Edytor obrazów – 2.5.0
 
 Zaznacz zdjęcie w galerii i otwórz edytor. Przeciągnij myszą po zdjęciu
 i wybierz **Przytnij do zaznaczenia**. Przy zmianie rozmiaru wystarczy
 wpisać jeden wymiar, jeśli zaznaczono **Zachowaj proporcje**.
 Limit rozmiaru docelowego wynosi 32 768 px na bok i 64 mln pikseli łącznie.
 
+- **Kadrowanie** pozwala zaznaczyć dowolny obszar albo wybrać 1:1, 4:3,
+  16:9 lub własną parę liczb całkowitych, np. 2:3 dla pionowego zdjęcia.
+  Wybrana proporcja musi mieścić się w zaznaczeniu w pełnych pikselach.
+- **Histogram RGB i próbnik** pokazuje rozkład składowych podglądu
+  z pominięciem całkowicie przezroczystych pikseli. Kliknij zdjęcie prawym
+  przyciskiem, aby pobrać kolor, a potem wartość HEX lub RGB, aby ją skopiować.
+  Próbnik ustawia też kolor tekstu i kształtów.
+- **Korekcja kolorów** umożliwia zmianę nasycenia oraz składowych RGB.
+  Ustaw nasycenie na −100, aby usunąć kolor.
+- **Filtry** obejmują wyostrzanie, rozmywanie i medianową redukcję szumu.
+  Ustaw siłę efektu i kliknij nazwę filtra.
+- **Tekst, znaki wodne i kształty** korzystają z zaznaczenia na zdjęciu.
+  Wpisz tekst lub wybierz plik PNG albo JPEG jako logo. Bez zaznaczenia
+  napis lub logo trafia do prawego dolnego rogu. Dla prostokąta i elipsy
+  zaznaczenie jest wymagane. Krycie reguluje suwak. Po zatwierdzeniu
+  element staje się częścią obrazu. Możesz go cofnąć przez Ctrl+Z.
+
+Przy samym obrocie zgodnego JPEG edytor stosuje [bezstratną transformację GDI+](https://learn.microsoft.com/en-us/windows/win32/gdiplus/-gdiplus-transforming-a-jpeg-image-without-loss-of-information-use).
+Oba wymiary muszą być podzielne przez 16. Edytor zachowuje do tego celu
+oryginalny strumień JPEG do 32 MiB, dla 8-bitowych obrazów w skali szarości
+lub z trzema składowymi i bez lustrzanej orientacji EXIF. Po zapisaniu
+sprawdź komunikat **Bezstratny obrót JPEG**. Przy innych operacjach
+lub braku obsługi transformacji zapis JPEG wykorzystuje zwykłą kompresję.
+
 **Sepia** nadaje zdjęciu odcienie brązu i zachowuje przezroczystość.
-Jasność i kontrast widać od razu na podglądzie. **Zastosuj**, następna
+Korekty jasności, kontrastu i kolorów widać od razu na podglądzie. **Zastosuj**, następna
 operacja lub zapis przenoszą korektę na obraz w pełnej rozdzielczości.
 **Ctrl+Z** cofa zmianę, **Ctrl+Y** ją ponawia. Historia mieści do 24
 cofnięć i skraca się przy dużych obrazach.

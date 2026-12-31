@@ -47,9 +47,10 @@ internal static class ImageEdits
     }
 
     /// <summary>Koryguje kanały koloru względem środka skali i pozostawia kanał alfa bez zmian.</summary>
-    internal static BitmapSource Adjust(BitmapSource source, int brightness, int contrast)
+    internal static BitmapSource Adjust(BitmapSource source, int brightness, int contrast,
+        int saturation = 0, int red = 0, int green = 0, int blue = 0)
     {
-        if (brightness == 0 && contrast == 0) return source;
+        if ((brightness | contrast | saturation | red | green | blue) == 0) return source;
         var pixels = new FormatConvertedBitmap(source, PixelFormats.Bgra32, null, 0);
         int stride = checked(pixels.PixelWidth * 4);
         byte[] data = new byte[checked(stride * pixels.PixelHeight)];
@@ -60,9 +61,11 @@ internal static class ImageEdits
             lut[i] = (byte)Math.Clamp(Math.Round((i - 127.5) * gain + 127.5 + brightness * 2.55), 0, 255);
         for (int i = 0; i < data.Length; i += 4)
         {
-            data[i] = lut[data[i]];
-            data[i + 1] = lut[data[i + 1]];
-            data[i + 2] = lut[data[i + 2]];
+            int b = lut[data[i]], g = lut[data[i + 1]], r = lut[data[i + 2]];
+            int y = (54 * r + 183 * g + 19 * b + 128) >> 8;
+            data[i] = (byte)Math.Clamp(b + blue + (b - y) * saturation / 100, 0, 255);
+            data[i + 1] = (byte)Math.Clamp(g + green + (g - y) * saturation / 100, 0, 255);
+            data[i + 2] = (byte)Math.Clamp(r + red + (r - y) * saturation / 100, 0, 255);
         }
         var result = BitmapSource.Create(pixels.PixelWidth, pixels.PixelHeight, source.DpiX, source.DpiY,
             PixelFormats.Bgra32, null, data, stride);
