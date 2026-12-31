@@ -62,10 +62,10 @@ rozpakuj ręcznie **cały ZIP**. Starszy aktualizator pomija folder języków.
   ręczny wybór kolorów tła, tekstu, paneli i akcentów tam, gdzie pozwalają
   na to kontrolki. Uwzględnić podgląd zmian i przywracanie domyślnej palety.
 
-## Wydanie 2.3.1 dla Windows x64
+## Wydanie 2.3.2 dla Windows x64
 
 1. Zainstaluj [Microsoft .NET Desktop Runtime 10 dla Windows x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0).
-2. Pobierz [Poligon-V2.3.1-win-x64.zip](https://github.com/lokijfk/poligon-pezegl-darka-grafiki/releases/download/v2.3.1/Poligon-V2.3.1-win-x64.zip).
+2. Pobierz [Poligon-V2.3.2-win-x64.zip](https://github.com/lokijfk/poligon-pezegl-darka-grafiki/releases/download/v2.3.2/Poligon-V2.3.2-win-x64.zip).
 3. Rozpakuj całe archiwum do osobnego folderu i uruchom `poligon przeglądarka grafiki V2.exe`.
 
 Możesz korzystać z rozpakowanej aplikacji albo wybrać **Ustawienia → Instalacja
@@ -425,14 +425,27 @@ animacji i zapisu. Dostępność dekodera nie gwarantuje odczytu wszystkich wari
 
 ## Skojarzenia plików w Windows
 
+W ustawieniach można zaznaczyć pojedyncze rozszerzenia, całą grupę lub wszystkie formaty. Licznik przy nazwie grupy pokazuje liczbę zaznaczonych rozszerzeń i ich łączną liczbę.
+
+**Napraw skojarzenia** odtwarza wpisy Poligonu i ikony dla wcześniej zarejestrowanych formatów. Najpierw zapisz lub wycofaj zmiany zaznaczeń. Naprawa zachowuje wybór aplikacji domyślnych w Windows. Sam wpis w kopii zapasowej nie przywraca wyłączonego formatu.
+
+Program tworzy ikony z własnego logo i oznaczenia rozszerzenia w katalogu profilu użytkownika. Pliki ICO i CUR zachowują własny podgląd. Przy starszym wspólnym skojarzeniu Windows może nadal pokazywać ogólną ikonę programu.
+
 Rejestracja wskazuje wykrytą instalację, a w trybie przenośnym bieżący EXE.
-W wersji 2.3.1 w **Ustawienia → Skojarzenia plików** zaznacz rozszerzenia
+W wersji 2.3.2 w **Ustawienia → Skojarzenia plików** zaznacz rozszerzenia
 i kliknij **Zarejestruj wybrane formaty**. Rejestracja dotyczy Twojego konta
 i menu „Otwórz za pomocą”. Nie wymaga uprawnień administratora.
 
-Kliknij **Ustaw jako domyślną aplikację**. Na aktualnym Windows 11 otworzy się
-karta **Poligon Grafika V2**. Jeśli widzisz listę aplikacji, wyszukaj Poligon.
-Kliknij wybrane rozszerzenie i zatwierdź program w oknie Windows.
+Kliknij **Wybierz…** przy rozszerzeniu albo użyj przycisku nad tabelą,
+który podpowiada pierwszy zarejestrowany format otwierany przez inny program.
+W systemowym oknie wskaż **Poligon Grafika V2** i zatwierdź wybór.
+Każdy format wymaga osobnego potwierdzenia. Anulowanie pozostawia bieżący wybór.
+Licznik pokazuje, ile zarejestrowanych formatów Windows otwiera już w Poligonie.
+
+Bezpośredni wybór korzysta z nieudokumentowanego interfejsu Windows.
+Jeśli jest niedostępny, program otworzy **Ustawienia Windows**. Na karcie
+**Poligon Grafika V2** kliknij rozszerzenie, a następnie wybierz program.
+Jeśli widzisz listę aplikacji, wyszukaj Poligon.
 Po powrocie lista odświeży się automatycznie. Ręczne **Odśwież** odrzuca
 niezapisane zaznaczenia.
 

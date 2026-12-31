@@ -481,7 +481,7 @@ SaveNewPaths=
 Saved0=
 # Saved album “{0}”.
 SavedAlbum0=
-# Saved. Open Windows settings to change the default app.
+# Saved. Click Choose next to the format to change.
 SavedOpenWindowsSettingsToChange=
 # Saving replaces the file on disk. To create a copy, cancel and choose Save as.\n\n{0}
 SavingReplacesTheFileOnDisk=
@@ -629,6 +629,32 @@ WscriptShellIsMissing=
 YouAreUpToDate=
 
 [UI]
+# Common formats
+FormatsPopular=
+# Modern formats
+FormatsModern=
+# RAW photos
+FormatsRaw=
+# Graphics
+FormatsGraphics=
+# Icons and cursors
+FormatsIcons=
+# Repair associations
+RepairFormats=
+# Restore registered formats and icons. Keep Windows defaults.
+RepairFormatsHint=
+# Refreshed registration and icons for {0} formats. Windows defaults were preserved.
+RepairedFormats=
+# No registered formats to repair.
+NoFormatsToRepair=
+# Choose…
+PickApp=
+# Choose for {0}…
+PickExtension=
+# Poligon is the default for {0} of {1} registered formats.
+AssociationProgress=
+# In Windows Settings choose {0}, then Poligon Grafika V2.
+PickerFallback=
 # The list refreshes when you return from Windows Settings.
 AssociationHint=
 # Click “Register selected formats” to save. Manual refresh discards unsaved changes.
@@ -1139,7 +1165,7 @@ SecondsPerPhoto=
 SelectAll=
 # Select all
 SelectAllFormats=
-# Select extensions and register them for your account. Then click “Set as default app” and choose Poligon for each extension in Windows.
+# Register the selected formats. Click Choose next to an extension, select Poligon Grafika V2 in Windows and confirm. Confirm each format separately.
 SelectFormatsForTheOpenWith=
 # Select one reference photo
 SelectOneReferencePhoto=
@@ -1265,7 +1291,7 @@ WheelToZoomDragToPan=
 Width=
 # Width (px)
 WidthPx=
-# Set as default app
+# Windows Settings
 WindowsDefaultApps=
 # Working folder
 WorkingFolder=

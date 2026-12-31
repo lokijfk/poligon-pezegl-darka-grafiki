@@ -164,12 +164,26 @@
                         <TextBlock TextWrapping="Wrap" Text="{loc:Text UI.SelectFormatsForTheOpenWith}"/>
                         <WrapPanel Margin="0,6,0,0">
                             <Button x:Name="ApplyFormats" Content="{loc:Text UI.ApplyAssociations}" Command="{Binding SaveCommand}" IsEnabled="{Binding Ready}"/>
-                            <Button x:Name="WindowsDefaults" Content="{loc:Text UI.WindowsDefaultApps}" Command="{Binding OpenDefaultsCommand}" IsEnabled="{Binding CanOpen}"/>
+                            <Button x:Name="NextFormat" Content="{Binding NextLabel}" Command="{Binding ChooseCommand}"
+                                    CommandParameter="{Binding NextExtension}" IsEnabled="{Binding CanOpen}">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding NextExtension}" Value="{x:Null}">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                            <Button x:Name="WindowsDefaults" Content="{loc:Text UI.WindowsDefaultApps}" Command="{Binding OpenDefaultsCommand}" IsEnabled="{Binding CanOpen}" Style="{StaticResource MaterialDesignFlatButton}"/>
                         </WrapPanel>
+                        <TextBlock Text="{Binding Progress}" FontWeight="SemiBold" TextWrapping="Wrap"/>
                         <TextBlock x:Name="AssociationStatus" Text="{Binding Status}" TextWrapping="Wrap" Margin="0,4"/>
                         <WrapPanel>
                             <Button x:Name="SelectAllFormats" Content="{loc:Text UI.SelectAllFormats}" Command="{Binding SelectFormatsCommand}" CommandParameter="all" IsEnabled="{Binding Ready}" Style="{StaticResource MaterialDesignFlatButton}"/>
                             <Button x:Name="ClearFormats" Content="{loc:Text UI.DeselectAll}" Command="{Binding SelectFormatsCommand}" CommandParameter="none" IsEnabled="{Binding Ready}" Style="{StaticResource MaterialDesignFlatButton}"/>
+                            <Button x:Name="RepairFormats" Content="{loc:Text UI.RepairFormats}" ToolTip="{loc:Text UI.RepairFormatsHint}" Command="{Binding RepairCommand}" IsEnabled="{Binding CanRepair}" Style="{StaticResource MaterialDesignFlatButton}"/>
                             <Button Content="{loc:Text UI.Refresh}" Command="{Binding RefreshCommand}" Style="{StaticResource MaterialDesignFlatButton}"/>
                         </WrapPanel>
                         <Grid Margin="0,8,0,4" TextElement.FontWeight="SemiBold">
@@ -187,15 +201,35 @@
                         <ItemsControl x:Name="FormatList" ItemsSource="{Binding Rows}" IsEnabled="{Binding Ready}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border BorderBrush="#24888888" BorderThickness="0,1,0,0" ToolTip="{Binding Details}">
-                                        <Grid>
+                                    <DockPanel>
+                                        <Border DockPanel.Dock="Top" Background="#1B7777C0" Padding="6,8" Margin="0,8,0,0">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Header}" Value="{x:Null}">
+                                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <DockPanel DataContext="{Binding Header}">
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding Count}" VerticalAlignment="Center"/>
+                                                <CheckBox Content="{Binding Name}" IsChecked="{Binding Checked, Mode=OneWay}" Command="{Binding ToggleCommand}" FontWeight="SemiBold"/>
+                                            </DockPanel>
+                                        </Border>
+                                        <Grid ToolTip="{Binding Details}" Margin="0,3">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="100"/>
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="1.5*"/>
                                                 <ColumnDefinition Width="1.15*"/>
                                             </Grid.ColumnDefinitions>
-                                            <CheckBox x:Name="FormatChoice" Content="{Binding Extension}" IsChecked="{Binding Selected, Mode=TwoWay}"/>
+                                            <CheckBox x:Name="FormatChoice" AutomationProperties.Name="{Binding Extension}" IsChecked="{Binding Selected, Mode=TwoWay}">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Image Source="{Binding Icon}" Width="28" Height="28" Margin="0,0,5,0"/>
+                                                    <TextBlock Text="{Binding Extension}" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                            </CheckBox>
                                             <TextBlock Grid.Column="1" VerticalAlignment="Center" Margin="0,0,6,0" TextWrapping="Wrap">
                                                 <TextBlock.Style>
                                                     <Style TargetType="TextBlock">
@@ -225,10 +259,28 @@
                                                         </Style>
                                                     </Ellipse.Style>
                                                 </Ellipse>
-                                                <TextBlock Text="{Binding State}" TextWrapping="Wrap"/>
+                                                <Grid>
+                                                    <TextBlock Text="{Binding State}" VerticalAlignment="Center" TextWrapping="Wrap">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding NeedsChoice}" Value="True">
+                                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                    <Button Content="{loc:Text UI.PickApp}" HorizontalAlignment="Left"
+                                                            Visibility="{Binding NeedsChoice, Converter={StaticResource UpdateVisibility}}"
+                                                            IsEnabled="{Binding DataContext.CanOpen, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                            Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                            CommandParameter="{Binding Extension}" Padding="4,0" MinWidth="0"
+                                                            Style="{StaticResource MaterialDesignFlatButton}"/>
+                                                </Grid>
                                             </DockPanel>
                                         </Grid>
-                                    </Border>
+                                    </DockPanel>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>

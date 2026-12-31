@@ -1,18 +1,19 @@
-## Poligon – Przeglądarka grafiki 2.3.1
+## Poligon – Przeglądarka grafiki 2.3.2
 
 Wydanie dla Windows x64. Wymaga [Microsoft .NET Desktop Runtime 10 x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0).
 
-### Nowości w 2.3.1
+### Nowości w 2.3.2
 
-- W **Ustawienia → Skojarzenia plików** tabela pokazuje stan rejestracji, domyślną aplikację odczytaną z Windows i status każdego rozszerzenia.
-- Kliknij **Zarejestruj wybrane formaty**, a następnie **Ustaw jako domyślną aplikację**. W Windows 11 otworzy się karta Poligonu. W starszym systemie wyszukaj Poligon na liście aplikacji domyślnych.
-- Po powrocie z Windows program automatycznie odświeża tabelę. Rejestracja działa dla bieżącego użytkownika bez uruchamiania programu jako administrator.
+- Rozszerzenia są podzielone na pięć grup. Możesz zaznaczyć całą grupę lub wybrać pojedyncze formaty.
+- Po rejestracji kliknij **Wybierz…** przy rozszerzeniu i potwierdź wybór Poligonu w Windows. Jeśli bezpośredni wybór jest niedostępny, otworzą się ustawienia systemowe.
+- **Napraw skojarzenia** przywraca wpisy i ikony zarejestrowanych formatów, zachowując domyślne aplikacje użytkownika.
+- Nowe ikony zawierają logo programu i rozszerzenie pliku. Starsze skojarzenia mogą nadal pokazywać wspólną ikonę. ICO i CUR zachowują własny podgląd.
 
-Aktualizator 2.2.x pomija nowe dekodery. Przy przejściu na 2.3.1 program może poprosić o ponowne pobranie pełnej paczki. Możesz również rozpakować cały ZIP ręcznie.
+Aktualizator 2.2.x pomija nowe dekodery. Przy przejściu na 2.3.2 program może poprosić o ponowne pobranie pełnej paczki. Możesz również rozpakować cały ZIP ręcznie.
 
 ### Aktualizacja z 2.1.2 i wcześniejszych wersji
 
-**Pobierz ręcznie Poligon-V2.3.1-win-x64.zip z sekcji Assets i rozpakuj cały ZIP razem z katalogiem Languages.** Starszy aktualizator pomija pliki językowe.
+**Pobierz ręcznie Poligon-V2.3.2-win-x64.zip z sekcji Assets i rozpakuj cały ZIP razem z katalogiem Languages.** Starszy aktualizator pomija pliki językowe.
 
 Zamknij poprzednią wersję. Uruchom **poligon przeglądarka grafiki V2.exe** z rozpakowanego folderu. Jeśli korzystasz z instalacji w profilu, wybierz **Ustawienia → Instalacja i aktualizacje → Aktualizuj z katalogu**.
 
@@ -31,4 +32,4 @@ Need another language? [Open a GitHub issue](https://github.com/lokijfk/poligon-
 
 Biblioteka jest zapisywana w `%LOCALAPPDATA%\Poligon\GrafikaV2\biblioteka.json`. Przenoszenie zdjęć poza programem może zerwać powiązania. Eksport zachowuje opcjonalne dane EXIF, w tym GPS. Odznacz tę opcję przed udostępnieniem kopii, jeśli chcesz usunąć dane lokalizacyjne.
 
-Plik ZIP można sprawdzić w PowerShellu poleceniem `Get-FileHash .\Poligon-V2.3.1-win-x64.zip -Algorithm SHA256` i porównać wynik z plikiem `.sha256`.
+Plik ZIP można sprawdzić w PowerShellu poleceniem `Get-FileHash .\Poligon-V2.3.2-win-x64.zip -Algorithm SHA256` i porównać wynik z plikiem `.sha256`.

@@ -63,7 +63,9 @@ internal static class Program
                 try
                 {
                     var vm = (MainWindowViewModel)app.MainWindow.DataContext;
-                    if (benchmark) await GalleryBenchmark.RunAsync(vm);
+                    if (Environment.GetEnvironmentVariable("POLIGON_TEST_PICKER") == "1")
+                        await AssociationPickerSmoke.RunAsync(vm);
+                    else if (benchmark) await GalleryBenchmark.RunAsync(vm);
                     else
                     {
                         await CheckStandaloneWheelAsync(vm, large);
@@ -525,6 +527,14 @@ internal static class Program
         Check(vm.Preferences.Associations.Rows[0].Selected == false, "zmiana zaznaczenia nie zapisuje skojarzeń");
         ClickFormats("ClearFormats");
         Check(boxes.All(b => b.IsChecked == false), "odznaczenie wszystkich formatów");
+        var associations = vm.Preferences.Associations;
+        var groups = associations.Rows.Where(r => r.Header != null).Select(r => r.Header!).ToArray();
+        Check(groups.Length == 5 && associations.Rows.All(r => r.Icon.PixelWidth == 48), "pięć grup i ikony formatów");
+        groups[0].ToggleCommand.Execute(null);
+        Check(boxes[0].IsChecked == true && groups.Skip(1).All(g => g.Checked == false), "wybór jednej grupy rozszerzeń");
+        groups[0].ToggleCommand.Execute(null);
+        Check(boxes.All(b => b.IsChecked == false) && settings.FindName("RepairFormats") is System.Windows.Controls.Button repair &&
+            repair.Command == associations.RepairCommand, "odznaczenie grupy i polecenie naprawy");
         Check(settings.FindName("InstallButton") is System.Windows.Controls.Button button &&
             button.Command == vm.Preferences.InstallCommand, "powiązanie ustawień z poleceniem instalacji");
         Open(large);
